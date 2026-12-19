@@ -15,10 +15,10 @@
   (keydown.escape)="onEscape()"
 >
   <div class="card-head flex items-center justify-between gap-3">
-    <h2 #title id="rental-details-title" tabindex="-1" class="flex items-center gap-3">
+    <h2 #title id="rental-details-title" tabindex="-1" class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       <span class="sr-only">Аренда, кладовка </span>
       <span class="plate">{{ rental().storage_number }}</span>
-      <span class="section-title" aria-hidden="true">Аренда</span>
+      <span class="section-title" aria-hidden="true">Арен&shy;да</span>
     </h2>
     <button type="button" (click)="close()" class="icon-btn" aria-label="Закрыть">
       <i class="fas fa-xmark text-lg" aria-hidden="true"></i>

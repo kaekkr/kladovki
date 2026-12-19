@@ -1,9 +1,23 @@
-import { Component, input, model, signal } from '@angular/core';
+import { Component, computed, input, model, signal } from '@angular/core';
 
 import { AgreementDoc } from '../../../core/models/legal';
 import { FocusTrap } from '../../directives/focus-trap';
 import { AgreementView } from '../agreement/agreement';
 import { BackdropClose } from '../../directives/backdrop-close';
+
+/** Where the label may be hyphenated; used only with very large text (styles: .consent). */
+const SYLLABLES = [
+  'при-ни-маю',
+  'Поль-зо-ва-тель-ское',
+  'со-гла-ше-ние',
+  'пра-ви-ла',
+  'арен-ды',
+  'кла-до-вых',
+];
+
+function withSoftHyphens(text: string): string {
+  return SYLLABLES.reduce((t, word) => t.replaceAll(word.replaceAll('-', ''), word.replaceAll('-', '\u00ad')), text);
+}
 
 /**
  * "I accept the agreement" checkbox. Per the product owner, ticking it at
@@ -15,18 +29,21 @@ import { BackdropClose } from '../../directives/backdrop-close';
   imports: [BackdropClose, AgreementView, FocusTrap],
   host: { '(document:keydown.escape)': 'open.set(false)' },
   template: `
-    <div class="flex items-start gap-3">
-      <input
-        type="checkbox"
-        name="acceptedRules"
-        [id]="inputId"
-        [checked]="checked()"
-        (change)="checked.set($any($event.target).checked)"
-        class="my-2.5 h-6 w-6 shrink-0 cursor-pointer accent-brand-accent"
-      />
-      <div class="min-w-0">
-        <label [for]="inputId" class="block pt-2 wrap-break-word">{{ prefix() }} {{ linkText() }}</label>
-        <button type="button" (click)="open.set(true)" class="text-link" aria-haspopup="dialog">Прочитать текст</button>
+    <div class="consent">
+      <div class="consent-row">
+        <input
+          type="checkbox"
+          name="acceptedRules"
+          [id]="inputId"
+          [attr.aria-label]="label()"
+          [checked]="checked()"
+          (change)="checked.set($any($event.target).checked)"
+          class="h-6 w-6 shrink-0 cursor-pointer accent-brand-accent"
+        />
+        <div class="min-w-0">
+          <label [for]="inputId" class="consent-label">{{ hyphenated() }}</label>
+          <button type="button" (click)="open.set(true)" class="text-link text-left" aria-haspopup="dialog">Прочитать текст</button>
+        </div>
       </div>
     </div>
 
@@ -57,6 +74,9 @@ export class ConsentCheckbox {
   doc = input<AgreementDoc>('resident_terms');
   prefix = input('Я принимаю');
   linkText = input('Пользовательское соглашение и правила аренды кладовых');
+  /** The checkbox is named by the plain text, without the invisible hyphens. */
+  label = computed(() => `${this.prefix()} ${this.linkText()}`);
+  hyphenated = computed(() => withSoftHyphens(this.label()));
   checked = model(false);
   open = signal(false);
 

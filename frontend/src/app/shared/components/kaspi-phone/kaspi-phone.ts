@@ -30,7 +30,7 @@ import { formatPhone, normalizePhone } from '../../../core/utils/phone';
           <p role="alert" class="field-error">{{ error() }}</p>
         } @else if (target()) {
           <p class="field-hint">
-            Счёт придёт в Kaspi на номер <b class="num text-brand-text">{{ target() }}</b>
+            Счёт придёт в Kaspi на номер <b class="inline-block max-w-full text-brand-text">{{ target() }}</b>
           </p>
         } @else {
           <p class="field-hint">Номер, к которому привязан ваш Kaspi</p>

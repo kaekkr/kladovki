@@ -65,6 +65,14 @@ select.input {
 .field-error { font-size: 1rem; line-height: 1.4; font-weight: 700; color: var(--color-status-overdue); }
 .check { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 8px 0; cursor: pointer; }
 .check input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--color-brand-accent); }
+/* Consent. With large text (em grows, the card does not) the label takes the full width under the box,
+   and a word longer than the line is hyphenated by syllable instead of cut anywhere. */
+.consent { container-type: inline-size; }
+.consent-row { display: flex; align-items: flex-start; gap: 12px; }
+.consent-row > input { margin: 0.625rem 0; }
+.consent-label { display: block; padding-top: 8px; overflow-wrap: break-word; -webkit-hyphens: none; hyphens: none; }
+@container (max-width: calc(9em + 36px)) { .consent-row { flex-direction: column; gap: 0; } .consent-row > input { margin-bottom: 0; } }
+@container (max-width: 9em) { .consent-label { -webkit-hyphens: manual; hyphens: manual; } }
 
 /* Two or three equal choices. The chosen one has aria-pressed / aria-selected. */
 .seg { display: flex; flex-wrap: wrap; gap: 1.5px; overflow: hidden; border: 1.5px solid var(--color-edge); border-radius: 8px; background: var(--color-edge); }

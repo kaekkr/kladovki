@@ -25,6 +25,19 @@
   .shell-nav .nav-item { font-size: 0.875rem; }
 }
 
+/*
+ * Large text on a phone: when the labels no longer fit on one row, two separated columns.
+ * The icons go, so the band stays low and leaves the page room to scroll.
+ */
+@media (max-width: 639px) {
+  .shell-nav { container-type: inline-size; font-size: 0.875rem; }
+  @container (max-width: 16em) {
+    .shell-nav .nav-item { min-width: 0; min-height: 48px; flex: 1 1 40%; flex-direction: row; gap: 6px; margin: 3px; padding: 4px 2px; box-shadow: inset 0 0 0 1px #4d7a70; font-family: var(--font-narrow); line-height: 1.1; }
+    .shell-nav .nav-item .fas { display: none !important; } /* icons.css is outside the layers */
+    .shell-nav .nav-item .count { position: static; }
+  }
+}
+
 @media (min-width: 640px) {
   .shell { padding-left: var(--shell-nav-w, calc(92px + var(--sal))); }
   .shell-nav { inset: 0 auto 0 0; width: max-content; min-width: calc(92px + var(--sal)); flex-flow: column nowrap; gap: 4px; overflow-y: auto; padding: calc(12px + var(--sat)) 8px calc(12px + var(--sab)) calc(8px + var(--sal)); }
