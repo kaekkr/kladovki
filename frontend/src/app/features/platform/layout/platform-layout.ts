@@ -13,7 +13,7 @@ import { ForcePasswordChange } from '../../../shared/components/change-password/
   template: `
     <header class="on-paint bg-paint-deep text-on-paint">
       <div
-        class="mx-auto flex max-w-[1240px] items-center justify-between gap-3 pb-2 pl-[calc(16px+var(--sal))] pr-[calc(16px+var(--sar))] pt-[calc(8px+var(--sat))] lg:px-8"
+        class="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 pb-2 pl-[calc(16px+var(--sal))] pr-[calc(16px+var(--sar))] pt-[calc(8px+var(--sat))] lg:px-8"
       >
         <div class="flex min-w-0 flex-wrap items-center gap-x-5">
           <app-logo link="/platform" [onPaint]="true" />

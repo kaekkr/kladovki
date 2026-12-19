@@ -5,12 +5,15 @@ import { AccountForm, CreateJKResponse, JKForm } from '../../../core/models/plat
 import { PlatformService } from '../../../core/services/platform';
 import {
   apiErrorText,
-  validateAccountForm,
-  validateJKForm,
+  accountFormProblem,
+  jkFormProblem,
+  serverProblem,
 } from '../../../core/utils/platform-form';
 import { AccountFields } from '../components/account-fields';
 import { JKFields } from '../components/jk-fields';
 import { TempPassword } from '../components/temp-password';
+import { focusInvalidField } from '../../../shared/components/field-error/focus-invalid';
+import { FieldProblem, formMessage } from '../../../core/utils/field-problem';
 
 const EMPTY_JK: JKForm = { name: '', address: '', cadastral_number: '' };
 const EMPTY_ACCOUNT: AccountForm = { full_name: '', email: '', phone: '' };
@@ -49,7 +52,7 @@ const EMPTY_ACCOUNT: AccountForm = { full_name: '', email: '', phone: '' };
         <form class="grid gap-5" (submit)="$event.preventDefault(); submit()" novalidate>
           <section class="card card-pad grid gap-4">
             <h2 class="section-title">Жилой комплекс</h2>
-            <app-jk-fields [(form)]="jk" />
+            <app-jk-fields [(form)]="jk" [problem]="problem()" />
           </section>
 
           <section class="card card-pad grid gap-4">
@@ -57,11 +60,11 @@ const EMPTY_ACCOUNT: AccountForm = { full_name: '', email: '', phone: '' };
               <h2 class="section-title">Администратор ОСИ</h2>
               <p class="mt-1 text-brand-muted">Пароль сгенерируется автоматически и будет показан один раз</p>
             </div>
-            <app-account-fields [(form)]="admin" />
+            <app-account-fields [(form)]="admin" [problem]="problem()" />
           </section>
 
-          @if (error()) {
-            <p class="note note-danger font-bold" role="alert">{{ error() }}</p>
+          @if (formMessage(problem()); as error) {
+            <p class="note note-danger font-bold" role="alert">{{ error }}</p>
           }
 
           <button type="submit" [disabled]="saving()" class="btn btn-primary justify-self-stretch sm:justify-self-start">
@@ -78,18 +81,23 @@ export class PlatformJKCreate {
   jk = signal<JKForm>(EMPTY_JK);
   admin = signal<AccountForm>(EMPTY_ACCOUNT);
   saving = signal(false);
-  error = signal<string | null>(null);
+  problem = signal<FieldProblem | null>(null);
+  formMessage = formMessage;
   created = signal<CreateJKResponse | null>(null);
   passwordSaved = signal(false);
 
+  constructor() {
+    focusInvalidField(this.problem);
+  }
+
   submit(): void {
-    const problem = validateJKForm(this.jk()) ?? validateAccountForm(this.admin());
+    const problem = jkFormProblem(this.jk()) ?? accountFormProblem(this.admin());
     if (problem) {
-      this.error.set(problem);
+      this.problem.set(problem);
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
+    this.problem.set(null);
     this.platform.createJK({ ...this.jk(), admin: this.admin() }).subscribe({
       next: (res) => {
         this.saving.set(false);
@@ -97,7 +105,7 @@ export class PlatformJKCreate {
       },
       error: (err) => {
         this.saving.set(false);
-        this.error.set(apiErrorText(err, 'Не удалось создать ЖК. Попробуйте ещё раз.'));
+        this.problem.set(serverProblem(apiErrorText(err, 'Не удалось создать ЖК. Попробуйте ещё раз.')));
       },
     });
   }

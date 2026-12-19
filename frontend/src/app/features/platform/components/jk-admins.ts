@@ -3,8 +3,10 @@ import { Observable } from 'rxjs';
 
 import { AccountForm, PlatformAdmin } from '../../../core/models/platform';
 import { PlatformService } from '../../../core/services/platform';
-import { apiErrorText, validateAccountForm } from '../../../core/utils/platform-form';
+import { FieldProblem, formMessage } from '../../../core/utils/field-problem';
+import { accountFormProblem, apiErrorText, serverProblem } from '../../../core/utils/platform-form';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
+import { focusInvalidField } from '../../../shared/components/field-error/focus-invalid';
 import { AccountFields } from './account-fields';
 import { TempPassword } from './temp-password';
 
@@ -39,8 +41,8 @@ interface IssuedPassword {
       @if (issued(); as p) {
         <app-temp-password [title]="p.title" [login]="p.login" [password]="p.password" (closed)="issued.set(null)" />
       }
-      @if (error()) {
-        <p class="note note-danger font-bold" role="alert">{{ error() }}</p>
+      @if (formMessage(problem()); as error) {
+        <p class="note note-danger font-bold" role="alert">{{ error }}</p>
       }
 
       @if (adding()) {
@@ -49,12 +51,12 @@ interface IssuedPassword {
           (submit)="$event.preventDefault(); add()"
           novalidate
         >
-          <app-account-fields [(form)]="draft" />
+          <app-account-fields [(form)]="draft" [problem]="problem()" />
           <div class="flex flex-wrap gap-2.5">
             <button type="submit" [disabled]="busy()" class="btn btn-primary">
               {{ busy() ? 'Создаём…' : 'Создать учётную запись' }}
             </button>
-            <button type="button" (click)="adding.set(false)" class="btn btn-outline">Отмена</button>
+            <button type="button" (click)="adding.set(false); problem.set(null)" class="btn btn-outline">Отмена</button>
           </div>
         </form>
       }
@@ -109,19 +111,24 @@ export class JKAdmins {
   adding = signal(false);
   draft = signal<AccountForm>(EMPTY_ACCOUNT);
   busy = signal(false);
-  error = signal<string | null>(null);
+  problem = signal<FieldProblem | null>(null);
+  formMessage = formMessage;
   issued = signal<IssuedPassword | null>(null);
+
+  constructor() {
+    focusInvalidField(this.problem);
+  }
 
   startAdding(): void {
     this.draft.set(EMPTY_ACCOUNT);
-    this.error.set(null);
+    this.problem.set(null);
     this.adding.set(true);
   }
 
   add(): void {
-    const problem = validateAccountForm(this.draft());
+    const problem = accountFormProblem(this.draft());
     if (problem) {
-      this.error.set(problem);
+      this.problem.set(problem);
       return;
     }
     this.run(
@@ -135,6 +142,7 @@ export class JKAdmins {
           password: res.temporary_password,
         });
       },
+      serverProblem,
     );
   }
 
@@ -160,9 +168,10 @@ export class JKAdmins {
     req: Observable<T>,
     fallback: string,
     done: (res: T) => void,
+    toProblem: (message: string) => FieldProblem = (message) => ({ field: null, message }),
   ): void {
     this.busy.set(true);
-    this.error.set(null);
+    this.problem.set(null);
     this.issued.set(null);
     req.subscribe({
       next: (res) => {
@@ -172,7 +181,7 @@ export class JKAdmins {
       },
       error: (err) => {
         this.busy.set(false);
-        this.error.set(apiErrorText(err, fallback));
+        this.problem.set(toProblem(apiErrorText(err, fallback)));
       },
     });
   }

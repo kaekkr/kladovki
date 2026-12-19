@@ -192,7 +192,7 @@
         <!-- Payment -->
         @if (currentActiveRental(); as rental) {
           <section class="card card-pad">
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-x-3">
               <h2 class="section-title">Оплата</h2>
               <a routerLink="/app/payments" class="text-link" aria-label="История платежей">История</a>
             </div>
@@ -227,7 +227,7 @@
                 class="flex min-h-16 items-center gap-4 px-5 py-3 hover:bg-brand-elevated focus-visible:outline-offset-[-4px]"
               >
                 <i class="fas fa-th text-lg" aria-hidden="true"></i>
-                <span class="flex-1"><b class="block">Кладовки</b> Найти свободную</span>
+                <span class="min-w-0 flex-1"><b class="block">Кладовки</b> Найти свободную</span>
                 <i class="fas fa-chevron-right" aria-hidden="true"></i>
               </a>
             </li>
@@ -237,7 +237,7 @@
                 class="flex min-h-16 items-center gap-4 px-5 py-3 hover:bg-brand-elevated focus-visible:outline-offset-[-4px]"
               >
                 <i class="fas fa-file-contract text-lg" aria-hidden="true"></i>
-                <span class="flex-1"><b class="block">Мои аренды</b> Договоры и детали</span>
+                <span class="min-w-0 flex-1"><b class="block">Мои аренды</b> Договоры и детали</span>
                 <i class="fas fa-chevron-right" aria-hidden="true"></i>
               </a>
             </li>

@@ -46,6 +46,7 @@
     }
   </div>
 
+  <app-result-count [query]="filter()" [count]="loading() || error() ? null : visible().length" />
   @if (loading()) {
     <div class="skeleton h-40" role="status" aria-label="Загрузка"></div>
   } @else if (error()) {

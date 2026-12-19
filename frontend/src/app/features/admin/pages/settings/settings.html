@@ -15,20 +15,33 @@
         <h2 class="section-title">Жилой комплекс</h2>
         <p class="mt-1 text-brand-muted">Основные данные вашего ЖК</p>
       </div>
-      <label class="field">
-        <span class="field-label">Название</span>
-        <input type="text" [ngModel]="jkName()" (ngModelChange)="jkName.set($event)" class="input" />
-      </label>
-      <label class="field">
-        <span class="field-label">Адрес</span>
+      <div class="field">
+        <label for="jk-name" class="field-label">Название</label>
+        <input
+          type="text"
+          [ngModel]="jkName()"
+          (ngModelChange)="jkName.set($event)"
+          id="jk-name"
+          [attr.aria-invalid]="!!message('name')"
+          aria-describedby="jk-name-error"
+          class="input"
+        />
+        <app-field-error id="jk-name-error" [message]="message('name')" />
+      </div>
+      <div class="field">
+        <label for="jk-address" class="field-label">Адрес</label>
         <input
           type="text"
           [ngModel]="jkAddress()"
           (ngModelChange)="jkAddress.set($event)"
           placeholder="Не указан"
+          id="jk-address"
+          [attr.aria-invalid]="!!message('address')"
+          aria-describedby="jk-address-error"
           class="input"
         />
-      </label>
+        <app-field-error id="jk-address-error" [message]="message('address')" />
+      </div>
     </section>
 
     <!-- QR скрыт: ЖК определяется по кадастровому номеру -->
@@ -49,7 +62,8 @@
           (ngModelChange)="jkCadastral.set($event)"
           placeholder="21:319:021:848:8"
           autocomplete="off"
-          aria-describedby="jk-cadastral-hint"
+          [attr.aria-invalid]="!!message('cadastral_number')"
+          aria-describedby="jk-cadastral-hint jk-cadastral-error"
           class="input num"
         />
         <div id="jk-cadastral-hint">
@@ -62,6 +76,7 @@
             </p>
           }
         </div>
+        <app-field-error id="jk-cadastral-error" [message]="message('cadastral_number')" />
       </div>
     </section>
 
@@ -70,8 +85,8 @@
         <h2 class="section-title">Тариф</h2>
         <p class="mt-1 text-brand-muted">Цена за м² в месяц. Цена кладовки = площадь × тариф</p>
       </div>
-      <label class="field max-w-xs">
-        <span class="field-label">Тариф, ₸ / м² / мес.</span>
+      <div class="field max-w-xs">
+        <label for="jk-tariff" class="field-label">Тариф, ₸ / м² / мес.</label>
         <input
           type="number"
           inputmode="numeric"
@@ -79,9 +94,13 @@
           step="100"
           [ngModel]="tariffAmount()"
           (ngModelChange)="tariffAmount.set(+$event)"
+          id="jk-tariff"
+          [attr.aria-invalid]="!!message('tariff')"
+          aria-describedby="jk-tariff-error"
           class="input num"
         />
-      </label>
+        <app-field-error id="jk-tariff-error" [message]="message('tariff')" />
+      </div>
       <app-tariff-history [jkId]="jkId()" [current]="initialTariffAmount()" />
     </section>
 
@@ -100,13 +119,15 @@
           max="60"
           [ngModel]="lockMinutes()"
           (ngModelChange)="lockMinutes.set(+$event)"
-          aria-describedby="lock-minutes-hint"
+          [attr.aria-invalid]="!!message('lock')"
+          aria-describedby="lock-minutes-hint lock-minutes-error"
           class="input num max-w-xs"
         />
         <p id="lock-minutes-hint" class="field-hint max-w-[70ch]">
           Сколько минут кладовка остаётся зарезервированной до оплаты (1–60). После отправки счёта в Kaspi бронь
           продлевается минимум до 10 минут.
         </p>
+        <app-field-error id="lock-minutes-error" [message]="message('lock')" />
       </div>
     </section>
 
@@ -119,8 +140,8 @@
         }
       </div>
     }
-    @if (saveError()) {
-      <p class="note note-danger font-bold" role="alert">{{ saveError() }}</p>
+    @if (formMessage(problem()); as error) {
+      <p class="note note-danger font-bold" role="alert">{{ error }}</p>
     }
     <button
       type="button"

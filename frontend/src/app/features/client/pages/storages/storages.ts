@@ -10,13 +10,14 @@ import { formatArea } from '../../../../core/utils/area';
 import { formatTenge } from '../../../../core/utils/date-format';
 import { renewalPrice } from '../../../../core/utils/rental-display';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
+import { ResultCount } from '../../../../shared/components/result-count/result-count';
 
 type StorageFilter = 'all' | 'free';
 
 @Component({
   selector: 'app-client-storages',
   standalone: true,
-  imports: [RouterLink, LoadError],
+  imports: [ResultCount, RouterLink, LoadError],
   templateUrl: './storages.html',
 })
 export class ClientStorages {

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -6,13 +6,16 @@ import { FocusTrap } from '../../../../../../shared/directives/focus-trap';
 import { Storage } from '../../../../../../core/models/storage';
 import { StorageTenant } from '../storage_tenant/storage_tenant';
 import { formatArea } from '../../../../../../core/utils/area';
-import { storageFormError } from '../../../../../../core/utils/storage-form';
+import { StorageField, storageFormProblem, storageServerProblem } from '../../../../../../core/utils/storage-form';
 import { BackdropClose } from '../../../../../../shared/directives/backdrop-close';
+import { FieldError } from '../../../../../../shared/components/field-error/field-error';
+import { focusInvalidField } from '../../../../../../shared/components/field-error/focus-invalid';
+import { FieldProblem, fieldMessage, formMessage } from '../../../../../../core/utils/field-problem';
 
 @Component({
   selector: 'app-admin-storage-details-modal',
   standalone: true,
-  imports: [BackdropClose, CommonModule, FormsModule, FocusTrap, StorageTenant],
+  imports: [FieldError, BackdropClose, CommonModule, FormsModule, FocusTrap, StorageTenant],
   templateUrl: './storage_details_modal.html',
 })
 export class AdminStorageDetailsModal {
@@ -55,7 +58,17 @@ export class AdminStorageDetailsModal {
   editEntrance = 0;
 
   saving = signal(false);
-  validationError = signal<string | null>(null);
+  private invalid = signal<FieldProblem<StorageField> | null>(null);
+  problem = computed(() => this.invalid() ?? storageServerProblem(this.errorText()));
+  formMessage = formMessage;
+
+  constructor() {
+    focusInvalidField(this.problem);
+  }
+
+  message(field: string): string | null {
+    return fieldMessage(this.problem(), field);
+  }
 
   startEdit(): void {
     if (!this.storage) {
@@ -71,7 +84,7 @@ export class AdminStorageDetailsModal {
   }
 
   cancelEdit(): void {
-    this.validationError.set(null);
+    this.invalid.set(null);
     this.editing.set(false);
   }
 
@@ -79,14 +92,14 @@ export class AdminStorageDetailsModal {
     if (!this.storage) {
       return;
     }
-    const error = storageFormError({
+    const problem = storageFormProblem({
       number: this.editNumber,
       area: this.editArea,
       floor: this.editFloor,
       entrance: this.editEntrance,
     });
-    this.validationError.set(error);
-    if (error) {
+    this.invalid.set(problem);
+    if (problem) {
       return;
     }
 

@@ -1,3 +1,5 @@
+import { FieldProblem } from './field-problem';
+
 // Same limits as backend/internal/service/limits.go.
 export const STORAGE_LIMITS = {
   numberMaxLength: 50,
@@ -20,25 +22,37 @@ function intInRange(value: number | null, min: number, max: number): boolean {
   return value !== null && Number.isInteger(value) && value >= min && value <= max;
 }
 
-/** Returns a Russian message for the first invalid field, or null. */
-export function storageFormError(v: StorageFormValue): string | null {
+export type StorageField = keyof StorageFormValue;
+
+/** The first invalid field with a Russian message, or null. */
+export function storageFormProblem(v: StorageFormValue): FieldProblem<StorageField> | null {
   const L = STORAGE_LIMITS;
   const number = v.number.trim();
   if (!number) {
-    return 'Введите номер кладовой.';
+    return { field: 'number', message: 'Введите номер кладовой.' };
   }
   if ([...number].length > L.numberMaxLength) {
-    return `Номер кладовой — не длиннее ${L.numberMaxLength} символов.`;
+    return { field: 'number', message: `Номер кладовой — не длиннее ${L.numberMaxLength} символов.` };
   }
   const area = v.area === null ? null : Math.round(v.area * 100) / 100;
   if (area === null || !Number.isFinite(area) || area < L.areaMin || area > L.areaMax) {
-    return `Площадь: от ${L.areaMin} до ${L.areaMax} м².`;
+    return { field: 'area', message: `Площадь: от ${L.areaMin} до ${L.areaMax} м².` };
   }
   if (!intInRange(v.floor, L.floorMin, L.floorMax)) {
-    return `Этаж: целое число от ${L.floorMin} до ${L.floorMax}.`;
+    return { field: 'floor', message: `Этаж: целое число от ${L.floorMin} до ${L.floorMax}.` };
   }
   if (!intInRange(v.entrance, L.entranceMin, L.entranceMax)) {
-    return `Подъезд: целое число от ${L.entranceMin} до ${L.entranceMax}.`;
+    return { field: 'entrance', message: `Подъезд: целое число от ${L.entranceMin} до ${L.entranceMax}.` };
   }
   return null;
+}
+
+/** Returns a Russian message for the first invalid field, or null. */
+export function storageFormError(v: StorageFormValue): string | null {
+  return storageFormProblem(v)?.message ?? null;
+}
+
+/** A refusal from the server: «такой номер уже есть» is about the number, the rest about the whole form. */
+export function storageServerProblem(message: string | null): FieldProblem<StorageField> | null {
+  return message ? { field: /таким номером/.test(message) ? 'number' : null, message } : null;
 }

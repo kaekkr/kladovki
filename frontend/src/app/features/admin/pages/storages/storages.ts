@@ -11,11 +11,12 @@ import { AdminStorageCreateModal } from './components/storage_create_modal/stora
 import { FocusTrap } from '../../../../shared/directives/focus-trap';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
 import { BackdropClose } from '../../../../shared/directives/backdrop-close';
+import { ResultCount } from '../../../../shared/components/result-count/result-count';
 
 @Component({
   selector: 'app-admin-storages',
   standalone: true,
-  imports: [BackdropClose, AdminStorageDetailsModal, AdminStorageCreateModal, FocusTrap, LoadError],
+  imports: [ResultCount, BackdropClose, AdminStorageDetailsModal, AdminStorageCreateModal, FocusTrap, LoadError],
   templateUrl: './storages.html',
 })
 export class AdminStorages {

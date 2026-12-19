@@ -67,9 +67,8 @@ select.input {
 .check input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--color-brand-accent); }
 
 /* Two or three equal choices. The chosen one has aria-pressed / aria-selected. */
-.seg { display: flex; overflow: hidden; border: 1.5px solid var(--color-edge); border-radius: 8px; background: #fff; }
-.seg > * { display: flex; flex: 1; min-width: 0; min-height: 46px; align-items: center; justify-content: center; padding: 8px 12px; font-weight: 700; font-size: 1rem; line-height: 1.2; text-align: center; color: var(--color-brand-text); }
-.seg > * + * { border-left: 1.5px solid var(--color-edge); }
+.seg { display: flex; flex-wrap: wrap; gap: 1.5px; overflow: hidden; border: 1.5px solid var(--color-edge); border-radius: 8px; background: var(--color-edge); }
+.seg > * { display: flex; flex: 1 1 0; min-width: min-content; background: #fff; min-height: 46px; align-items: center; justify-content: center; padding: 8px 12px; font-weight: 700; font-size: 1rem; line-height: 1.2; text-align: center; color: var(--color-brand-text); }
 .seg > [aria-pressed='true'], .seg > [aria-selected='true'], .seg > [aria-checked='true'] { background: var(--color-brand-accent); color: #fff; }
 .seg > :focus-visible { outline-offset: -5px; box-shadow: none; }
 .seg > [aria-pressed='true']:focus-visible, .seg > [aria-selected='true']:focus-visible, .seg > [aria-checked='true']:focus-visible { outline-color: #fff; }
@@ -92,17 +91,19 @@ select.input {
 
 /* Label on the left, value on the right. Use on a <dl> with <div> rows. */
 .kv { display: grid; }
-.kv > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 11px 0; border-bottom: 1px solid var(--color-brand-line); }
+.kv > div { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; gap: 4px 16px; padding: 11px 0; border-bottom: 1px solid var(--color-brand-line); }
 .kv > div:last-child { border-bottom: 0; }
 .kv dt { color: var(--color-brand-muted); font-size: 1rem; }
 .kv dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+/* Stays on one line, except next to a label that needs the room. */
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kv .num { white-space: normal; }
 .figure { font: 700 1.5rem/1.2 var(--font-cap); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .figure-lg { font: 700 2.75rem/1 var(--font-cap); letter-spacing: -0.04em; }
 
 /* ---------- door plate: the one place a room number lives ---------- */
-.plate { display: inline-flex; flex: none; min-width: 60px; height: 38px; align-items: center; justify-content: center; padding: 0 10px; border-radius: 5px; background: var(--color-brand-accent); color: #fff; font: 700 1.375rem/1 var(--font-narrow); letter-spacing: 0.01em; white-space: nowrap; box-shadow: inset 0 0 0 2px var(--color-brand-accent), inset 0 0 0 3px rgb(255 255 255 / 0.75); }
-.plate-lg { min-width: 112px; height: 72px; padding: 0 18px; border-radius: 7px; font-size: 2.875rem; box-shadow: inset 0 0 0 4px var(--color-brand-accent), inset 0 0 0 6px rgb(255 255 255 / 0.75); }
+.plate { display: inline-flex; flex: none; min-width: 60px; min-height: 38px; align-items: center; justify-content: center; padding: 4px 10px; border-radius: 5px; background: var(--color-brand-accent); color: #fff; font: 700 1.375rem/1 var(--font-narrow); letter-spacing: 0.01em; white-space: nowrap; box-shadow: inset 0 0 0 2px var(--color-brand-accent), inset 0 0 0 3px rgb(255 255 255 / 0.75); }
+.plate-lg { min-width: 112px; min-height: 72px; padding: 8px 18px; border-radius: 7px; font-size: 2.875rem; box-shadow: inset 0 0 0 4px var(--color-brand-accent), inset 0 0 0 6px rgb(255 255 255 / 0.75); }
 .plate-free { background: #fff; color: var(--color-paint-deep); box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px var(--color-brand-accent); }
 
 /* ---------- status: always words and an icon, never colour alone ---------- */
@@ -113,7 +114,7 @@ select.input {
 .tag-ok { border-color: var(--color-brand-accent); background: var(--color-brand-accent); color: #fff; }
 .tag-danger { border-color: var(--color-status-overdue); background: var(--color-status-overdue); color: #fff; }
 .tag-wait { border-color: var(--color-status-locked); background: #fff; color: var(--color-status-locked); }
-.count { display: inline-flex; min-width: 22px; height: 22px; align-items: center; justify-content: center; padding: 0 5px; border-radius: 11px; background: var(--color-status-overdue); color: #fff; font: 700 0.875rem/1 var(--font-sans); }
+.count { display: inline-flex; min-width: 22px; min-height: 22px; align-items: center; justify-content: center; padding: 0 5px; border-radius: 11px; background: var(--color-status-overdue); color: #fff; font: 700 0.875rem/1 var(--font-sans); }
 .icon-btn .count { position: absolute; top: 0; right: -1px; }
 
 /* ---------- paid period ---------- */
@@ -122,7 +123,8 @@ select.input {
 .period-used { position: absolute; inset: 0 auto 0 0; background: var(--color-brand-accent); }
 
 /* ---------- tables follow the width of their own card, not the window ---------- */
-.table-wrap { container-type: inline-size; }
+/* Very large text: the table scrolls inside its card instead of losing columns. */
+.table-wrap { container-type: inline-size; overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 1.0625rem; line-height: 1.4; }
 .table th { padding: 11px 14px; border-bottom: 1.5px solid var(--color-edge); font-weight: 700; font-size: 1rem; line-height: 1.2; text-align: left; color: var(--color-brand-muted); white-space: nowrap; }
 .table td { padding: 12px 14px; border-bottom: 1px solid var(--color-brand-line); vertical-align: middle; }
@@ -142,8 +144,8 @@ select.input {
   .table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 16px 20px; border-bottom: 1px solid var(--color-brand-line); }
   .table tbody tr:last-child { border-bottom: 0; }
   .table tr::after { order: 2; flex-basis: 100%; content: ''; }
-  .table td { order: 1; padding: 0; border: 0; }
-  .table td.main { flex: 1 1 150px; min-width: 0; }
+  .table td { order: 1; max-width: 100%; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .table td.main { flex: 1 1 150px; min-width: min-content; overflow-wrap: break-word; }
   .table td[data-label] { order: 3; flex: 1 1 130px; align-self: flex-start; text-align: left; }
   .table td[data-label]::before { display: block; font-weight: 400; font-size: 1rem; color: var(--color-brand-muted); content: attr(data-label); }
   .table tr.row-bad { box-shadow: inset 5px 0 0 var(--color-status-overdue); }
@@ -153,7 +155,8 @@ select.input {
 }
 @container (max-width: 519px) {
   .table tr { padding: 16px; }
-  .table td[data-label] { display: flex; flex-basis: 100%; justify-content: space-between; gap: 16px; text-align: right; overflow-wrap: anywhere; }
+  .table td[data-label] { display: flex; flex-wrap: wrap; flex-basis: 100%; justify-content: space-between; gap: 0 16px; text-align: right; }
+  .table .num { white-space: normal; }
   .table td[data-label]::before { flex: none; text-align: left; }
   .table td.actions { order: 4; flex-basis: 100%; }
   .table td.actions .btn { width: 100%; }

@@ -77,6 +77,23 @@ describe('FocusTrap', () => {
     main.remove();
   });
 
+  it('goes to the page content when the dialog opened by itself', async () => {
+    const main = document.createElement('main');
+    main.tabIndex = -1;
+    main.id = 'page';
+    document.body.append(main);
+    fixture.componentInstance.open.set(false);
+    fixture.detectChanges();
+    (document.activeElement as HTMLElement).blur();
+    fixture.componentInstance.open.set(true);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(active()).toBe('cancel'));
+    fixture.componentInstance.open.set(false);
+    fixture.detectChanges();
+    expect(active()).toBe('page');
+    main.remove();
+  });
+
   it('gives focus back to the button that opened it', () => {
     fixture.componentInstance.open.set(false);
     fixture.detectChanges();

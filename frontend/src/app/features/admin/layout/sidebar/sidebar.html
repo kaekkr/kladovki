@@ -6,6 +6,7 @@
   aria-label="Меню ОСИ"
   [attr.role]="nav.open() && !nav.wide() ? 'dialog' : null"
   [attr.aria-modal]="nav.open() && !nav.wide() ? 'true' : null"
+  appShellSize="side-menu"
   class="side-menu on-paint"
   [class.is-closed]="!nav.open()"
   [attr.inert]="nav.hidden() ? '' : null"
@@ -23,5 +24,5 @@
 
   <app-admin-navbar />
 
-  <app-user-profile />
+  <app-user-profile class="[contain:inline-size]" />
 </aside>

@@ -31,7 +31,7 @@
 
         @if (channels(); as ch) {
           <ul class="mt-2 divide-y divide-brand-line">
-            <li class="flex min-h-12 items-center justify-between gap-3 py-1">
+            <li class="flex min-h-12 flex-wrap items-center justify-between gap-x-3 py-1">
               <span class="flex items-center gap-3">
                 <i class="fas fa-mobile-screen" aria-hidden="true"></i>В приложении
               </span>
@@ -39,7 +39,7 @@
             </li>
 
             @if (ch.telegram_available) {
-              <li class="flex min-h-12 items-center justify-between gap-3 py-1">
+              <li class="flex min-h-12 flex-wrap items-center justify-between gap-x-3 py-1">
                 <span class="flex items-center gap-3">
                   <i class="fas fa-telegram" aria-hidden="true"></i>Telegram
                 </span>
@@ -69,13 +69,13 @@
             </li>
 
             @if (ch.sms) {
-              <li class="flex min-h-12 items-center justify-between gap-3 py-1">
+              <li class="flex min-h-12 flex-wrap items-center justify-between gap-x-3 py-1">
                 <span class="flex items-center gap-3"><i class="fas fa-comment-sms" aria-hidden="true"></i>SMS</span>
                 <b>Важные</b>
               </li>
             }
             @if (ch.whatsapp) {
-              <li class="flex min-h-12 items-center justify-between gap-3 py-1">
+              <li class="flex min-h-12 flex-wrap items-center justify-between gap-x-3 py-1">
                 <span class="flex items-center gap-3">
                   <i class="fas fa-whatsapp" aria-hidden="true"></i>WhatsApp
                 </span>

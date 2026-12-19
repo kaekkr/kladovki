@@ -84,30 +84,65 @@
           <button type="button" class="btn btn-outline" (click)="close()">Закрыть</button>
         </div>
       } @else {
-        <label class="field">
-          <span class="field-label">Номер</span>
-          <input type="text" [(ngModel)]="editNumber" name="editNumber" class="input" />
-        </label>
-        <label class="field">
-          <span class="field-label">Площадь, м²</span>
-          <input type="number" [(ngModel)]="editArea" name="editArea" min="0" step="0.01" class="input" />
-        </label>
+        <div class="field">
+          <label for="edit-storage-number" class="field-label">Номер</label>
+          <input
+            type="text"
+            [(ngModel)]="editNumber"
+            name="editNumber"
+            id="edit-storage-number"
+            [attr.aria-invalid]="!!message('number')"
+            aria-describedby="edit-storage-number-error"
+            class="input"
+          />
+          <app-field-error id="edit-storage-number-error" [message]="message('number')" />
+        </div>
+        <div class="field">
+          <label for="edit-storage-area" class="field-label">Площадь, м²</label>
+          <input
+            type="number"
+            [(ngModel)]="editArea"
+            name="editArea"
+            min="0"
+            step="0.01"
+            id="edit-storage-area"
+            [attr.aria-invalid]="!!message('area')"
+            aria-describedby="edit-storage-area-error"
+            class="input"
+          />
+          <app-field-error id="edit-storage-area-error" [message]="message('area')" />
+        </div>
         <div class="grid grid-cols-2 gap-4">
-          <label class="field">
-            <span class="field-label">Подъезд</span>
-            <input type="number" [(ngModel)]="editEntrance" name="editEntrance" class="input" />
-          </label>
-          <label class="field">
-            <span class="field-label">Этаж</span>
-            <input type="number" [(ngModel)]="editFloor" name="editFloor" class="input" />
-          </label>
+          <div class="field">
+            <label for="edit-storage-entrance" class="field-label">Подъезд</label>
+            <input
+              type="number"
+              [(ngModel)]="editEntrance"
+              name="editEntrance"
+              id="edit-storage-entrance"
+              [attr.aria-invalid]="!!message('entrance')"
+              aria-describedby="edit-storage-entrance-error"
+              class="input"
+            />
+            <app-field-error id="edit-storage-entrance-error" [message]="message('entrance')" />
+          </div>
+          <div class="field">
+            <label for="edit-storage-floor" class="field-label">Этаж</label>
+            <input
+              type="number"
+              [(ngModel)]="editFloor"
+              name="editFloor"
+              id="edit-storage-floor"
+              [attr.aria-invalid]="!!message('floor')"
+              aria-describedby="edit-storage-floor-error"
+              class="input"
+            />
+            <app-field-error id="edit-storage-floor-error" [message]="message('floor')" />
+          </div>
         </div>
 
-        @if (validationError(); as error) {
+        @if (formMessage(problem()); as error) {
           <p class="field-error" role="alert">{{ error }}</p>
-        }
-        @if (errorText()) {
-          <p class="field-error" role="alert">{{ errorText() }}</p>
         }
 
         <div class="grid gap-2.5 sm:grid-cols-2">

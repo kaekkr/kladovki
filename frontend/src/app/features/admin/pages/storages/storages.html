@@ -54,6 +54,7 @@
     </div>
   }
 
+  <app-result-count [query]="search() + '|' + statusFilter()" [count]="loading() || error() ? null : filteredStorages().length" />
   @if (loading()) {
     <div class="grid gap-3" role="status" aria-label="Загрузка">
       @for (item of [1, 2, 3, 4]; track item) {
@@ -63,9 +64,9 @@
   } @else if (error()) {
     <app-load-error message="Не удалось загрузить список кладовок." (retry)="loadStorages()" />
   } @else if (!filteredStorages().length) {
-    <p class="card empty" role="status">Кладовые не найдены.</p>
+    <p class="card empty">Кладовые не найдены.</p>
   } @else {
-    <div class="card table-wrap overflow-hidden">
+    <div class="card table-wrap">
       <table class="table" role="table" aria-label="Кладовые">
         <thead role="rowgroup">
           <tr role="row">

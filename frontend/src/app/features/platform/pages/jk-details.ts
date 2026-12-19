@@ -4,7 +4,9 @@ import { forkJoin } from 'rxjs';
 
 import { JKForm, PlatformAdmin, PlatformJK } from '../../../core/models/platform';
 import { PlatformService } from '../../../core/services/platform';
-import { apiErrorText, validateJKForm } from '../../../core/utils/platform-form';
+import { FieldProblem, formMessage } from '../../../core/utils/field-problem';
+import { apiErrorText, jkFormProblem, serverProblem } from '../../../core/utils/platform-form';
+import { focusInvalidField } from '../../../shared/components/field-error/focus-invalid';
 import { LoadError } from '../../../shared/components/load-error/load-error';
 import { JKAdmins } from '../components/jk-admins';
 import { JKFields } from '../components/jk-fields';
@@ -44,9 +46,9 @@ const toForm = (jk: PlatformJK): JKForm => ({
       } @else if (jk(); as current) {
         <form class="card card-pad grid gap-4" (submit)="$event.preventDefault(); save()" novalidate>
           <h2 class="section-title">Данные ЖК</h2>
-          <app-jk-fields [(form)]="form" />
-          @if (saveError()) {
-            <p class="note note-danger font-bold" role="alert">{{ saveError() }}</p>
+          <app-jk-fields [(form)]="form" [problem]="problem()" />
+          @if (formMessage(problem()); as error) {
+            <p class="note note-danger font-bold" role="alert">{{ error }}</p>
           }
           @if (saved()) {
             <p class="note" role="status">Сохранено</p>
@@ -75,8 +77,13 @@ export class PlatformJKDetails implements OnInit {
   loading = signal(true);
   loadError = signal<string | null>(null);
   saving = signal(false);
-  saveError = signal<string | null>(null);
+  problem = signal<FieldProblem | null>(null);
+  formMessage = formMessage;
   saved = signal(false);
+
+  constructor() {
+    focusInvalidField(this.problem);
+  }
 
   ngOnInit(): void {
     this.load();
@@ -103,14 +110,14 @@ export class PlatformJKDetails implements OnInit {
   }
 
   save(): void {
-    const problem = validateJKForm(this.form());
+    const problem = jkFormProblem(this.form());
     this.saved.set(false);
     if (problem) {
-      this.saveError.set(problem);
+      this.problem.set(problem);
       return;
     }
     this.saving.set(true);
-    this.saveError.set(null);
+    this.problem.set(null);
     this.platform.updateJK(this.id(), this.form()).subscribe({
       next: (jk) => {
         this.jk.set(jk);
@@ -120,7 +127,7 @@ export class PlatformJKDetails implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.saveError.set(apiErrorText(err, 'Не удалось сохранить ЖК.'));
+        this.problem.set(serverProblem(apiErrorText(err, 'Не удалось сохранить ЖК.')));
       },
     });
   }
@@ -134,7 +141,8 @@ export class PlatformJKDetails implements OnInit {
         this.jk.set({ ...jk });
         this.admins.set(admins);
       },
-      error: () => this.saveError.set('Список администраторов мог устареть — обновите страницу.'),
+      error: () =>
+        this.problem.set({ field: null, message: 'Список администраторов мог устареть — обновите страницу.' }),
     });
   }
 }

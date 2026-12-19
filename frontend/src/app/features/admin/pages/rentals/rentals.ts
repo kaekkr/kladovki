@@ -11,11 +11,12 @@ import { AdminConfirm } from '../../components/confirm-dialog/confirm';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
 import { matchesSearch } from '../../../../core/utils/admin-search';
 import { TerminationRecord, AdminRentalDetails } from './components/rental_details/rental_details';
+import { ResultCount } from '../../../../shared/components/result-count/result-count';
 
 @Component({
   selector: 'app-admin-rentals',
   standalone: true,
-  imports: [DatePipe, AdminRentalDetails, LoadError],
+  imports: [ResultCount, DatePipe, AdminRentalDetails, LoadError],
   templateUrl: './rentals.html',
 })
 export class AdminRentals {

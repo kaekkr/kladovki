@@ -95,17 +95,21 @@
           } @else {
             <div class="note note-danger grid gap-4" role="group" aria-labelledby="release-title">
               <h3 id="release-title" class="text-sm">Акт расторжения (п. 5.2 соглашения)</h3>
-              <label class="field">
-                <span class="field-label">Причина (обязательно)</span>
+              <div class="field">
+                <label for="release-reason" class="field-label">Причина (обязательно)</label>
                 <textarea
                   rows="2"
                   [ngModel]="reason()"
                   (ngModelChange)="reason.set($event)"
                   name="reason"
                   placeholder="Например: задолженность более 2 месяцев"
+                  id="release-reason"
+                  [attr.aria-invalid]="!!message('reason')"
+                  aria-describedby="release-reason-error"
                   class="input"
                 ></textarea>
-              </label>
+                <app-field-error id="release-reason-error" [message]="message('reason')" />
+              </div>
               <label class="field">
                 <span class="field-label">Вскрытие и опись имущества</span>
                 <textarea
@@ -117,8 +121,8 @@
                   class="input"
                 ></textarea>
               </label>
-              <label class="field">
-                <span class="field-label">Расходы должника, ₸</span>
+              <div class="field">
+                <label for="release-costs" class="field-label">Расходы должника, ₸</label>
                 <input
                   type="number"
                   inputmode="numeric"
@@ -126,16 +130,17 @@
                   [ngModel]="costs()"
                   (ngModelChange)="costs.set(+$event)"
                   name="costs"
+                  id="release-costs"
+                  [attr.aria-invalid]="!!message('costs')"
+                  aria-describedby="release-costs-error"
                   class="input num"
                 />
-              </label>
+                <app-field-error id="release-costs-error" [message]="message('costs')" />
+              </div>
               <label class="check">
                 <input type="checkbox" [ngModel]="police()" (ngModelChange)="police.set($event)" name="police" />
                 <span>С участковым</span>
               </label>
-              @if (formError()) {
-                <p class="field-error" role="alert">{{ formError() }}</p>
-              }
               <div class="grid gap-2.5 sm:grid-cols-2">
                 <button type="button" (click)="releaseOverdue()" class="btn btn-danger-solid">Расторгнуть</button>
                 <button type="button" (click)="releaseFormOpen.set(false)" class="btn btn-outline">Отмена</button>

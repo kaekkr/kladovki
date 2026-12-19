@@ -8,11 +8,12 @@ import { chargeStatusLabel } from '../../../../core/utils/charge-display';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ReportService } from '../../../../core/services/report';
 import { Charge, ChargeStatus } from '../../../../core/models/charge';
+import { ResultCount } from '../../../../shared/components/result-count/result-count';
 
 @Component({
   selector: 'app-admin-debts',
   standalone: true,
-  imports: [CallButton, LoadError, DatePipe, RouterLink],
+  imports: [ResultCount, CallButton, LoadError, DatePipe, RouterLink],
   templateUrl: './debts.html',
 })
 export class AdminDebts {

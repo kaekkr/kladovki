@@ -19,27 +19,69 @@
       </button>
     </div>
 
-    @if (validationError() ?? serverError(); as error) {
+    @if (formMessage(problem()); as error) {
       <p class="note note-danger font-bold" role="alert">{{ error }}</p>
     }
 
-    <label class="field">
-      <span class="field-label">Номер</span>
-      <input type="text" [(ngModel)]="number" name="number" placeholder="Например, A-101" class="input" />
-    </label>
-    <label class="field">
-      <span class="field-label">Площадь, м²</span>
-      <input type="number" [(ngModel)]="area" name="area" min="0.01" step="0.01" placeholder="4.5" class="input" />
-    </label>
+    <div class="field">
+      <label for="new-storage-number" class="field-label">Номер</label>
+      <input
+        type="text"
+        [(ngModel)]="number"
+        name="number"
+        placeholder="Например, A-101"
+        id="new-storage-number"
+        [attr.aria-invalid]="!!message('number')"
+        aria-describedby="new-storage-number-error"
+        class="input"
+      />
+      <app-field-error id="new-storage-number-error" [message]="message('number')" />
+    </div>
+    <div class="field">
+      <label for="new-storage-area" class="field-label">Площадь, м²</label>
+      <input
+        type="number"
+        [(ngModel)]="area"
+        name="area"
+        min="0.01"
+        step="0.01"
+        placeholder="4.5"
+        id="new-storage-area"
+        [attr.aria-invalid]="!!message('area')"
+        aria-describedby="new-storage-area-error"
+        class="input"
+      />
+      <app-field-error id="new-storage-area-error" [message]="message('area')" />
+    </div>
     <div class="grid grid-cols-2 gap-4">
-      <label class="field">
-        <span class="field-label">Подъезд</span>
-        <input type="number" [(ngModel)]="entrance" name="entrance" placeholder="1" class="input" />
-      </label>
-      <label class="field">
-        <span class="field-label">Этаж</span>
-        <input type="number" [(ngModel)]="floor" name="floor" placeholder="-1" class="input" />
-      </label>
+      <div class="field">
+        <label for="new-storage-entrance" class="field-label">Подъезд</label>
+        <input
+          type="number"
+          [(ngModel)]="entrance"
+          name="entrance"
+          placeholder="1"
+          id="new-storage-entrance"
+          [attr.aria-invalid]="!!message('entrance')"
+          aria-describedby="new-storage-entrance-error"
+          class="input"
+        />
+        <app-field-error id="new-storage-entrance-error" [message]="message('entrance')" />
+      </div>
+      <div class="field">
+        <label for="new-storage-floor" class="field-label">Этаж</label>
+        <input
+          type="number"
+          [(ngModel)]="floor"
+          name="floor"
+          placeholder="-1"
+          id="new-storage-floor"
+          [attr.aria-invalid]="!!message('floor')"
+          aria-describedby="new-storage-floor-error"
+          class="input"
+        />
+        <app-field-error id="new-storage-floor-error" [message]="message('floor')" />
+      </div>
     </div>
 
     <div class="mt-2 grid gap-2.5 sm:grid-cols-2">

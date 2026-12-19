@@ -27,6 +27,7 @@
     </div>
   </div>
 
+  <app-result-count [query]="search() + '|' + filter()" [count]="loading() || error() ? null : visible().length" />
   @if (loading()) {
     <div class="skeleton h-40" role="status" aria-label="Загрузка"></div>
   } @else if (error()) {
@@ -53,7 +54,7 @@
               <p class="break-words">Кадастровый № {{ u.premises_cadastral }}</p>
             }
             <p>
-              <span class="num">ИИН {{ u.iin || '—' }}</span> · <span class="num">{{ u.phone }}</span>
+              <span class="num whitespace-normal">ИИН {{ u.iin || '—' }}</span> · <span class="num">{{ u.phone }}</span>
             </p>
             @if (u.review_comment) {
               <p class="break-words"><b>Комментарий ОСИ:</b> {{ u.review_comment }}</p>

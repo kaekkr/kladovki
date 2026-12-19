@@ -83,7 +83,17 @@
     background: var(--color-brand-bg);
     color: var(--color-brand-text);
     font: 400 1.0625rem/1.5 var(--font-sans);
+    overflow-wrap: break-word;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* A long word wraps inside a one-column grid instead of widening it. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flex-wrap > * {
+    max-width: 100%;
   }
 
   app-root {
@@ -135,9 +145,14 @@
   }
 }
 
-/* The fixed bottom menu must never cover the focused control. */
+/* The fixed bottom menu must never cover the focused control. From 640 px the menu is at the side. */
 html:has(.shell) {
-  scroll-padding: 16px 0 calc(90px + var(--sab));
+  scroll-padding: 16px 0;
+}
+@media (max-width: 639px) {
+  html:has(.shell) {
+    scroll-padding-bottom: calc(var(--shell-nav-h, calc(66px + var(--sab))) + 24px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

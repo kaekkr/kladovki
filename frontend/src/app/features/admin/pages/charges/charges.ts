@@ -6,11 +6,12 @@ import { ReportService } from '../../../../core/services/report';
 import { Charge, ChargeStatus } from '../../../../core/models/charge';
 import { ChargeService } from '../../../../core/services/charge';
 import { chargeStatusLabel } from '../../../../core/utils/charge-display';
+import { ResultCount } from '../../../../shared/components/result-count/result-count';
 
 @Component({
   selector: 'app-admin-charges',
   standalone: true,
-  imports: [LoadError, DatePipe],
+  imports: [ResultCount, LoadError, DatePipe],
   templateUrl: './charges.html',
 })
 export class AdminCharges {

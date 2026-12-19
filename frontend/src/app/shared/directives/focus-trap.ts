@@ -89,9 +89,9 @@ export class FocusTrap implements OnDestroy {
     FocusTrap.open = FocusTrap.open.filter((trap) => trap !== this);
     const target = this.before;
     this.before = null;
-    if (covered || !target || target === document.body) return; // a dialog above keeps the focus
-    // The opener may be gone (a deleted room, an approved request): go to the page, not to nowhere.
-    const next = target.isConnected ? target : (FocusTrap.open.at(-1)?.host ?? document.querySelector<HTMLElement>('main'));
+    if (covered || !target) return; // a dialog above keeps the focus
+    // No opener (the forced password change) or it is gone (a deleted room): go to the page, not to nowhere.
+    const next = target.isConnected && target !== document.body ? target : (FocusTrap.open.at(-1)?.host ?? document.querySelector<HTMLElement>('main'));
     next?.focus({ preventScroll: true });
     if (next && document.activeElement !== next) setTimeout(() => this.retry(next));
   }

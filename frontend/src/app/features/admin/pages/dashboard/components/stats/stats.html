@@ -23,7 +23,7 @@
       <app-load-error message="Не удалось загрузить статистику." (retry)="loadStats()" />
     </div>
   } @else if (stats(); as data) {
-    <dl class="card-pad grid gap-x-6 gap-y-5 min-[480px]:grid-cols-2 min-[1000px]:grid-cols-4">
+    <dl class="card-pad grid gap-x-6 gap-y-5 min-[480px]:grid-cols-2 min-[1000px]:flex min-[1000px]:flex-wrap min-[1000px]:*:min-w-min min-[1000px]:*:flex-[1_1_0]">
       <div>
         <dt class="text-brand-muted">Поступило</dt>
         <dd class="figure num mt-1">{{ formatMoney(data.received) }} ₸</dd>

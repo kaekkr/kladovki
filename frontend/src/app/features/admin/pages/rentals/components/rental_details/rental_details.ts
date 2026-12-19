@@ -5,11 +5,14 @@ import { FocusTrap } from '../../../../../../shared/directives/focus-trap';
 import { AdminNav } from '../../../../layout/admin-nav';
 import { TenantCard } from '../../../../components/tenant-card/tenant-card';
 import { Rental } from '../../../../../../core/models/rental';
+import { FieldError } from '../../../../../../shared/components/field-error/field-error';
+import { focusInvalidField } from '../../../../../../shared/components/field-error/focus-invalid';
+import { FieldProblem, fieldMessage } from '../../../../../../core/utils/field-problem';
 
 @Component({
   selector: 'app-admin-rental-details',
   standalone: true,
-  imports: [DatePipe, FormsModule, TenantCard, FocusTrap],
+  imports: [FieldError, DatePipe, FormsModule, TenantCard, FocusTrap],
   templateUrl: './rental_details.html',
 })
 export class AdminRentalDetails implements OnDestroy {
@@ -31,15 +34,20 @@ export class AdminRentalDetails implements OnDestroy {
   note = signal('');
   police = signal(false);
   costs = signal(0);
-  formError = signal<string | null>(null);
+  problem = signal<FieldProblem<'reason' | 'costs'> | null>(null);
 
   constructor() {
+    focusInvalidField(this.problem);
     // Keyboard and screen-reader users land on the card they have just opened.
     afterNextRender(() => this.title().nativeElement.focus({ preventScroll: true }));
   }
 
   ngOnDestroy(): void {
     if (this.nav.wide() && this.opener?.isConnected) this.opener.focus({ preventScroll: true });
+  }
+
+  message(field: string): string | null {
+    return fieldMessage(this.problem(), field);
   }
 
   close(): void {
@@ -129,14 +137,14 @@ export class AdminRentalDetails implements OnDestroy {
 
   releaseOverdue() {
     if (!this.reason().trim()) {
-      this.formError.set('Укажите причину — арендатор увидит её');
+      this.problem.set({ field: 'reason', message: 'Укажите причину — арендатор увидит её' });
       return;
     }
     if (this.costs() < 0) {
-      this.formError.set('Расходы не могут быть отрицательными');
+      this.problem.set({ field: 'costs', message: 'Расходы не могут быть отрицательными' });
       return;
     }
-    this.formError.set(null);
+    this.problem.set(null);
     this.overdueReleased.emit({
       rental: this.rental(),
       record: { reason: this.reason().trim(), note: this.note().trim(), police: this.police(), costs: Math.round(this.costs() || 0) },

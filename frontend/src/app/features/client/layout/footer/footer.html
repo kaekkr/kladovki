@@ -1,5 +1,5 @@
 <!-- Bottom band on phones, rail / sidebar on wider screens: see styles/shell.css. -->
-<nav aria-label="Основное меню" class="shell-nav on-paint">
+<nav aria-label="Основное меню" appShellSize="shell-nav" class="shell-nav on-paint">
   <app-logo link="/app" [onPaint]="true" />
   @for (item of items; track item.link) {
     <a

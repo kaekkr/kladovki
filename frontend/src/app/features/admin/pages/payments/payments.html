@@ -54,12 +54,16 @@
     </label>
   </div>
 
+  <app-result-count
+    [query]="search() + '|' + statusFilter() + '|' + from() + '|' + to()"
+    [count]="loading() || error() ? null : filteredPayments().length"
+  />
   @if (loading()) {
     <div class="skeleton h-64" role="status" aria-label="Загрузка"></div>
   } @else if (error()) {
     <app-load-error message="Не удалось загрузить историю платежей." (retry)="loadPayments()" />
   } @else {
-    <div class="card table-wrap overflow-hidden">
+    <div class="card table-wrap">
       <table class="table" role="table" aria-label="Платежи">
         <thead role="rowgroup">
           <tr role="row">

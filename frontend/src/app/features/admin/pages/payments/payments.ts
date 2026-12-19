@@ -5,11 +5,12 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { Payment, PaymentStatus } from '../../../../core/models/payment';
 import { PaymentService } from '../../../../core/services/payment';
 import { ReportService } from '../../../../core/services/report';
+import { ResultCount } from '../../../../shared/components/result-count/result-count';
 
 @Component({
   selector: 'app-admin-payments',
   standalone: true,
-  imports: [LoadError, DatePipe, UpperCasePipe],
+  imports: [ResultCount, LoadError, DatePipe, UpperCasePipe],
   templateUrl: './payments.html',
 })
 export class AdminPayments {

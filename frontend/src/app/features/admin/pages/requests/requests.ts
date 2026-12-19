@@ -15,6 +15,7 @@ import {
   requestStatusLabel,
   requestTitle,
 } from '../../../../core/utils/request-display';
+import { ResultCount } from '../../../../shared/components/result-count/result-count';
 
 type Filter = 'open' | 'closed' | 'all';
 
@@ -22,7 +23,7 @@ type Filter = 'open' | 'closed' | 'all';
 @Component({
   selector: 'app-admin-requests',
   standalone: true,
-  imports: [CallButton, DatePipe, FocusTrap, LoadError, TariffCalculation],
+  imports: [ResultCount, CallButton, DatePipe, FocusTrap, LoadError, TariffCalculation],
   templateUrl: './requests.html',
 })
 export class AdminRequests {

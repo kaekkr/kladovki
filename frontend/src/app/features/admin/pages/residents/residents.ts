@@ -13,6 +13,7 @@ import { AdminConfirm } from '../../components/confirm-dialog/confirm';
 import { EgovTestSwitch } from './egov-test-switch';
 import { AdminBadges } from '../../layout/admin-badges';
 import { BackdropClose } from '../../../../shared/directives/backdrop-close';
+import { ResultCount } from '../../../../shared/components/result-count/result-count';
 
 type Filter = UserStatus | 'all';
 
@@ -20,7 +21,7 @@ type Filter = UserStatus | 'all';
 @Component({
   selector: 'app-admin-residents',
   standalone: true,
-  imports: [BackdropClose, DatePipe, EgovTestSwitch, FocusTrap, FormsModule, LoadError],
+  imports: [ResultCount, BackdropClose, DatePipe, EgovTestSwitch, FocusTrap, FormsModule, LoadError],
   templateUrl: './residents.html',
 })
 export class AdminResidents {

@@ -19,6 +19,7 @@
     }
   </section>
 
+  <app-result-count [query]="filter()" [count]="loading() || error() ? null : filteredStorages().length" />
   @if (loading()) {
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Загрузка">
       @for (item of [1, 2, 3, 4]; track item) {

@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
+import { ShellSize } from '../../../../shared/directives/shell-size';
 import { AdminBadges } from '../admin-badges';
 import { AdminNav } from '../admin-nav';
 
@@ -8,9 +9,9 @@ import { AdminNav } from '../admin-nav';
 @Component({
   selector: 'app-admin-tabs',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, ShellSize],
   template: `
-    <nav class="shell-nav has-side-menu on-paint" aria-label="Быстрое меню">
+    <nav appShellSize="shell-nav" class="shell-nav has-side-menu on-paint" aria-label="Быстрое меню">
       @for (item of items; track item.link) {
         <a [routerLink]="item.link" routerLinkActive="is-active" ariaCurrentWhenActive="page" class="nav-item">
           <i class="fas" [class]="item.icon" aria-hidden="true"></i>
