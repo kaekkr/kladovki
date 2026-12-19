@@ -1,12 +1,13 @@
 import { Component, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { TenantCard } from '../../../../components/tenant-card/tenant-card';
 import { Rental } from '../../../../../../core/models/rental';
 
 @Component({
   selector: 'app-admin-rental-details',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, TenantCard],
   templateUrl: './rental_details.html',
 })
 export class AdminRentalDetails {

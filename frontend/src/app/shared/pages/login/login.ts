@@ -39,8 +39,33 @@ export class Login {
     password: [''],
   });
 
+  /** Live, not a snapshot: «Повторить» can come back to this same page with other params. */
+  private query = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+
   /** Set by the HTTP interceptor when a 401 sent the user back here. */
-  readonly sessionExpired = this.route.snapshot.queryParamMap.get('expired') === '1';
+  sessionExpired = computed(() => this.query().get('expired') === '1');
+
+  /** The session check got no answer: the user may still be signed in. */
+  offline = computed(() => this.query().get('offline') === '1');
+  retrying = signal(false);
+  stillOffline = signal(false);
+
+  /** Opens the requested page again; the guard repeats the session check. */
+  retrySession(): void {
+    const wanted = this.route.snapshot.queryParamMap.get('returnUrl') ?? '';
+    const safe = /^\/(?![/\\])/.test(wanted) ? wanted : '/';
+    this.retrying.set(true);
+    this.stillOffline.set(false);
+    this.router
+      .navigateByUrl(this.native || safe !== '/' ? safe : '/app')
+      .catch(() => false)
+      .then(() => {
+        this.retrying.set(false);
+        this.stillOffline.set(this.offline());
+      });
+  }
 
   private loginValue = toSignal(this.form.controls.login.valueChanges, {
     initialValue: this.form.controls.login.value,

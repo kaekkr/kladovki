@@ -2,8 +2,8 @@
   <div>
     <h1 class="text-2xl font-semibold tracking-tight text-brand-text">Жители</h1>
     <p class="mt-1 text-sm text-brand-muted">
-      Арендовать кладовки могут только собственники квартир и помещений. Проверьте новых
-      пользователей и подтвердите доступ.
+      Арендовать кладовки могут только собственники квартир и помещений. Собственность проверяется
+      автоматически по данным egov при регистрации — подтверждать жителей не нужно.
     </p>
   </div>
 
@@ -29,9 +29,6 @@
         "
       >
         {{ f.label }}
-        @if (f.key === 'pending' && pendingCount() > 0) {
-          <span class="ml-1 rounded bg-orange-500/15 px-1.5 text-orange-500">{{ pendingCount() }}</span>
-        }
       </button>
     }
   </div>
@@ -42,7 +39,7 @@
     <app-load-error message="Не удалось загрузить жителей." (retry)="load()" />
   } @else if (visible().length === 0) {
     <div class="rounded-lg border border-brand-line bg-brand-surface p-8 text-center text-sm text-brand-muted">
-      {{ filter() === 'pending' ? 'Новых заявок нет' : 'Никого нет' }}
+      Никого нет
     </div>
   } @else {
     <div class="space-y-3">
@@ -55,6 +52,9 @@
                 <span class="rounded-full px-2 py-0.5 text-[10px] font-medium" [class]="statusClass(u.status)">
                   {{ statusLabel(u.status ?? 'active') }}
                 </span>
+                @if (u.ownership_lost) {
+                  <span class="rounded-full bg-status-overdue/10 px-2 py-0.5 text-[10px] font-medium text-status-overdue">Больше не собственник (egov)</span>
+                }
                 @if (u.owner_type === 'company') {
                   <span class="rounded-full bg-brand-elevated px-2 py-0.5 text-[10px] text-brand-muted">Юрлицо</span>
                 }
@@ -75,28 +75,19 @@
             </div>
 
             <div class="flex shrink-0 flex-col gap-2 sm:flex-row">
-              @if (u.status === 'pending') {
-                <button type="button" (click)="open(u, 'reject')"
-                  class="rounded-md border border-brand-line px-3 py-2 text-xs font-medium text-brand-muted hover:text-brand-text">
-                  Отклонить
-                </button>
-                <button type="button" (click)="approve(u)" [disabled]="saving()"
-                  class="rounded-md bg-brand-accent px-3 py-2 text-xs font-semibold text-brand-bg disabled:opacity-40">
-                  Подтвердить собственника
-                </button>
-              } @else if (u.status === 'active') {
+              @if (u.status === 'active') {
                 <button type="button" (click)="resetPassword(u)"
                   class="rounded-md border border-brand-line px-3 py-2 text-xs font-medium text-brand-muted hover:text-brand-text">
                   Сбросить пароль
                 </button>
-                <button type="button" (click)="open(u, 'block')"
+                <button type="button" (click)="open(u)"
                   class="rounded-md border border-brand-line px-3 py-2 text-xs font-medium text-brand-muted hover:text-status-overdue">
                   Заблокировать
                 </button>
-              } @else {
-                <button type="button" (click)="approve(u)" [disabled]="saving()"
+              } @else if (u.status === 'blocked') {
+                <button type="button" (click)="unblock(u)" [disabled]="saving()"
                   class="rounded-md border border-brand-accent px-3 py-2 text-xs font-semibold text-brand-accent disabled:opacity-40">
-                  {{ u.status === 'blocked' ? 'Разблокировать' : 'Подтвердить' }}
+                  Разблокировать
                 </button>
               }
             </div>
@@ -110,20 +101,16 @@
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="active.set(null)">
       <div class="w-full max-w-md space-y-3 rounded-xl border border-brand-line bg-brand-surface p-5" (click)="$event.stopPropagation()">
         <p class="text-sm font-semibold text-brand-text">
-          {{ action() === 'reject' ? 'Отклонить заявку' : 'Заблокировать жителя' }} — {{ u.full_name }}
+          Заблокировать жителя — {{ u.full_name }}
         </p>
         <p class="text-xs text-brand-muted">
-          @if (action() === 'reject') {
-            Житель увидит причину и сможет исправить данные.
-          } @else {
-            Текущие аренды сохранятся, но новые бронирования и продления будут недоступны.
-          }
+          Текущие аренды сохранятся, но новые бронирования и продления будут недоступны.
         </p>
         <textarea
           [ngModel]="comment()"
           (ngModelChange)="comment.set($event)"
           rows="3"
-          [placeholder]="action() === 'reject' ? 'Причина (обязательно), например: квартира 45 принадлежит другому собственнику' : 'Причина (необязательно)'"
+          placeholder="Причина (необязательно)"
           class="w-full rounded-md border border-brand-line bg-brand-elevated/30 px-3 py-2 text-sm text-brand-text outline-none focus:border-brand-accent"
         ></textarea>
         @if (actionError()) {
@@ -135,7 +122,7 @@
           </button>
           <button type="button" (click)="submit()" [disabled]="saving()"
             class="rounded-md bg-status-overdue px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">
-            {{ action() === 'reject' ? 'Отклонить' : 'Заблокировать' }}
+            Заблокировать
           </button>
         </div>
       </div>

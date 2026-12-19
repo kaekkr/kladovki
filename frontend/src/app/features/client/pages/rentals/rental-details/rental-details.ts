@@ -20,6 +20,7 @@ import {
   rentalDebt,
   rentalPeriodLabel,
 } from '../../../../../core/utils/rental-money';
+import { canBook } from '../../../../../core/utils/resident-display';
 import { TariffChoice } from './tariff-choice';
 import { TransferSuccessor } from './transfer-successor';
 import { TenantRequest } from '../../../../../core/models/request';
@@ -42,6 +43,7 @@ import {
 })
 export class ClientRentalDetails implements OnDestroy {
   private route = inject(ActivatedRoute);
+  private auth = inject(AuthService);
   private rentalService = inject(RentalService);
   private storageService = inject(StorageService);
   private requestService = inject(RequestService);
@@ -54,16 +56,20 @@ export class ClientRentalDetails implements OnDestroy {
   renewConsent = signal(false);
 
   /** Kaspi number for the invoice (booking and renewal): the profile phone, editable. */
-  kaspiPhone = signal(formatPhone(inject(AuthService).currentUser()?.phone ?? ''));
+  kaspiPhone = signal(formatPhone(this.auth.currentUser()?.phone ?? ''));
   kaspiError = signal<string | null>(null);
 
   // Renewal (продление): pay for more months on an active rental.
   canRenew = canRenew;
+  /** Blocked residents and former owners can't pay a further period (the server refuses too). */
+  mayPay = computed(() => canBook(this.auth.currentUser()));
   renewOptions = [1, 3, 6, 12];
   renewMonths = signal(1);
   renewing = signal(false);
   renewError = signal<string | null>(null);
   renewMessage = signal<string | null>(null);
+  /** The payment panel is hidden until the tenant ticks «Оплатить следующий период»; it closes after a payment. */
+  renewOpen = signal(false);
   private storageArea = signal<number | null>(null);
   private tariff = signal<number | null>(null);
   private renewPoll: ReturnType<typeof setInterval> | null = null;
@@ -385,6 +391,16 @@ export class ClientRentalDetails implements OnDestroy {
     });
   }
 
+  toggleRenew(open: boolean): void {
+    if (this.renewing()) return;
+    this.renewOpen.set(open);
+    this.renewError.set(null);
+    if (open) {
+      this.renewMessage.set(null);
+      this.renewConsent.set(false);
+    }
+  }
+
   renew(): void {
     const rental = this.rental();
     if (!rental || this.renewing()) return;
@@ -408,6 +424,12 @@ export class ClientRentalDetails implements OnDestroy {
   private pollRenewal(rentalId: string, previousEnd: string): void {
     this.stopRenewPoll();
     const deadline = Date.now() + 15 * 60_000;
+    const giveUpWhenLate = () => {
+      if (Date.now() <= deadline) return;
+      this.stopRenewPoll();
+      this.renewing.set(false);
+      this.renewError.set('Оплата пока не поступила. Если вы оплатили — обновите страницу позже.');
+    };
     const check = () => {
       this.rentalService.getById(rentalId).subscribe({
         next: (r) => {
@@ -415,13 +437,16 @@ export class ClientRentalDetails implements OnDestroy {
             this.stopRenewPoll();
             this.renewing.set(false);
             this.rental.set(r);
-            this.renewMessage.set(`Оплачено. Аренда продлена до ${this.formatDate(r.ends_at)}`);
-          } else if (Date.now() > deadline) {
-            this.stopRenewPoll();
-            this.renewing.set(false);
-            this.renewError.set('Оплата пока не поступила. Если вы оплатили — обновите страницу позже.');
+            this.renewOpen.set(false);
+            this.renewConsent.set(false);
+            this.renewMonths.set(1);
+            this.loadRequests(rentalId); // the offered extension counts from the new end
+            this.renewMessage.set(`Аренда продлена до ${this.formatDate(r.ends_at)}.`);
+          } else {
+            giveUpWhenLate();
           }
         },
+        error: giveUpWhenLate, // a lost connection: the next check tries again
       });
     };
     check();

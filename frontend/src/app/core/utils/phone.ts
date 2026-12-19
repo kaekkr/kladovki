@@ -30,3 +30,11 @@ export function formatPhone(raw: string): string {
   if (!p) return raw ?? '';
   return `+7 ${p.slice(2, 5)} ${p.slice(5, 8)} ${p.slice(8, 10)} ${p.slice(10)}`;
 }
+
+/** `tel:` link for a call button; null when there is nothing dialable (e.g. a placeholder). */
+export function phoneHref(raw: string): string | null {
+  const canonical = normalizePhone(raw);
+  if (canonical) return `tel:${canonical}`;
+  const digits = (raw ?? '').replace(/[^\d+]/g, '');
+  return /^\+?\d{6,15}$/.test(digits) ? `tel:${digits}` : null;
+}

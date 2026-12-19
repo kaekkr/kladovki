@@ -3,14 +3,20 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ChangePassword } from '../../../../shared/components/change-password/change-password';
+import { TariffHistory } from './tariff-history/tariff-history';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SettingsService } from '../../../../core/services/settings';
 import { AdminSettings } from '../../../../core/models/settings';
+import {
+  apiErrorText,
+  normalizeCadastral,
+  validateJKForm,
+} from '../../../../core/utils/platform-form';
 
 @Component({
   selector: 'app-admin-settings',
   standalone: true,
-  imports: [LoadError, FormsModule, RouterLink, ChangePassword],
+  imports: [LoadError, FormsModule, RouterLink, ChangePassword, TariffHistory],
   templateUrl: './settings.html',
 })
 export class AdminSettingsPage {
@@ -31,7 +37,7 @@ export class AdminSettingsPage {
   jkId = signal('');
   jkName = signal('');
   jkAddress = signal('');
-  /** Set by the platform operator; residents' premises numbers start with it. */
+  /** egov premises numbers start with it — that is how owners are matched to this ЖК. */
   jkCadastral = signal('');
   tariffAmount = signal(0);
   initialTariffAmount = signal(0); // Для отслеживания уменьшения
@@ -84,6 +90,16 @@ export class AdminSettingsPage {
   }
 
   save(): void {
+    const jkProblem = validateJKForm({
+      name: this.jkName(),
+      address: this.jkAddress(),
+      cadastral_number: this.jkCadastral(),
+    });
+    if (jkProblem) {
+      this.saveMessage.set('');
+      this.saveError.set(jkProblem);
+      return;
+    }
     const newTariff = Number(this.tariffAmount()) || 0;
     const oldTariff = Number(this.initialTariffAmount()) || 0;
 
@@ -129,17 +145,36 @@ export class AdminSettingsPage {
     this.saveMessage.set('');
     this.saveError.set('');
 
+    const jk = {
+      name: this.jkName().trim(),
+      address: this.jkAddress().trim(),
+      cadastral_number: normalizeCadastral(this.jkCadastral()),
+    };
+    this.settingsService.saveJK(jkId, jk).subscribe({
+      next: (saved) => {
+        this.jkCadastral.set(saved.cadastral_number ?? jk.cadastral_number);
+        this.saveTariffAndRental(jkId);
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.saveError.set(apiErrorText(err, 'Не удалось сохранить данные ЖК'));
+      },
+    });
+  }
+
+  private saveTariffAndRental(jkId: string): void {
     const amount = Number(this.tariffAmount()) || 0;
     const lock = Math.min(60, Math.max(1, Math.round(Number(this.lockMinutes()) || 2)));
 
     this.settingsService.saveTariff(jkId, amount).subscribe({
       next: (res) => {
+        // Saved already, even if the rental settings below fail.
+        this.initialTariffAmount.set(amount);
+        this.recalcSent.set(res.recalc_requests);
         this.settingsService.saveRentalSettings(jkId, { lock_duration_minutes: lock }).subscribe({
           next: () => {
             this.saving.set(false);
-            this.initialTariffAmount.set(amount); // Обновляем базовый тариф
             this.lockMinutes.set(lock);
-            this.recalcSent.set(res.recalc_requests);
             this.saveMessage.set(
               res.recalc_requests > 0
                 ? `Тариф сохранён. Запрос на перерасчёт отправлен арендаторам: ${res.recalc_requests}.`
@@ -150,7 +185,12 @@ export class AdminSettingsPage {
           },
           error: (err) => {
             this.saving.set(false);
-            this.saveError.set(err?.error?.error || 'Не удалось сохранить настройки аренды');
+            const reason = err?.error?.error || 'Не удалось сохранить настройки аренды';
+            this.saveError.set(
+              res.recalc_requests > 0
+                ? `${reason}. Тариф сохранён, запросов на перерасчёт отправлено: ${res.recalc_requests}.`
+                : reason,
+            );
           },
         });
       },

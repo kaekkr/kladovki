@@ -35,7 +35,7 @@ describe('isTenantQuery', () => {
 
 describe('requestStatusLabel', () => {
   it('describes who the request is waiting for', () => {
-    expect(requestStatusLabel(req())).toBe('Ожидает выбора арендатора');
+    expect(requestStatusLabel(req())).toBe('Ждем вашего ответа');
     expect(requestStatusLabel(req({ status: 'open' }))).toBe('На рассмотрении ОСИ');
     expect(requestStatusLabel(req({ status: 'done', choice: 'extend' }))).toBe('Период продлён');
     expect(requestStatusLabel(req({ status: 'done', choice: 'refund' }))).toBe('Возврат выполнен');

@@ -1,3 +1,5 @@
+import { OwnerType, PremisesKind } from '../auth/auth.models';
+
 export type RentalStatus = 'locked' | 'active' | 'expired' | 'cancelled';
 
 export interface Rental {
@@ -9,6 +11,20 @@ export interface Rental {
   user_id: string;
   user_name: string;
   user_phone: string;
+  owner_type?: OwnerType;
+  premises_kind?: PremisesKind;
+  premises_number?: string;
+  company_name?: string;
+  /** egov no longer lists the tenant as an owner in the ЖК. */
+  ownership_lost?: boolean;
+  /** The tariff went down and the tenant hasn't chosen yet: longer term or refund. */
+  tariff_choice?: {
+    request_id: string;
+    old_price: number;
+    new_price: number;
+    amount: number;
+    created_at: string;
+  };
 
   jk_id: string;
 

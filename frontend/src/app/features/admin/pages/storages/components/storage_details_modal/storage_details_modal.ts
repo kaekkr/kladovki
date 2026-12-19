@@ -3,12 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { Storage } from '../../../../../../core/models/storage';
+import { StorageTenant } from '../storage_tenant/storage_tenant';
 import { storageFormError } from '../../../../../../core/utils/storage-form';
 
 @Component({
   selector: 'app-admin-storage-details-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, StorageTenant],
   templateUrl: './storage_details_modal.html',
 })
 export class AdminStorageDetailsModal {

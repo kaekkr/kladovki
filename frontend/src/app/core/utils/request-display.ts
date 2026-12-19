@@ -16,7 +16,7 @@ export function requestTitle(r: TenantRequest): string {
 export function requestStatusLabel(r: TenantRequest): string {
   switch (r.status) {
     case 'awaiting_choice':
-      return 'Ожидает выбора арендатора';
+      return 'Ждем вашего ответа'; // only the tenant's page shows it; the ОСИ has its own block
     case 'open':
       return 'На рассмотрении ОСИ';
     case 'rejected':
@@ -39,4 +39,9 @@ export function needsOsiAction(r: TenantRequest): boolean {
  */
 export function isTenantQuery(r: TenantRequest): boolean {
   return r.status === 'awaiting_choice';
+}
+
+/** The difference in days at the new price (monthly price / 30) — what the server extends by. */
+export function extensionDays(r: Pick<TenantRequest, 'amount' | 'new_price'>): number {
+  return r.new_price > 0 ? (r.amount * 30) / r.new_price : 0;
 }

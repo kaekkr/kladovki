@@ -68,18 +68,27 @@
       <div class="px-5 py-4 border-b border-brand-line">
         <h2 class="text-sm font-medium text-brand-text">Регистрация жителей</h2>
         <p class="mt-0.5 text-xs text-brand-muted">
-          Житель входит по ИИН и указывает кадастровый номер своей квартиры или помещения — приложение
-          само находит ваш ЖК. Вы подтверждаете собственника в разделе «Жители».
+          Житель входит по ИИН — квартиру или помещение мы находим по данным egov и по кадастровому
+          номеру понимаем, что оно в вашем ЖК. Подтверждать жителей не нужно.
         </p>
       </div>
       <div class="px-5 py-4">
-        <p class="text-xs text-brand-muted">Кадастровый номер ЖК</p>
-        @if (jkCadastral()) {
-          <p class="mt-1 font-mono text-sm text-brand-text">{{ jkCadastral() }}</p>
-        } @else {
+        <label for="jk-cadastral" class="block text-xs text-brand-muted mb-1.5">Кадастровый номер ЖК</label>
+        <input
+          id="jk-cadastral"
+          type="text"
+          [ngModel]="jkCadastral()"
+          (ngModelChange)="jkCadastral.set($event)"
+          placeholder="21:319:021:848:8"
+          autocomplete="off"
+          class="w-full px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md font-mono text-sm text-brand-text placeholder:text-brand-muted outline-none focus:border-brand-accent"
+        />
+        @if (!jkCadastral().trim()) {
           <p class="mt-1 text-xs text-status-overdue">
-            Не задан — жители не смогут найти ваш ЖК. Попросите администратора платформы указать его.
+            Не задан — жители не смогут зарегистрироваться в вашем ЖК.
           </p>
+        } @else {
+          <p class="mt-1 text-xs text-brand-subtle">Кадастровый номер земельного участка / здания, без номера квартиры. Изменить его можно, пока в ЖК нет зарегистрированных жителей.</p>
         }
       </div>
     </section>
@@ -104,6 +113,7 @@
             class="w-full max-w-xs px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
           />
         </div>
+        <app-tariff-history [jkId]="jkId()" [current]="initialTariffAmount()" />
       </div>
     </section>
 

@@ -291,6 +291,46 @@ var migrations = []string{
 	`ALTER TABLE requests ADD COLUMN IF NOT EXISTS refund_deducted BOOLEAN NOT NULL DEFAULT true`,
 	`ALTER TABLE requests ALTER COLUMN refund_deducted SET DEFAULT false`,
 
+	// Tariff decrease log (tester, 2026-12-14): what the difference was computed
+	// from on the day of the reduction, and the end date an extension led to.
+	`ALTER TABLE requests ADD COLUMN IF NOT EXISTS unused_value BIGINT NOT NULL DEFAULT 0`,
+	`ALTER TABLE requests ADD COLUMN IF NOT EXISTS ends_before TIMESTAMPTZ`,
+	`ALTER TABLE requests ADD COLUMN IF NOT EXISTS ends_after TIMESTAMPTZ`,
+
+	// A reduction now reprices the rental at once and keeps the difference on the
+	// request (carried_amount: the part left from an earlier unanswered one).
+	// Unanswered requests from before that (repriced = false) are brought to the
+	// same state: the rest of the rental is re-valued at the new price, the
+	// promised amount stays. The flag makes re-running a no-op.
+	`ALTER TABLE requests ADD COLUMN IF NOT EXISTS carried_amount BIGINT NOT NULL DEFAULT 0`,
+	`ALTER TABLE requests ADD COLUMN IF NOT EXISTS repriced BOOLEAN NOT NULL DEFAULT false`,
+	`WITH q AS (
+		UPDATE requests SET repriced = true
+		WHERE type = 'tariff_recalc' AND status = 'awaiting_choice' AND NOT repriced AND new_price >= 1
+		RETURNING rental_id, amount, old_price, new_price
+	), v AS (
+		SELECT q.*, COALESCE(COALESCE(r.value_left, r.total_paid) * LEAST(1, GREATEST(0,
+		       EXTRACT(EPOCH FROM (r.ends_at - now()))
+		       / NULLIF(EXTRACT(EPOCH FROM (r.ends_at - COALESCE(r.value_at, r.starts_at))), 0))), 0) AS unused
+		FROM q JOIN rentals r ON r.id = q.rental_id
+	)
+	UPDATE rentals r
+	SET price_per_month = v.new_price, value_at = LEAST(now(), r.ends_at),
+	    value_left = ROUND(CASE WHEN r.price_per_month = v.old_price AND v.old_price > 0
+	                            THEN v.unused * v.new_price / v.old_price
+	                            ELSE GREATEST(0, v.unused - v.amount) END)::bigint
+	FROM v WHERE r.id = v.rental_id AND r.status = 'active'`,
+
+	// Set at login when egov no longer lists the resident as an owner in their
+	// ЖК; cleared when it does again. They can sign in but not rent or renew.
+	`ALTER TABLE users ADD COLUMN IF NOT EXISTS ownership_lost_at TIMESTAMPTZ`,
+
+	// ОСИ overdue notifications open the unit's card. Older ones linked to a
+	// whole list; their dedupe key (kind:rental:date…) names the rental.
+	`UPDATE notifications SET link = '/admin/rentals?rental=' || split_part(dedupe_key, ':', 2)
+		WHERE link IN ('/admin/rentals', '/admin/debts')
+		  AND (dedupe_key LIKE 'overdue:%' OR dedupe_key LIKE 'debt60:%')`,
+
 	// Legacy phones (87001234567, "8 (700) 123-45-67") → +77001234567, but only
 	// where no other user has the same number in any spelling (key = digits,
 	// leading 8 → 7). Colliding rows stay as they are for a person to resolve;

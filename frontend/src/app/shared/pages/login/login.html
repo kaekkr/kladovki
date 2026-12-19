@@ -25,13 +25,28 @@
     <div
       class="bg-[#111827]/80 backdrop-blur-xl p-8 rounded-3xl border border-[#374151]/80 shadow-2xl"
     >
-      @if (sessionExpired && !errorMessage()) {
+      @if (sessionExpired() && !errorMessage()) {
         <div
           role="status"
           class="mb-6 p-3.5 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm rounded-xl flex items-center gap-2"
         >
           <i class="fa-solid fa-clock" aria-hidden="true"></i>
           <span>Сессия истекла — войдите снова</span>
+        </div>
+      }
+
+      @if (offline() && !errorMessage()) {
+        <div
+          role="status"
+          class="mb-6 p-3.5 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm rounded-xl"
+        >
+          <p>Нет связи с сервером. Если вы уже входили, заново вводить пароль не нужно.</p>
+          <button type="button" (click)="retrySession()" [disabled]="retrying()" class="mt-2 font-semibold underline">
+            {{ retrying() ? 'Проверяем…' : 'Повторить' }}
+          </button>
+          @if (stillOffline()) {
+            <p class="mt-1">Связи всё ещё нет. Попробуйте через минуту.</p>
+          }
         </div>
       }
 
@@ -49,7 +64,7 @@
         <!-- email / phone input -->
         <div class="space-y-2">
           <label for="login" class="text-sm font-medium text-gray-400 ml-1"
-            >ИИН, телефон или email</label
+            >Логин</label
           >
           <div class="relative">
             <span class="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500">
@@ -62,11 +77,11 @@
               inputmode="text"
               autocomplete="username"
               (input)="onLoginEdited()"
-              placeholder="ИИН — 12 цифр"
+              placeholder="ИИН, телефон или email"
               class="w-full bg-[#0b1120]/70 border border-[#374151]/60 rounded-2xl pl-12 pr-6 py-4 outline-none focus:border-[#22d3ee] transition-colors text-white placeholder-gray-500"
             />
           </div>
-          <p class="ml-1 text-xs text-gray-500">Жители входят по ИИН, сотрудники ОСИ — по телефону или email</p>
+          <p class="ml-1 text-xs text-gray-500">Жители — ИИН: по нему мы проверяем в egov, что вы собственник в ЖК. Сотрудники ОСИ — телефон или email.</p>
         </div>
 
         @if (step() === 'password') {
@@ -88,7 +103,7 @@
               [type]="showPassword() ? 'text' : 'password'"
               formControlName="password"
               autocomplete="current-password"
-              placeholder="••••••••"
+              placeholder="введите пароль"
               class="w-full bg-[#0b1120]/70 border border-[#374151]/60 rounded-2xl pl-12 pr-12 py-4 outline-none focus:border-[#22d3ee] transition-colors text-white placeholder-gray-500"
             />
             <!-- Кнопка «глазик» -->
@@ -125,7 +140,7 @@
           fragment="contacts"
           class="inline-block mt-2 text-[#22d3ee] font-bold hover:underline"
         >
-          отправить заявку на подключение
+          отправить заявку на подключение ЖК
         </a>
       </div>
       }

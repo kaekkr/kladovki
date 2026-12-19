@@ -47,6 +47,8 @@ Env files are loaded in this order: `.env.local` → `/etc/secrets/.env.local` �
 | `GREENAPI_INSTANCE_ID`, `GREENAPI_TOKEN` (`GREENAPI_BASE`) | optional | | WhatsApp channel |
 | `TRUST_RENDER_PROXY` | **prod on Render**: `true` | empty | Trust `X-Forwarded-For` from private-network peers (10/8, 172.16/12, 192.168/16, loopback, fc00::/7). See «Trusted proxies» |
 | `TRUSTED_PROXIES` | optional | empty | Extra proxy CIDRs/IPs whose `X-Forwarded-For` is trusted, comma-separated. An invalid entry stops the server |
+| `EGOV_REGISTRY` | | `stub` in development or with `FAKE_PAYMENTS`, otherwise `none` | Who confirms property ownership. `none`: nobody new can register (until Smart Bridge is connected). **`stub` lets anyone register** as an owner in the test ЖК; with real payments in production it stops the server |
+| `EGOV_STUB_JK_CADASTRAL` | optional | empty | The test ЖК for the stub, e.g. `99:999:999:999:1`. Empty = the oldest ЖК that has a cadastral number |
 | `TEST_DATABASE_URL` | tests only | | Postgres used by integration tests. **The tests wipe it** |
 
 Rate limits have no env vars; the defaults live in `config.DefaultRateLimits()` (see [security.md](security.md#rate-limits)).
@@ -119,7 +121,9 @@ Merge only when CI is green.
 - a company tenant;
 - an early-termination request;
 - a rental released for debt, with its termination record;
-- pending, rejected and blocked users.
+- pending, rejected (legacy, from before the egov check) and blocked users.
+
+The seed sets the test ЖК's cadastral number to `99:999:999:999:1` (only if it is empty). The egov stub registers every new ИИН as a flat owner there, provided it is the oldest ЖК with a number or is named in `EGOV_STUB_JK_CADASTRAL`.
 
 Every user's password is `test1234`; the logins are listed at the top of the file.
 

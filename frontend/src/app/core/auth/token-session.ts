@@ -1,3 +1,5 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
 /**
  * The Android app (Capacitor) runs the SPA at https://localhost and calls the
  * API on another site. Cross-site, the HttpOnly session cookie is not sent
@@ -20,6 +22,14 @@ export function attachesToken(requestUrl: string, apiUrl: string): boolean {
  */
 export function rotatedToken(res: { access_token?: string }, tokenMode: boolean): string | null {
   return tokenMode && res.access_token ? res.access_token : null;
+}
+
+/**
+ * Whether a failed session check means «signed out». A network error or a 5xx
+ * doesn't: forgetting the token then would log the mobile app out on every outage.
+ */
+export function sessionEnded(err: unknown): boolean {
+  return err instanceof HttpErrorResponse && [401, 403, 404].includes(err.status);
 }
 
 const KEY = 'kladovki.session';

@@ -13,7 +13,7 @@ import { AdminBadges } from '../../layout/admin-badges';
 
 type Filter = UserStatus | 'all';
 
-/** ОСИ confirms that new users own a flat or premises in the ЖК (user agreement п. 2.1). */
+/** Residents of the ЖК. egov confirms ownership at registration; the ОСИ may block / unblock. */
 @Component({
   selector: 'app-admin-residents',
   standalone: true,
@@ -29,12 +29,11 @@ export class AdminResidents {
   list = signal<User[]>([]);
   loading = signal(true);
   error = signal(false);
-  filter = signal<Filter>('pending');
+  filter = signal<Filter>('all');
   search = signal('');
 
-  // Decision dialog (reject / block need a comment)
+  // Block dialog (optional reason)
   active = signal<User | null>(null);
-  action = signal<ReviewAction>('reject');
   comment = signal('');
   saving = signal(false);
   actionError = signal<string | null>(null);
@@ -71,14 +70,11 @@ export class AdminResidents {
     this.copied.set(true);
   }
   filters: { key: Filter; label: string }[] = [
-    { key: 'pending', label: 'На проверке' },
-    { key: 'active', label: 'Подтверждены' },
-    { key: 'rejected', label: 'Отклонены' },
-    { key: 'blocked', label: 'Заблокированы' },
     { key: 'all', label: 'Все' },
+    { key: 'active', label: 'Собственники' },
+    { key: 'blocked', label: 'Заблокированы' },
   ];
 
-  pendingCount = computed(() => this.list().filter((u) => u.status === 'pending').length);
   visible = computed(() => {
     const f = this.filter();
     const q = this.search();
@@ -124,13 +120,12 @@ export class AdminResidents {
     });
   }
 
-  approve(u: User): void {
+  unblock(u: User): void {
     this.send(u, 'approve', '');
   }
 
-  open(u: User, action: ReviewAction): void {
+  open(u: User): void {
     this.active.set(u);
-    this.action.set(action);
     this.comment.set('');
     this.actionError.set(null);
   }
@@ -138,11 +133,7 @@ export class AdminResidents {
   submit(): void {
     const u = this.active();
     if (!u) return;
-    if (this.action() === 'reject' && !this.comment().trim()) {
-      this.actionError.set('Укажите причину — житель увидит её');
-      return;
-    }
-    this.send(u, this.action(), this.comment().trim());
+    this.send(u, 'block', this.comment().trim());
   }
 
   private send(u: User, action: ReviewAction, comment: string): void {

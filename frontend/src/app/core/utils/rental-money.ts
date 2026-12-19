@@ -24,25 +24,6 @@ export function rentalDebt(rental: DebtFields, now: Date = new Date()): number {
   return Math.round((rental.price_per_month * overdueDays(rental, now)) / 30);
 }
 
-/**
- * New end date if the tenant chooses «extend» after a tariff decrease:
- * the remaining time is stretched to the new price,
- * `ends_at + (ends_at − now) × (old/new − 1)` (docs/domain.md, «Tariff change»).
- */
-export function tariffExtendEndsAt(
-  endsAt: string,
-  oldPrice: number,
-  newPrice: number,
-  now: Date = new Date(),
-): string {
-  const end = new Date(endsAt).getTime();
-  const remaining = end - now.getTime();
-  if (remaining <= 0 || newPrice <= 0 || oldPrice <= newPrice) {
-    return new Date(end).toISOString();
-  }
-  return new Date(end + remaining * (oldPrice / newPrice - 1)).toISOString();
-}
-
 type RefundFields = Pick<TenantRequest, 'rental_id' | 'type' | 'status' | 'choice' | 'amount'>;
 
 /**

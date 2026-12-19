@@ -40,24 +40,35 @@ The **platform operator** (`superadmin`) belongs to no ЖК. In the super-admin 
 
 Per the user agreement (п. 2.1), only **owners of a flat or commercial premises** in the ЖК may rent. This covers individuals and companies; one owner may rent several rooms. Flat tenants and outsiders may not.
 
-- At registration the user states **what they own**: a flat or commercial premises, and its number. They also say whether they act as a person or **represent a company**. A company representative adds the company's **БИН** (12 digits) and name; the ИИН stays the representative's own. An ИП registers as a person, since its БИН is the ИИН.
-- The account starts as **pending**: they can log in and browse, but booking, paying a hold and renewal are refused (403). The message depends on the status: pending «Аккаунт ожидает подтверждения ОСИ…», rejected «ОСИ отклонил подтверждение аккаунта…», blocked «Аккаунт заблокирован ОСИ…». A hold made before the ОСИ rejected/blocked the user can't be paid either.
-- The ОСИ checks them on **Жители** (`/admin/residents`):
-  - **Подтвердить**: the user becomes `active`;
-  - **Отклонить**: a reason is required, and the user sees it, fixes the data, and resubmits;
-  - **Заблокировать**: existing rentals stay, but no new bookings or renewals.
-- Users who existed before this feature are `active`.
-- **Later:** an automatic ownership check via egov.kz (п. 2.2), replacing the manual check.
+- **Ownership comes from egov** (tester, 2026-11-30). At registration the user only says whether they act as a person or **represent a company**. A company representative adds the company's **БИН** (12 digits) and name; the ИИН stays the representative's own. An ИП registers as a person, since its БИН is the ИИН. The server asks the state real-estate register which premises the ИИН (or the БИН) owns. Nobody types a cadastral number.
+- **Re-checked at every login** (`service/ownership_recheck.go`): if the register no longer lists the resident in their ЖК, `users.ownership_lost_at` is set. They can still log in and see their rental, but booking, renewal and payment answer 403. The ОСИ gets an `ownership_lost` notification with a link to the rental, and decides when to free the room. If a later login finds them in the register again, the mark goes away. No answer from the register, or a ЖК without a cadastral number, changes nothing. A session that is already open isn't re-checked until the next login.
+- The account is **active right away**. There is no ОСИ approval: if egov says you own premises in the ЖК, you may rent.
+- No premises in a connected ЖК → 400 «По данным egov у вас нет квартиры или помещения…», and no account is created. If egov doesn't answer → 503 «Не удалось проверить собственность через egov…».
+- The ОСИ can still **Заблокировать** on **Жители** (`/admin/residents`): existing rentals stay, but no new bookings or renewals. **Разблокировать** undoes it.
+- **Legacy accounts** created before the egov check may still be `pending`/`rejected`. They can't book (403 «Собственность не подтверждена…») and see a banner with **«Проверить через egov»** (`PUT /me/verification`). If egov finds premises in their ЖК, they become `active`.
+- **Successor (transfer)**: the ИИН a tenant names as the new owner must own premises in the same ЖК per egov (400 otherwise).
+
+### egov register (`backend/internal/egov`)
+
+- `egov.Registry.OwnedPremises(ИИН/БИН)` → the cadastral numbers of the premises owned. The service keeps the ones whose ЖК part matches a connected ЖК (`jks.cadastral_number`).
+- **None (`EGOV_REGISTRY=none`)**: the default where payments are real. It never answers, so nobody new can register and nobody loses access.
+- **Stub (`EGOV_REGISTRY=stub`, the default in development and with `FAKE_PAYMENTS`; refused at startup with real payments)**: every ИИН/БИН owns one flat in the **test ЖК**: `<test ЖК cadastral>:<n>`, where n is 1–300, derived from the last 4 digits. The test ЖК is `EGOV_STUB_JK_CADASTRAL`, or else the oldest ЖК that has a cadastral number. An ИИН/БИН ending in `0000` owns nothing, to test refusals. **Testing only**: anyone can register.
+- **Real register (to do)**: the Smart Bridge service `GbdrnRealtyInfoByPerson` (НАО «Правительство для граждан», «сведения об объектах недвижимости по ИИН/БИН»). It needs:
+  - sb.egov.kz registration with the company ЭЦП;
+  - an approved application;
+  - a network setup (VPN), and a GOST transport certificate or mTLS;
+  - connection to КДП (the citizen's consent to personal data access);
+  - an ИБ test protocol before production.
+
+  The test environment opens only after approval. Implement it as another `egov.Registry` and select it in `cmd/server` (`configureEgov`).
 
 ## Registration & login (IIN flow)
 
 1. The resident types their ИИН (an ОСИ or the platform operator types an email). The app calls `POST /auth/iin-status`.
    - **Known ИИН**: ask for the password.
-   - **Unknown ИИН**: go to `/auth/register?iin=…`, the "Вы впервые входите в систему. Придумайте пароль." screen. It asks for name, phone, owner type, the **cadastral number of the premises**, and the password twice.
-2. **The ЖК is found from the cadastral number** (since 2026-11-22; the QR code was removed from Настройки). For a premises `21:319:021:848:8:ВП-2`, the ЖК is the one whose `jks.cadastral_number` is `21:319:021:848:8`. The last facet is the unit: digits mean a flat (`154`), anything else a non-residential premises (`ВП-2`, `НП-14`). The rules live in `backend/internal/cadastral`.
-   - A wrong format, a ЖК that isn't connected, or an old QR link (`jk_id`) pointing to another ЖК → 400 with a Russian message.
-   - Older clients may still send `jk_id` + `premises_number` without a cadastral number. Then the QR / single-ЖК rule applies.
-3. Ownership is **still confirmed by the ОСИ** (see "Who may rent"). The egov check via Smart Bridge will later replace the manual step, using the same cadastral numbers.
+   - **Unknown ИИН**: go to `/auth/register?iin=…`, the "Вы впервые входите в систему. Придумайте пароль." screen. It asks for name, phone, owner type (person / company + БИН), and the password twice.
+2. **The ЖК is found from egov** (since 2026-11-30). egov returns e.g. `21:319:021:848:8:ВП-2`; the ЖК is the one whose `jks.cadastral_number` is `21:319:021:848:8`. The last facet is the unit: digits mean a flat (`154`), anything else a non-residential premises (`ВП-2`, `НП-14`). The rules live in `backend/internal/cadastral`. Premises fields sent by the client are ignored. An old QR link (`jk_id`) only picks the ЖК when the owner has premises in several.
+3. The ЖК's cadastral number is set by the platform operator, or by the ОСИ in **Настройки** (`PUT /jks/:id`). The ОСИ can change it only while the ЖК has no residents; otherwise an ОСИ could pull another building's owners into its ЖК. Without a number, nobody can register into that ЖК.
 4. Validation: the ИИН must be exactly 12 digits (the checksum is not verified yet), the password at least 6 characters, and the phone and ИИН unique. Errors are in Russian.
 5. **Android app**: opens on the login screen (or the user's home if a session is stored). The marketing landing is website-only.
 
@@ -109,12 +120,13 @@ remaining value = V × (ends_at − now) / (ends_at − A)      clamped to [0, V
 |---|---|
 | Paid booking (fresh rental) | none stored: `V = total_paid`, `A = starts_at`. So an N-month rental at price P is worth exactly **P × N** at the start and **0** at the end |
 | Renewal paid | `V = remaining value now + renewal amount`, `A = now` (or the old `ends_at` if the rental was overdue: that overdue time is already used up) |
-| Tariff decrease, **extend** | `V = remaining value now` (unchanged money, spread over the longer period), `A = now` |
-| Tariff decrease, **refund** | `V = remaining value now − refund`, `A = now` |
+| Tariff decrease | `V = remaining value now × new/old` (the difference moves to the request), `A = now` |
+| Tenant chooses **extend** | `V = remaining value now + amount` (the amount is now time), `A = now` |
+| Tenant chooses **refund** | unchanged: the amount is paid back |
 
 Stored in `rentals.value_left` / `rentals.value_at` (NULL = no anchor yet). Rentals extended or refunded before this rule (2026-11-22) keep their old anchor and may still be over-valued; the ОСИ checks such an amount before approving.
 
-Worked examples (QA, 2026-11-22):
+Worked examples (QA, 2026-11-22; the tenant answers on the day of the reduction):
 
 - 15 000 ₸ for 6 months, 3 months used, tariff halved, **extend**: remaining value was 7 500 ₸ at the choice, so the anchor is `V = 7 500`, `A = now`, `ends_at` = now + 6 months. Early termination right away returns **7 500 ₸** (the old formula returned 10 000).
 - 24 000 ₸ for 6 months, 5 months left (≈ 19 912 ₸), tariff halved, **refund** (≈ 9 956 ₸ owed): anchor `V ≈ 9 956`, `A = now`. A later early termination returns ≈ 9 956 ₸ × (time left / time left at the choice), not 11 652.
@@ -125,14 +137,23 @@ Worked examples (QA, 2026-11-22):
 ![requests](diagrams/requests-flow.svg)
 
 - **Increase**: existing rentals keep their price until they end. Residents get a `tariff_changed` notification.
-- **Decrease**: before saving, the ОСИ sees a preview: how many rentals are affected and the total difference (`GET /jks/:id/tariff/preview?amount=`). When saved, each active rental with time left whose new monthly price is still at least 1 ₸ (a tiny room at a tiny tariff can round to 0, which can't stretch the term) gets a **tariff_recalc** request in status `awaiting_choice`. Older unanswered ones become `superseded`. The resident picks one of two options:
-  - **extend**: the remaining time is stretched to the new price, `ends_at += remaining_time × (old/new − 1)`. Applied immediately, request `done`.
-  - **refund**: the difference `remaining value now × (1 − new/old)` is computed **when the tenant answers** and stored as the request amount; `price_per_month = new` and the remaining value is re-anchored without it. The request becomes `open` and the ОСИ admins get a «Новая заявка: возврат разницы по тарифу» notification. The ОСИ returns the money and presses «Деньги возвращены» (approve); only then `total_paid −= amount`. Until then the rental shows `total_paid` unchanged and `refund_pending` = the amount, so the UI can show «Оплачено 10 000 ₸ · к возврату 2 500 ₸». The ОСИ **cannot reject** it (409): the tenant already gave up the extension. The refund stays open (owed) even if the rental ends before it is paid.
+- **Decrease**: before saving, the ОСИ sees a preview: how many rentals are affected and the total difference (`GET /jks/:id/tariff/preview?amount=`). When saved, each active rental with time left whose new monthly price is still at least 1 ₸ (a tiny room at a tiny tariff can round to 0, which can't stretch the term) gets a **tariff_recalc** request in status `awaiting_choice`. The resident picks one of two options:
+  - **The difference is fixed on the day of the reduction**: `amount = unused value × (1 − new/old)`, stored on the request with the numbers it came from (`unused_value`, `ends_before`). Both options are worth that amount, however late the tenant answers.
+  - **The rental is repriced at once**: on the day of the reduction `price_per_month = new` and the remaining value drops by the difference, which is kept on the request. So nothing that happens before the answer loses it:
+    - another **reduction** asks one new question for both differences (`carried_amount` = the earlier one; the old request becomes `superseded`);
+    - an **increase**, or a reduction that doesn't affect the rental (overdue, for example), leaves the question as it is;
+    - a **renewal**, even by an older invoice at the old price, only adds its own money;
+    - if the rental **ends** unanswered (ОСИ cancel, release for debt, handover), the difference becomes an open refund.
+  - **extend**: `ends_at += amount ÷ (new price / 30)` days. Applied immediately, request `done`, the new end stored in `ends_after`. The ОСИ gets «Арендатор выбрал продление по тарифу».
+  - **refund**: the request becomes `open` with the same amount. The ОСИ gets «Новая заявка: возврат разницы по тарифу», returns the money and presses «Деньги возвращены» (approve); only then `total_paid −= amount`. Until then the rental shows `total_paid` unchanged and `refund_pending` = the amount. The ОСИ **cannot reject** it (409): the tenant already gave up the extension. The refund stays open (owed) even if the rental ends before it is paid.
+  - **Example** (tester, 2026-11-21): 6 750 → 6 300 ₸, 728 ₸ owed. 728 ÷ 210 ₸ a day ≈ 3.5 days: 9 Jan → 12 Jan. Until December 2026 the extension was recomputed from the day the page was opened, so it shrank (10 Jan) while the refund stayed 728 ₸.
+- Saving the **same** tariff again changes nothing: no history row, no new questions.
+- **Log**: Настройки → «История изменений» lists every tariff change with its date (`GET /jks/:id/tariff/history`); «Заявки» shows the calculation for each tenant.
   - **Refunds chosen before 2026-11-22** had already lowered `total_paid` at choice time. They carry `requests.refund_deducted = true` (set by the migration for every row that existed when the column was added), so approval doesn't deduct them a second time. While open, the rental shows them like a new refund (`total_paid` with the amount added back, plus `refund_pending`). A still-unanswered old request is answered under the new rule (the choice clears the flag).
 - **Early termination and a tariff refund never pay the same money twice** (code review 2026-11-22). The termination amount is the whole remaining value, so:
   - a rental with an **open early termination** gets no tariff_recalc request (and is not in the preview); an older unanswered one can't be answered: 409 «Подана заявка на досрочное расторжение — перерасчёт по тарифу недоступен…»;
   - while a tariff_recalc for the rental is **awaiting_choice**, early termination is refused: 409 «Сначала выберите вариант перерасчёта…». Chosen over superseding the question: nothing is decided for the tenant, and the answer is applied first. After **refund**, the remaining value is re-anchored without the refund, so termination returns only the rest (refund + termination = the unused value); after **extend**, termination returns the unchanged remaining value.
-- **How the ОСИ sees it:** «Заявки» shows unanswered requests (`awaiting_choice`) in a separate block, «Ждут ответа арендатора». Once the tenant answers, the item leaves that block and appears as the tenant's заявка: «Возврат разницы после снижения тарифа» (to act on) or «Продление срока после снижения тарифа» (already applied, closed). It is the same DB row, shown differently.
+- **How the ОСИ sees it:** «Заявки» shows unanswered requests (`awaiting_choice`) in a separate block, «Ждем ответа арендатора». Once the tenant answers, the item leaves that block and appears as the tenant's заявка: «Возврат разницы после снижения тарифа» (to act on) or «Продление срока после снижения тарифа» (already applied, closed). It is the same DB row, shown differently.
 
 ## Early termination
 
@@ -159,5 +180,6 @@ Worked examples (QA, 2026-11-22):
 
 ## Known gaps
 
-- The eGov/GBD ownership check (via Smart Bridge) isn't built yet. Until then the ОСИ confirms owners and blocks ex-owners by hand.
+- **Company owners (before the real register goes live):** the БИН is taken from the user, and nothing yet checks that this ИИН may represent the company. The real integration must check the representative (ГБД ЮЛ: director or authorised person) before trusting the БИН. Without that check, anyone could type a public БИН.
+- The real egov register (Smart Bridge) isn't connected yet; the **stub** confirms everyone (see "egov register").
 - Refunds are tracked as requests. The money itself is returned manually by the ОСИ; ApiPay refund isn't automated.

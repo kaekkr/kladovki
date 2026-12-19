@@ -52,6 +52,9 @@ func ValidIIN(iin string) bool {
 	return true
 }
 
+// IINRegistered tells the login screen whether to ask for a password. It never
+// says whether the ИИН owns property: anyone can call it with anyone's ИИН.
+// Ownership is checked when the person registers.
 func (s *Service) IINRegistered(ctx context.Context, iin string) (bool, error) {
 	iin = strings.TrimSpace(iin)
 	if !ValidIIN(iin) {
@@ -88,24 +91,21 @@ func validateRegistration(in RegisterInput) (fullName, iin, phone string, err er
 	return fullName, iin, phone, nil
 }
 
-// Register creates a resident on first login. The JK comes from the OSI's
-// QR link; when the system has exactly one JK it is used automatically.
+// Register creates a resident on first login. egov tells which premises the
+// ИИН (or the company's БИН) owns and so which ЖК the resident belongs to; an
+// old QR link (jk_id) only picks the ЖК when they own premises in several.
 func (s *Service) Register(ctx context.Context, in RegisterInput) (*models.User, error) {
 	fullName, iin, phone, err := validateRegistration(in)
 	if err != nil {
 		return nil, err
 	}
 	password := in.Password
-	declared, cadastralJK, err := s.resolvePremises(ctx, in.Verification)
-	if err != nil {
-		return nil, err
+	preferredJK := ""
+	if in.JKID != nil {
+		preferredJK = strings.TrimSpace(*in.JKID)
 	}
-	verification, err := normalizeVerification(declared)
-	if err != nil {
-		return nil, err
-	}
-
-	jkID, err := s.registrationJK(ctx, in.JKID, cadastralJK)
+	// Ownership and the ЖК come from egov; whatever premises the client sent is ignored.
+	verification, jkID, err := s.verifyOwnership(ctx, iin, in.Verification, preferredJK)
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +134,8 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*models.User,
 		JKID:         &jkID,
 		IIN:          iin,
 
-		Status:         models.UserPending,
+		// egov confirmed the ownership — no ОСИ approval needed.
+		Status:         models.UserActive,
 		OwnerType:      verification.OwnerType,
 		PremisesKind:   verification.PremisesKind,
 		PremisesNumber: verification.PremisesNumber,
@@ -146,38 +147,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*models.User,
 	if err := s.repo.CreateUser(ctx, user); err != nil {
 		return nil, err
 	}
-	s.notifyResidentNew(ctx, user)
 	return user, nil
-}
-
-// registrationJK: the ЖК of the premises cadastral number wins; an old QR link
-// (jk_id) must agree with it. Without a cadastral number the QR / single-ЖК rule applies.
-func (s *Service) registrationJK(ctx context.Context, requested *string, cadastralJK string) (string, error) {
-	if cadastralJK == "" {
-		return s.resolveRegistrationJK(ctx, requested)
-	}
-	if requested != nil && strings.TrimSpace(*requested) != "" && strings.TrimSpace(*requested) != cadastralJK {
-		return "", ErrCadastralOtherJK
-	}
-	return cadastralJK, nil
-}
-
-func (s *Service) resolveRegistrationJK(ctx context.Context, requested *string) (string, error) {
-	if requested != nil && strings.TrimSpace(*requested) != "" {
-		jk, err := s.repo.GetJKByID(ctx, strings.TrimSpace(*requested))
-		if err != nil {
-			return "", ErrJKRequired
-		}
-		return jk.ID, nil
-	}
-	jks, err := s.repo.ListJKs(ctx)
-	if err != nil {
-		return "", err
-	}
-	if len(jks) != 1 {
-		return "", ErrJKRequired
-	}
-	return jks[0].ID, nil
 }
 
 func (s *Service) Login(ctx context.Context, in LoginInput) (*models.User, error) {
@@ -203,7 +173,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*models.User, error
 		return nil, ErrInvalidCredentials
 	}
 
-	return user, nil
+	return s.recheckOwnership(ctx, user), nil
 }
 
 func (s *Service) Me(ctx context.Context, userID string) (*models.User, error) {

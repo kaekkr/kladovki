@@ -22,6 +22,7 @@ DispatchPending (every 30 s) ─► channel.Send() ─► sent | retry (backoff 
 | `rental_overdue` | `ends_at` passed: once, then weekly | resident + ОСИ | **yes** |
 | `debt_warning` | Overdue more than 60 days | resident | **yes** |
 | `tariff_recalc` | Tariff lowered: choose extend or refund | resident | **yes** |
+| `ownership_lost` | At login egov no longer lists a resident as an owner | ОСИ | no |
 | `tariff_changed` | Tariff raised | residents with active rentals | no |
 | `request_new` | A new early_termination / payment_refund request | ОСИ | no |
 | `request_resolved` | The ОСИ approved or rejected a request | resident | no |

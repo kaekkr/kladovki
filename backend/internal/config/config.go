@@ -30,6 +30,12 @@ type Config struct {
 	// (STAGE BRANCH: on unless FAKE_PAYMENTS=false). Never merge this default
 	// into main — production must take real payments.
 	FakePayments bool
+	// EgovRegistry (EGOV_REGISTRY) picks who confirms property ownership:
+	// "stub" (default until Smart Bridge access is approved) — every ИИН owns a
+	// flat in the test ЖК. EgovStubJKCadastral (EGOV_STUB_JK_CADASTRAL) is that
+	// ЖК's cadastral number; empty = the oldest ЖК that has one.
+	EgovRegistry        string
+	EgovStubJKCadastral string
 	// RateLimits: the zero value disables every limit (tests rely on that);
 	// Load() fills in DefaultRateLimits().
 	RateLimits RateLimits
@@ -228,6 +234,12 @@ func Load() Config {
 		log.Println("WARNING: APIPAY_WEBHOOK_SECRET is not set — payment webhooks will be rejected")
 	}
 
+	fake := fakePayments()
+	registry, err := egovRegistry(os.Getenv("EGOV_REGISTRY"), env, fake)
+	if err != nil {
+		log.Fatalf("CRITICAL: %v", err)
+	}
+
 	return Config{
 		Port:          port,
 		DBPath:        dbPath,
@@ -242,7 +254,9 @@ func Load() Config {
 
 		ApiPayWebhookSecret: apiPayWebhookSecret,
 		ApiPayLive:          os.Getenv("APIPAY_LIVE") == "true",
-		FakePayments:        fakePayments(),
+		FakePayments:        fake,
+		EgovRegistry:        registry,
+		EgovStubJKCadastral: strings.TrimSpace(os.Getenv("EGOV_STUB_JK_CADASTRAL")),
 
 		RateLimits: DefaultRateLimits(),
 
@@ -259,4 +273,22 @@ func fakePayments() bool {
 		log.Println("WARNING: FAKE_PAYMENTS is on — payments complete without Kaspi (stage/testing only)")
 	}
 	return on
+}
+
+// egovRegistry resolves EGOV_REGISTRY. The stub confirms anyone as an owner, so
+// it is only for test deployments (development or FAKE_PAYMENTS): there it is
+// the default; where payments are real the default is "none" (nobody new can
+// register) and asking for the stub is an error.
+func egovRegistry(v, env string, fakePayments bool) (string, error) {
+	v = strings.ToLower(strings.TrimSpace(v))
+	testing := env == EnvDevelopment || fakePayments
+	switch {
+	case v == "" && testing:
+		return "stub", nil
+	case v == "":
+		return "none", nil
+	case v == "stub" && !testing:
+		return "", errors.New("EGOV_REGISTRY=stub confirms anyone as an owner: not allowed with real payments in production")
+	}
+	return v, nil
 }

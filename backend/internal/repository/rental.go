@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -28,7 +29,14 @@ const rentalDetailsColumns = `
 	r.created_at,
 	COALESCE((SELECT SUM(q.amount) FROM requests q
 	          WHERE q.rental_id = r.id AND q.status = 'open'
-	            AND q.type IN ('payment_refund', 'tariff_recalc')), 0)::bigint
+	            AND q.type IN ('payment_refund', 'tariff_recalc')), 0)::bigint,
+	u.owner_type, u.premises_kind, u.premises_number, u.company_name,
+	u.ownership_lost_at IS NOT NULL,
+	(SELECT json_build_object('request_id', q.id, 'old_price', q.old_price, 'new_price', q.new_price,
+	                          'amount', q.amount, 'created_at', q.created_at)::text
+	 FROM requests q
+	 WHERE q.rental_id = r.id AND q.type = 'tariff_recalc' AND q.status = 'awaiting_choice'
+	 ORDER BY q.created_at DESC LIMIT 1)
 `
 
 // legacyDeductedRefundSQL: open tariff refunds chosen before 2026-11-22 were
@@ -249,20 +257,14 @@ func (r *Repo) ConfirmRentalPayment(
 	}
 	defer tx.Rollback()
 
-	var rt models.Rental
-	err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+	rt, err := scanRentalDetails(tx.QueryRowContext(ctx, fmt.Sprintf(`
 		SELECT %s
 		FROM rentals r
 		JOIN storages s ON s.id = r.storage_id
 		JOIN users u ON u.id = r.user_id
 		WHERE r.id = $1 AND r.user_id = $2
 		FOR UPDATE
-	`, rentalDetailsColumns), rentalID, userID).Scan(
-		&rt.ID, &rt.StorageID, &rt.StorageNumber,
-		&rt.UserID, &rt.UserName, &rt.UserPhone,
-		&rt.JKID, &rt.Months, &rt.PricePerMonth, &rt.TotalPaid,
-		&rt.StartsAt, &rt.EndsAt, &rt.Status, &rt.CreatedAt, &rt.RefundPending,
-	)
+	`, rentalDetailsColumns), rentalID, userID))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
@@ -272,7 +274,7 @@ func (r *Repo) ConfirmRentalPayment(
 
 	// Idempotent: already paid → just return current state.
 	if rt.Status == models.RentalStatusActive {
-		return &rt, nil
+		return rt, nil
 	}
 
 	if rt.Status != models.RentalStatusLocked {
@@ -354,20 +356,14 @@ func (r *Repo) ForceReleaseLocked(
 	}
 	defer tx.Rollback()
 
-	var rt models.Rental
-	err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+	rt, err := scanRentalDetails(tx.QueryRowContext(ctx, fmt.Sprintf(`
 		SELECT %s
 		FROM rentals r
 		JOIN storages s ON s.id = r.storage_id
 		JOIN users u ON u.id = r.user_id
 		WHERE r.id = $1 AND r.jk_id = $2
 		FOR UPDATE
-	`, rentalDetailsColumns), rentalID, jkID).Scan(
-		&rt.ID, &rt.StorageID, &rt.StorageNumber,
-		&rt.UserID, &rt.UserName, &rt.UserPhone,
-		&rt.JKID, &rt.Months, &rt.PricePerMonth, &rt.TotalPaid,
-		&rt.StartsAt, &rt.EndsAt, &rt.Status, &rt.CreatedAt, &rt.RefundPending,
-	)
+	`, rentalDetailsColumns), rentalID, jkID))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
@@ -396,7 +392,7 @@ func (r *Repo) ForceReleaseLocked(
 	}
 
 	rt.Status = models.RentalStatusCancelled
-	return &rt, nil
+	return rt, nil
 }
 
 // ReleaseOverdueRental ends an overdue rental for debt, frees the storage and
@@ -413,20 +409,14 @@ func (r *Repo) ReleaseOverdueRental(
 	}
 	defer tx.Rollback()
 
-	var rt models.Rental
-	err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+	rt, err := scanRentalDetails(tx.QueryRowContext(ctx, fmt.Sprintf(`
 		SELECT %s
 		FROM rentals r
 		JOIN storages s ON s.id = r.storage_id
 		JOIN users u ON u.id = r.user_id
 		WHERE r.id = $1 AND r.jk_id = $2
 		FOR UPDATE OF r, s
-	`, rentalDetailsColumns), rentalID, jkID).Scan(
-		&rt.ID, &rt.StorageID, &rt.StorageNumber,
-		&rt.UserID, &rt.UserName, &rt.UserPhone,
-		&rt.JKID, &rt.Months, &rt.PricePerMonth, &rt.TotalPaid,
-		&rt.StartsAt, &rt.EndsAt, &rt.Status, &rt.CreatedAt, &rt.RefundPending,
-	)
+	`, rentalDetailsColumns), rentalID, jkID))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
@@ -467,6 +457,9 @@ func (r *Repo) ReleaseOverdueRental(
 		return nil, fmt.Errorf("repository.ReleaseOverdueRental free storage: %w", err)
 	}
 
+	if _, err := oweUnansweredDifference(ctx, tx, rt.ID); err != nil {
+		return nil, err
+	}
 	if _, err := tx.ExecContext(ctx, supersedeRentalRequestsSQL, rt.ID, ""); err != nil {
 		return nil, fmt.Errorf("repository.ReleaseOverdueRental supersede requests: %w", err)
 	}
@@ -484,7 +477,7 @@ func (r *Repo) ReleaseOverdueRental(
 
 	rt.Status = models.RentalStatusExpired
 	rt.Termination = &t
-	return &rt, nil
+	return rt, nil
 }
 
 func (r *Repo) ExpireRentals(ctx context.Context) error {
@@ -716,9 +709,7 @@ func (r *Repo) CancelRental(
 	}
 	defer tx.Rollback()
 
-	var rt models.Rental
-
-	err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+	rt, err := scanRentalDetails(tx.QueryRowContext(ctx, fmt.Sprintf(`
 		SELECT %s
 		FROM rentals r
 		JOIN storages s ON s.id = r.storage_id
@@ -726,23 +717,7 @@ func (r *Repo) CancelRental(
 		WHERE r.id = $1
 		  AND r.jk_id = $2
 		FOR UPDATE
-	`, rentalDetailsColumns), rentalID, jkID).Scan(
-		&rt.ID,
-		&rt.StorageID,
-		&rt.StorageNumber,
-		&rt.UserID,
-		&rt.UserName,
-		&rt.UserPhone,
-		&rt.JKID,
-		&rt.Months,
-		&rt.PricePerMonth,
-		&rt.TotalPaid,
-		&rt.StartsAt,
-		&rt.EndsAt,
-		&rt.Status,
-		&rt.CreatedAt,
-		&rt.RefundPending,
-	)
+	`, rentalDetailsColumns), rentalID, jkID))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
@@ -773,11 +748,15 @@ func (r *Repo) CancelRental(
 			return nil, fmt.Errorf("repository.CancelRental refund request: %w", err)
 		}
 	}
-	// Choices and termination requests about this rental are moot now.
+	difference, err := oweUnansweredDifference(ctx, tx, rentalID)
+	if err != nil {
+		return nil, err
+	}
+	// Termination requests about this rental are moot now.
 	if _, err := tx.ExecContext(ctx, supersedeRentalRequestsSQL, rentalID, ""); err != nil {
 		return nil, fmt.Errorf("repository.CancelRental supersede requests: %w", err)
 	}
-	rt.RefundDue = refund
+	rt.RefundDue = refund + difference
 
 	_, err = tx.ExecContext(ctx, `
 		UPDATE rentals
@@ -812,7 +791,7 @@ func (r *Repo) CancelRental(
 
 	rt.Status = models.RentalStatusCancelled
 
-	return &rt, nil
+	return rt, nil
 }
 
 func (r *Repo) scanRental(s rowScanner) (*models.Rental, error) {
@@ -843,6 +822,7 @@ func (r *Repo) scanRental(s rowScanner) (*models.Rental, error) {
 
 func scanRentalDetails(s rowScanner) (*models.Rental, error) {
 	var rt models.Rental
+	var choice sql.NullString
 
 	err := s.Scan(
 		&rt.ID,
@@ -860,6 +840,8 @@ func scanRentalDetails(s rowScanner) (*models.Rental, error) {
 		&rt.Status,
 		&rt.CreatedAt,
 		&rt.RefundPending,
+		&rt.OwnerType, &rt.PremisesKind, &rt.PremisesNumber, &rt.CompanyName,
+		&rt.OwnershipLost, &choice,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -867,6 +849,12 @@ func scanRentalDetails(s rowScanner) (*models.Rental, error) {
 		}
 
 		return nil, err
+	}
+	if choice.Valid {
+		rt.TariffChoice = &models.TariffChoice{}
+		if err := json.Unmarshal([]byte(choice.String), rt.TariffChoice); err != nil {
+			return nil, fmt.Errorf("tariff choice: %w", err)
+		}
 	}
 
 	return &rt, nil
@@ -932,6 +920,9 @@ func closePreviousTenant(ctx context.Context, tx *sql.Tx, storageID, newRentalID
 		return err
 	}
 	for _, p := range list {
+		if _, err := oweUnansweredDifference(ctx, tx, p.id); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, supersedeRentalRequestsSQL, p.id, ""); err != nil {
 			return fmt.Errorf("closePreviousTenant supersede: %w", err)
 		}

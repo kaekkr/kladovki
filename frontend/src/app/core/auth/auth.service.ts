@@ -3,7 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { tap, catchError, of, finalize } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LoginPayload, RegisterPayload, User } from './auth.models';
-import { rotatedToken, tokenStore, usesTokenAuth } from './token-session';
+import { rotatedToken, sessionEnded, tokenStore, usesTokenAuth } from './token-session';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -11,6 +11,9 @@ export class AuthService {
   private baseUrl = environment.apiUrl;
 
   currentUser = signal<User | null>(null);
+
+  /** The last session check got no answer (no network, server down): the session may still be valid. */
+  unreachable = signal(false);
 
   /** Mobile app (API on another origin): ask for a bearer token, see token-session.ts. */
   private tokenMode = usesTokenAuth(this.baseUrl, window.location.origin);
@@ -27,10 +30,17 @@ export class AuthService {
 
   getMe() {
     return this.http.get<User>(`${this.baseUrl}/auth/me`).pipe(
-      tap((user) => this.currentUser.set(user)),
-      catchError(() => {
-        this.currentUser.set(null);
-        tokenStore.clear();
+      tap((user) => {
+        this.unreachable.set(false);
+        this.currentUser.set(user);
+      }),
+      catchError((err: unknown) => {
+        const ended = sessionEnded(err);
+        this.unreachable.set(!ended);
+        if (ended) {
+          this.currentUser.set(null);
+          tokenStore.clear();
+        }
         return of(null);
       }),
     );

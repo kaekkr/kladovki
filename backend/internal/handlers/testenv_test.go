@@ -59,6 +59,7 @@ type testEnv struct {
 	cfg      config.Config
 	svc      *service.Service
 	telegram *fakeTelegram
+	registry *fakeRegistry
 
 	jkA, jkB           string
 	adminA, adminB     string
@@ -122,11 +123,13 @@ func newTestEnvWith(t *testing.T, tweak func(*config.Config)) *testEnv {
 		TelegramBotUsername:   "kladovki_test_bot",
 		TelegramWebhookSecret: telegramSecret,
 	})
+	registry := &fakeRegistry{}
+	svc.SetPropertyRegistry(registry)
 	tokens := service.NewTokenService(cfg.JWTSecret, cfg.JWTAccessTTL)
 	r := gin.New()
 	New(svc, tokens, cfg, middleware.NewAuth(tokens, cfg, svc)).Register(r)
 
-	env := &testEnv{t: t, db: db, router: r, tokens: tokens, apipay: fake, cfg: cfg, svc: svc, telegram: tg}
+	env := &testEnv{t: t, db: db, router: r, tokens: tokens, apipay: fake, cfg: cfg, svc: svc, telegram: tg, registry: registry}
 	env.seed()
 	return env
 }
@@ -170,8 +173,10 @@ func (e *testEnv) seed() {
 	e.other = mkUser("resident", "900101300002")
 
 	e.jkA, e.jkB = uuid.NewString(), uuid.NewString()
+	cadastralOf := map[string]string{e.jkA: jkACadastral, e.jkB: jkBCadastral}
 	for jk, owner := range map[string]string{e.jkA: e.adminA, e.jkB: e.adminB} {
-		e.exec(`INSERT INTO jks (id,name,address,owner_id,created_at) VALUES ($1,$2,'Astana',$3,$4)`, jk, "JK "+jk[:4], owner, now)
+		e.exec(`INSERT INTO jks (id,name,address,owner_id,created_at,cadastral_number) VALUES ($1,$2,'Astana',$3,$4,$5)`,
+			jk, "JK "+jk[:4], owner, now, cadastralOf[jk])
 		e.exec(`INSERT INTO tariffs (id,jk_id,amount,created_at) VALUES ($1,$2,1000,$3)`, uuid.NewString(), jk, now)
 	}
 	e.exec(`UPDATE users SET jk_id=$1 WHERE id IN ($2,$3,$4)`, e.jkA, e.adminA, e.resident, e.other)
