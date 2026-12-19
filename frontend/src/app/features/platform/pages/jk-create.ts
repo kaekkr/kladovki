@@ -5,12 +5,15 @@ import { AccountForm, CreateJKResponse, JKForm } from '../../../core/models/plat
 import { PlatformService } from '../../../core/services/platform';
 import {
   apiErrorText,
-  validateAccountForm,
-  validateJKForm,
+  accountFormProblem,
+  jkFormProblem,
+  serverProblem,
 } from '../../../core/utils/platform-form';
 import { AccountFields } from '../components/account-fields';
 import { JKFields } from '../components/jk-fields';
 import { TempPassword } from '../components/temp-password';
+import { focusInvalidField } from '../../../shared/components/field-error/focus-invalid';
+import { FieldProblem, formMessage } from '../../../core/utils/field-problem';
 
 const EMPTY_JK: JKForm = { name: '', address: '', cadastral_number: '' };
 const EMPTY_ACCOUNT: AccountForm = { full_name: '', email: '', phone: '' };
@@ -21,82 +24,50 @@ const EMPTY_ACCOUNT: AccountForm = { full_name: '', email: '', phone: '' };
   standalone: true,
   imports: [RouterLink, JKFields, AccountFields, TempPassword],
   template: `
-    <div class="max-w-2xl space-y-6">
+    <div class="grid max-w-3xl gap-5">
       <div>
-        <a routerLink="/platform" class="text-xs text-brand-muted hover:text-brand-text"
-          >← Все ЖК</a
-        >
-        <h1 class="mt-2 text-2xl font-semibold tracking-tight text-brand-text">Новый ЖК</h1>
-        <p class="mt-1 text-sm text-brand-muted">ЖК и учётная запись его администратора ОСИ</p>
+        <a routerLink="/platform" class="text-link">
+          <i class="fas fa-arrow-left" aria-hidden="true"></i>
+          Все ЖК
+        </a>
+        <h1 class="page-title mt-1">Новый ЖК</h1>
+        <p class="mt-1 text-brand-muted">ЖК и учётная запись его администратора ОСИ</p>
       </div>
 
       @if (created(); as res) {
-        <div class="space-y-4">
-          <div
-            class="rounded-lg border border-brand-line bg-brand-surface p-4 text-sm text-brand-text"
-          >
-            ЖК «{{ res.jk.name }}» создан. Администратор ОСИ: {{ res.admin.full_name }}.
-          </div>
-          @if (!passwordSaved()) {
-            <app-temp-password
-              title="Временный пароль администратора ОСИ"
-              [login]="res.admin.email"
-              [password]="res.temporary_password"
-              (closed)="passwordSaved.set(true)"
-            />
-          }
-          <div class="flex flex-wrap gap-2">
-            <a
-              [routerLink]="['/platform/jks', res.jk.id]"
-              class="rounded-md bg-brand-accent px-4 py-2 text-sm font-semibold text-brand-bg hover:opacity-90"
-            >
-              Открыть ЖК
-            </a>
-            <a
-              routerLink="/platform"
-              class="rounded-md border border-brand-line px-4 py-2 text-sm text-brand-text hover:border-brand-accent"
-            >
-              К списку
-            </a>
-          </div>
+        <p class="note" role="status">ЖК «{{ res.jk.name }}» создан. Администратор ОСИ: {{ res.admin.full_name }}.</p>
+        @if (!passwordSaved()) {
+          <app-temp-password
+            title="Временный пароль администратора ОСИ"
+            [login]="res.admin.email"
+            [password]="res.temporary_password"
+            (closed)="passwordSaved.set(true)"
+          />
+        }
+        <div class="flex flex-wrap gap-2.5">
+          <a [routerLink]="['/platform/jks', res.jk.id]" class="btn btn-primary">Открыть ЖК</a>
+          <a routerLink="/platform" class="btn btn-outline">К списку</a>
         </div>
       } @else {
-        <form class="space-y-6" (submit)="$event.preventDefault(); submit()" novalidate>
-          <section class="overflow-hidden rounded-lg border border-brand-line bg-brand-surface">
-            <div class="border-b border-brand-line px-5 py-4">
-              <h2 class="text-sm font-medium text-brand-text">Жилой комплекс</h2>
-            </div>
-            <div class="px-5 py-4">
-              <app-jk-fields [(form)]="jk" />
-            </div>
+        <form class="grid gap-5" (submit)="$event.preventDefault(); submit()" novalidate>
+          <section class="card card-pad grid gap-4">
+            <h2 class="section-title">Жилой комплекс</h2>
+            <app-jk-fields [(form)]="jk" [problem]="problem()" />
           </section>
 
-          <section class="overflow-hidden rounded-lg border border-brand-line bg-brand-surface">
-            <div class="border-b border-brand-line px-5 py-4">
-              <h2 class="text-sm font-medium text-brand-text">Администратор ОСИ</h2>
-              <p class="mt-0.5 text-xs text-brand-muted">
-                Пароль сгенерируется автоматически и будет показан один раз
-              </p>
+          <section class="card card-pad grid gap-4">
+            <div>
+              <h2 class="section-title">Администратор ОСИ</h2>
+              <p class="mt-1 text-brand-muted">Пароль сгенерируется автоматически и будет показан один раз</p>
             </div>
-            <div class="px-5 py-4">
-              <app-account-fields [(form)]="admin" />
-            </div>
+            <app-account-fields [(form)]="admin" [problem]="problem()" />
           </section>
 
-          @if (error()) {
-            <div
-              class="rounded-lg border border-brand-line bg-brand-surface px-4 py-3 text-sm text-status-overdue"
-              role="alert"
-            >
-              {{ error() }}
-            </div>
+          @if (formMessage(problem()); as error) {
+            <p class="note note-danger font-bold" role="alert">{{ error }}</p>
           }
 
-          <button
-            type="submit"
-            [disabled]="saving()"
-            class="w-full rounded-md bg-brand-accent px-4 py-2.5 text-sm font-semibold text-brand-bg hover:opacity-90 disabled:opacity-50 sm:w-auto"
-          >
+          <button type="submit" [disabled]="saving()" class="btn btn-primary justify-self-stretch sm:justify-self-start">
             {{ saving() ? 'Создаём…' : 'Создать ЖК и учётную запись ОСИ' }}
           </button>
         </form>
@@ -110,18 +81,23 @@ export class PlatformJKCreate {
   jk = signal<JKForm>(EMPTY_JK);
   admin = signal<AccountForm>(EMPTY_ACCOUNT);
   saving = signal(false);
-  error = signal<string | null>(null);
+  problem = signal<FieldProblem | null>(null);
+  formMessage = formMessage;
   created = signal<CreateJKResponse | null>(null);
   passwordSaved = signal(false);
 
+  constructor() {
+    focusInvalidField(this.problem);
+  }
+
   submit(): void {
-    const problem = validateJKForm(this.jk()) ?? validateAccountForm(this.admin());
+    const problem = jkFormProblem(this.jk()) ?? accountFormProblem(this.admin());
     if (problem) {
-      this.error.set(problem);
+      this.problem.set(problem);
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
+    this.problem.set(null);
     this.platform.createJK({ ...this.jk(), admin: this.admin() }).subscribe({
       next: (res) => {
         this.saving.set(false);
@@ -129,7 +105,7 @@ export class PlatformJKCreate {
       },
       error: (err) => {
         this.saving.set(false);
-        this.error.set(apiErrorText(err, 'Не удалось создать ЖК. Попробуйте ещё раз.'));
+        this.problem.set(serverProblem(apiErrorText(err, 'Не удалось создать ЖК. Попробуйте ещё раз.')));
       },
     });
   }

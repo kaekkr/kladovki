@@ -1,55 +1,17 @@
 <section
-  class="relative min-h-[650px] sm:min-h-[750px] pt-28 sm:pt-36 pb-20 px-4 sm:px-8 flex items-center justify-center bg-[#0B1120] overflow-hidden"
+  class="wrap grid gap-7 pt-6 min-[1080px]:grid-cols-[minmax(0,500px)_minmax(0,1fr)] min-[1080px]:items-center min-[1080px]:gap-10 min-[1080px]:pt-2"
 >
-  <!-- Soft glows -->
-  <div
-    class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] bg-[#22D3EE]/10 rounded-full blur-[160px] pointer-events-none"
-  ></div>
-  <div
-    class="absolute top-1/4 right-10 w-[300px] h-[300px] bg-cyan-500/5 rounded-full blur-[120px] pointer-events-none"
-  ></div>
-  <div
-    class="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center relative z-10"
-  >
-    <!-- Left Content -->
-    <div class="lg:col-span-7 text-center lg:text-left">
-      <!-- Badge -->
-      <div
-        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#111827]/60 border border-[#374151]/60 backdrop-blur-md text-xs font-mono text-gray-300 mb-6"
-      >
-        <span class="w-2 h-2 rounded-full bg-[#22D3EE] animate-pulse"></span>
-        <span>Аренда кладовок в вашем ЖК</span>
-      </div>
-      <h1
-        class="text-4xl sm:text-6xl xl:text-7xl font-bold tracking-tight leading-[1.08] mb-6 text-white"
-      >
-        Ваше пространство.
-        <br />
-        <span
-          class="text-transparent bg-clip-text bg-gradient-to-r from-[#22D3EE] via-cyan-200 to-white"
-          >Расширено.</span
-        >
-      </h1>
-      <p class="text-base sm:text-lg text-gray-400 max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed">
-        Жители бронируют кладовку в своём ЖК и оплачивают через Kaspi. ОСИ видит кладовки, аренды
-        и долги в одной панели.
-      </p>
-      <div
-        class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-4"
-      >
-        <a
-          href="#solutions"
-          class="bg-[#22D3EE] text-[#0B1120] px-8 py-4 rounded-full font-bold hover:brightness-110 active:scale-95 transition-all text-center shadow-lg shadow-[#22D3EE]/20"
-        >
-          Начать пользоваться
-        </a>
-        <a
-          href="#features"
-          class="bg-[#111827]/50 border border-[#374151] text-gray-200 px-8 py-4 rounded-full font-bold hover:bg-[#1F2937] hover:text-white active:scale-95 transition-all text-center"
-        >
-          Узнать больше
-        </a>
-      </div>
+  <div class="grid gap-6">
+    <h1 class="text-[clamp(2.0625rem,9.6vw,2.75rem)] leading-[1.06] tracking-[-0.045em] sm:text-[3.25rem]">
+      Кладовка в вашем доме. Сразу видно, какая свободна
+    </h1>
+    <p class="lead">Выберите кладовку в своём ЖК, оплатите через Kaspi и продлевайте аренду в приложении.</p>
+    <div class="grid max-w-[420px] gap-2.5 sm:grid-cols-2">
+      <a routerLink="/login" class="btn btn-primary">Найти кладовку</a>
+      <a routerLink="/" fragment="osi" class="btn btn-outline">Я из ОСИ</a>
     </div>
+    <p class="text-brand-muted">Для собственников в подключённых ЖК. Вход по ИИН.</p>
   </div>
+  <app-house-art class="hidden min-[1080px]:block" />
 </section>
+<app-room-row-art class="mt-9 block min-[700px]:mx-auto min-[700px]:max-w-[660px] min-[1080px]:hidden" />

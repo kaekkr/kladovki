@@ -1,16 +1,16 @@
-<div class="space-y-8">
+<div class="grid gap-5">
+  <h1 class="page-title">Обзор</h1>
+
   <!-- Free/occupied first: the question OSI staff get asked most (tester, Sep 5) -->
-  <app-admin-occupancy-summary class="block" />
+  <app-admin-occupancy-summary class="block min-w-0" />
 
-  <app-admin-stats class="block" />
+  <app-admin-stats class="block min-w-0" />
 
-  <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-    <div class="xl:col-span-2">
-      <app-admin-revenue-chart />
-    </div>
+  <div class="grid items-start gap-5 min-[1200px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+    <app-admin-revenue-chart class="block min-w-0" />
 
-    <app-admin-attention />
+    <app-admin-attention class="block min-w-0" />
   </div>
 
-  <app-admin-recent-activity class="block" />
+  <app-admin-recent-activity class="block min-w-0" />
 </div>

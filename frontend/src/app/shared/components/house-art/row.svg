@@ -1,0 +1,43 @@
+<svg class="art" viewBox="0 0 390 176" role="img" aria-label="Ряд кладовок, одна свободна">
+<rect width="390" height="176" fill="#07332F"/>
+<rect x="-30" y="24" width="130" height="128" fill="#BCD2C8"/>
+<rect x="-30" y="81.6" width="130" height="70.4" fill="#9DBCB0"/>
+<path d="M35 24v9" stroke="#07332F" stroke-width="2"/>
+<g fill="none" stroke="#13231F" stroke-width="4">
+<circle cx="12" cy="131" r="19"/>
+<circle cx="70" cy="131" r="19"/>
+</g>
+<path d="M12 131l18-32h30l10 32M30 99l12 32h-30M42 131l18-32M25 90h12M60 99l-4-14h12" fill="none" stroke="#BF6039" stroke-width="5" stroke-linejoin="round"/>
+<text x="-5" y="47" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">
+</text>
+<rect x="108" y="24" width="130" height="128" fill="#FFF6DC"/>
+<g class="lamp">
+<path d="M173 39l-54.6 113h109.2z" fill="#FCE3A0"/>
+<circle cx="173" cy="38" r="6" fill="#EDB93F"/>
+</g>
+<path d="M173 24v9" stroke="#07332F" stroke-width="2"/>
+<rect x="116" y="32" width="42" height="20" rx="3" fill="#0C4A45"/>
+<text x="137" y="47" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#fff">Т-14</text>
+<g class="door">
+<rect x="108" y="58" width="80.6" height="94" fill="#0C4A45"/>
+<circle cx="178.2" cy="105.92" r="3.5" fill="#fff"/>
+</g>
+<rect x="246" y="24" width="92" height="128" fill="#BCD2C8"/>
+<rect x="246" y="81.6" width="92" height="70.4" fill="#9DBCB0"/>
+<path d="M292 24v9" stroke="#07332F" stroke-width="2"/>
+<path d="M272 152V68q0-9 7-11M286 152V68q0-9 7-11" stroke="#BF6039" stroke-width="7" fill="none"/>
+<path d="M304 152V82M314 152V82" stroke="#13231F" stroke-width="3"/>
+<rect x="254" y="32" width="42" height="20" rx="3" fill="#fff"/>
+<text x="275" y="47" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">Т-15</text>
+<rect x="346" y="24" width="100" height="128" fill="#BCD2C8"/>
+<rect x="346" y="81.6" width="100" height="70.4" fill="#9DBCB0"/>
+<path d="M396 24v9" stroke="#07332F" stroke-width="2"/>
+<rect x="360" y="118" width="44" height="34" fill="#C99B6C"/>
+<rect x="377.6" y="118" width="8.8" height="15.3" fill="#E9CDA8"/>
+<rect x="408" y="126" width="34" height="26" fill="#B98856"/>
+<rect x="421.6" y="126" width="6.800000000000001" height="11.700000000000001" fill="#E9CDA8"/>
+<rect x="368" y="94" width="32" height="24" fill="#D6AD80"/>
+<rect x="380.8" y="94" width="6.4" height="10.8" fill="#E9CDA8"/>
+<text x="371" y="47" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">
+</text>
+</svg>

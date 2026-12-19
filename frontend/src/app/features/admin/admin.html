@@ -1,18 +1,17 @@
-<div class="flex h-screen overflow-hidden bg-brand-bg text-brand-text font-sans antialiased">
-  <app-admin-sidebar />
-
-  <main class="min-w-0 flex-1 flex flex-col">
+<!-- The server refuses page data until a temporary password is replaced, so the pages open after that. -->
+@if (!passwordPending()) {
+  <div class="shell">
+    <a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus(); main.scrollIntoView()">К содержанию</a>
+    <app-admin-sidebar />
+    <app-admin-tabs />
     <app-admin-header />
 
-    <div class="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
-      <div class="w-full max-w-[1600px] mx-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <router-outlet />
-      </div>
-
+    <main #main id="main" tabindex="-1" class="shell-main">
+      <router-outlet />
       <app-admin-footer />
-    </div>
-  </main>
-</div>
+    </main>
+  </div>
+}
 
 <app-osi-rules-prompt />
 <app-admin-confirm-dialog />

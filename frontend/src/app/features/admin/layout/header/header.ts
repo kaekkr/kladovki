@@ -4,19 +4,18 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { JkService } from '../../../../core/services/jk';
 import { NotificationService } from '../../../../core/services/notification';
 import { RouterLink } from '@angular/router';
-import { AdminNav } from '../admin-nav';
+import { Logo } from '../../../../shared/components/logo/logo';
 
 @Component({
   selector: 'app-admin-header',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, Logo],
   templateUrl: './header.html',
 })
 export class AdminHeader implements OnInit {
   private authService = inject(AuthService);
   private jkService = inject(JkService);
 
-  nav = inject(AdminNav);
   currentJk = this.jkService.currentJk;
   private notifications = inject(NotificationService);
   unread = this.notifications.unread;

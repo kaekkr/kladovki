@@ -1,105 +1,101 @@
-<div class="space-y-5 pb-4 relative">
-  <!-- Оверлей ожидания Kaspi Push -->
-  @if (paying()) {
+<!-- Waiting for the Kaspi push -->
+@if (paying()) {
+  <div class="dialog-dim">
     <div
-      class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-brand-surface/90 backdrop-blur-md p-6 text-center"
+      class="dialog text-center"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="paying-title"
+      aria-describedby="paying-text"
+      appFocusTrap
     >
-      <div
-        class="flex h-16 w-16 items-center justify-center rounded-3xl bg-brand-accent/10 text-brand-accent mb-4 animate-bounce"
-      >
-        <i class="fas fa-mobile-screen-button text-2xl"></i>
-      </div>
-      <h2 class="text-sm font-semibold text-brand-text">Ожидаем оплату в Kaspi...</h2>
-      <p class="mt-1.5 text-xs leading-relaxed text-brand-muted max-w-xs">
-        Мы отправили счёт на номер {{ kaspiPhone() }}. Подтвердите оплату в приложении Kaspi.kz
+      <i class="fas fa-mobile-screen-button mx-auto text-2xl text-brand-accent" aria-hidden="true"></i>
+      <h2 id="paying-title" class="section-title">Ожидаем оплату в Kaspi...</h2>
+      <p id="paying-text">
+        Мы отправили счёт на номер <b class="num">{{ kaspiPhone() }}</b>. Подтвердите оплату в приложении Kaspi.kz
       </p>
-
-      <div class="mt-6 flex items-center gap-2 text-xs text-brand-accent font-medium">
-        <i class="fas fa-spinner fa-spin"></i>
+      <p class="flex items-center justify-center gap-2 text-brand-muted">
+        <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
         Проверяем статус платежа...
-      </div>
-
-      <button
-        type="button"
-        (click)="cancelPaymentLoading()"
-        class="mt-8 text-xs font-medium text-brand-muted hover:text-brand-text transition"
-      >
-        Отменить ожидание
-      </button>
+      </p>
+      <button type="button" (click)="cancelPaymentLoading()" class="btn btn-outline">Отменить ожидание</button>
     </div>
-  }
+  </div>
+}
 
-  <!-- Back -->
-  <div class="pt-2">
-    <a
-      routerLink="/app/rentals"
-      class="inline-flex items-center gap-2 text-xs font-medium text-brand-muted transition-colors hover:text-brand-text"
-    >
-      <i class="fas fa-arrow-left text-xs"></i>
+<div class="grid gap-4 *:min-w-0">
+  <div>
+    <a routerLink="/app/rentals" class="text-link">
+      <i class="fas fa-arrow-left" aria-hidden="true"></i>
       Назад к арендам
     </a>
   </div>
 
   @if (loading()) {
-    <div class="space-y-4">
-      <div class="h-48 animate-pulse rounded-3xl bg-brand-surface"></div>
-      <div class="h-48 animate-pulse rounded-2xl bg-brand-surface"></div>
+    <h1 class="sr-only">Аренда</h1>
+    <div class="grid gap-5 md:grid-cols-2" role="status" aria-label="Загрузка">
+      <div class="skeleton h-56"></div>
+      <div class="skeleton h-72"></div>
     </div>
   } @else if (error() && !notFound()) {
+    <h1 class="page-title">Аренда</h1>
     <app-load-error message="Не удалось загрузить аренду." (retry)="load()" />
   } @else if (error() || !rental()) {
-    <section class="rounded-3xl border border-brand-line bg-brand-surface p-6 text-center">
-      <div
-        class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-elevated text-brand-muted"
-      >
-        <i class="fas fa-file-circle-xmark"></i>
-      </div>
-
-      <h1 class="mt-4 text-base font-semibold text-brand-text">Аренда не найдена</h1>
-
-      <p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-brand-muted">
-        Возможно, аренда была удалена или больше недоступна.
-      </p>
-
-      <a
-        routerLink="/app/rentals"
-        class="mt-5 flex h-11 w-full items-center justify-center rounded-xl bg-brand-accent text-xs font-semibold text-brand-bg"
-      >
-        Вернуться к арендам
-      </a>
+    <section class="card empty">
+      <i class="fas fa-file-circle-xmark text-2xl" aria-hidden="true"></i>
+      <h1 class="section-title text-brand-text">Аренда не найдена</h1>
+      <p>Возможно, аренда была удалена или больше недоступна.</p>
+      <a routerLink="/app/rentals" class="btn btn-primary mt-2">Вернуться к арендам</a>
     </section>
   } @else {
-    <!-- Main -->
-    <section
-      class="relative overflow-hidden rounded-3xl border border-brand-line bg-brand-surface shadow-lg shadow-black/10"
+    <h1 class="sr-only">Аренда кладовки №{{ rental()!.storage_number }}</h1>
+    <!--
+      Source order = reading and Tab order at every width: an open tariff choice, the room, what can be
+      done, the facts. Wide screens only place these blocks in two columns.
+    -->
+    <div
+      class="grid gap-5 *:min-w-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-start"
+      [class]="choiceShown() ? 'md:grid-rows-[auto_1fr_auto]' : 'md:grid-rows-[auto_1fr]'"
     >
-      @if (rental()!.status === 'active' && !isOverdue(rental()!.ends_at)) {
-        <div
-          class="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-brand-accent/10 blur-3xl"
-        ></div>
+      @if (choiceShown()) {
+        <!-- Выбор после снижения тарифа: доступен и после окончания оплаченного срока -->
+        <div class="grid gap-5 md:col-start-2 md:row-span-2 md:row-start-1">
+          <app-tariff-choice
+            class="block"
+            [request]="pendingChoice()!"
+            [endsAt]="rental()!.ends_at"
+            [busy]="choosing() || renewing()"
+            (choose)="choose($event)"
+          />
+          @if (requestError()) {
+            <p role="alert" class="note note-danger font-bold">{{ requestError() }}</p>
+          }
+        </div>
       }
-      <div class="relative p-5">
-        <div class="flex items-start justify-between gap-4">
-          <div>
-            <p class="text-xs font-medium uppercase tracking-[0.14em] text-brand-subtle">
-              Аренда
-            </p>
 
-            <h1 class="mt-2 text-[32px] font-semibold tracking-[-0.04em] text-brand-text">
-              №{{ rental()!.storage_number }}
-            </h1>
-
-            <p class="mt-1 text-xs text-brand-muted">Кладовка</p>
-          </div>
-
+      <!-- Which room and how it stands -->
+      <section class="card card-pad md:col-start-1 md:row-start-1">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <p class="plate plate-lg" aria-hidden="true">{{ rental()!.storage_number }}</p>
           <span
-            class="rounded-full px-2.5 py-1.5 text-xs font-medium"
+            class="tag"
             [class]="
               rental()!.status === 'active' && isOverdue(rental()!.ends_at)
-                ? 'bg-orange-500/10 text-orange-500'
+                ? 'tag-danger'
                 : statusClass(rental()!.status)
             "
           >
+            <i
+              class="fas"
+              [class]="
+                rental()!.status === 'active'
+                  ? isOverdue(rental()!.ends_at)
+                    ? 'fa-triangle-exclamation'
+                    : 'fa-check'
+                  : 'fa-clock'
+              "
+              aria-hidden="true"
+            ></i>
             {{
               rental()!.status === 'active' && isOverdue(rental()!.ends_at)
                 ? 'Срок истёк'
@@ -108,436 +104,312 @@
           </span>
         </div>
 
-        <div class="mt-8">
-          <p class="text-xs text-brand-subtle">
-            {{ rental()!.status === 'locked' ? 'К оплате' : 'Оплачено' }}
-          </p>
+        <p class="mt-4 text-brand-muted">{{ rental()!.status === 'locked' ? 'К оплате' : 'Оплачено' }}</p>
+        <p class="figure text-2xl">
+          <app-money [value]="rental()!.status === 'locked' ? totalCost(rental()!) : paidTotal()" />
+        </p>
 
-          <p class="mt-1 text-2xl font-semibold tracking-[-0.03em] text-brand-text">
-            {{ formatMoney(rental()!.status === 'locked' ? totalCost(rental()!) : paidTotal()) }}
-          </p>
-          @if (refundDue() > 0) {
-            <p class="mt-1 text-sm text-status-locked">
-              Оплачено {{ formatMoney(paidTotal()) }} · к возврату {{ formatMoney(refundDue()) }}
+        @if (rental()!.status === 'active' && !isOverdue(rental()!.ends_at)) {
+          <div class="mt-4" aria-hidden="true">
+            <div class="period-bar"><span class="period-used" [style.width.%]="periodUsed()"></span></div>
+            <p class="mt-2 flex flex-wrap justify-between gap-x-3">
+              <span class="text-brand-muted">{{ formatDate(rental()!.starts_at) }}</span>
+              <b>до {{ formatDate(rental()!.ends_at) }}</b>
             </p>
-          }
-        </div>
-      </div>
-    </section>
-
-    <!-- Rental period -->
-    <section>
-      <h2 class="mb-3 px-1 text-sm font-semibold text-brand-text">Период аренды</h2>
-
-      <div class="overflow-hidden rounded-2xl border border-brand-line bg-brand-surface">
-        <div class="flex items-center justify-between border-b border-brand-line px-4 py-3.5">
-          <span class="text-xs text-brand-muted"> Начало </span>
-
-          <span class="text-xs font-medium text-brand-text">
-            {{ formatDate(rental()!.starts_at) }}
-          </span>
-        </div>
-
-        <div class="flex items-center justify-between border-b border-brand-line px-4 py-3.5">
-          <span class="text-xs text-brand-muted"> Окончание </span>
-
-          <span class="text-xs font-medium text-brand-text">
-            {{ formatDate(displayEndsAt(rental()!)) }}
-          </span>
-        </div>
-
-        <div class="flex items-center justify-between px-4 py-3.5">
-          <span class="text-xs text-brand-muted"> Срок </span>
-
-          <span class="text-xs font-medium text-brand-text">
-            {{ rental()!.status === 'locked' ? rental()!.months + ' мес.' : periodLabel() }}
-          </span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Price -->
-    <section>
-      <h2 class="mb-3 px-1 text-sm font-semibold text-brand-text">Оплата</h2>
-
-      <div class="overflow-hidden rounded-2xl border border-brand-line bg-brand-surface">
-        <div class="flex items-center justify-between border-b border-brand-line px-4 py-3.5">
-          <span class="text-xs text-brand-muted"> Цена в месяц (сейчас) </span>
-
-          <span class="text-xs font-medium text-brand-text">
-            {{ formatMoney(rental()!.price_per_month) }}
-          </span>
-        </div>
-
-        <div class="flex items-center justify-between px-4 py-3.5">
-          <span class="text-xs text-brand-muted"> Оплачено </span>
-
-          <span class="text-xs font-semibold text-brand-accent">
-            {{ formatMoney(paidTotal()) }}
-          </span>
-        </div>
-        @if (refundDue() > 0) {
-          <div class="flex items-center justify-between border-t border-brand-line px-4 py-3.5">
-            <span class="text-xs text-brand-muted"> К возврату (вернёт ОСИ) </span>
-            <span class="text-xs font-semibold text-status-locked">{{ formatMoney(refundDue()) }}</span>
           </div>
         }
-      </div>
-    </section>
-
-    <!-- Status message -->
-    @if (rental()!.status === 'active' && isOverdue(rental()!.ends_at)) {
-      <section class="rounded-2xl border border-orange-500/30 bg-orange-500/10 px-4 py-4">
-        <div class="flex items-start gap-3">
-          <div
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-500"
-          >
-            <i class="fas fa-triangle-exclamation text-xs"></i>
-          </div>
-
-          <div>
-            <p class="text-sm font-semibold text-orange-500">
-              Просрочено с {{ formatDate(rental()!.ends_at) }}, долг ≈ {{ formatMoney(debt()) }}
-            </p>
-            <p class="mt-1 text-xs leading-4 text-brand-muted">
-              Кладовка пока закреплена за вами, но ОСИ может её освободить.
-              {{
-                mayPay()
-                  ? 'Оплатите продление ниже, чтобы закрыть задолженность.'
-                  : 'Чтобы закрыть задолженность, обратитесь в ОСИ.'
-              }}
-            </p>
-          </div>
-        </div>
-
-      </section>
-    } @else if (rental()!.status === 'active') {
-      <section class="rounded-2xl border border-brand-accent/20 bg-brand-accent/5 px-4 py-4">
-        <div class="flex items-start gap-3">
-          <div
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent"
-          >
-            <i class="fas fa-check text-xs"></i>
-          </div>
-
-          <div>
-            <p class="text-xs font-semibold text-brand-text">Аренда активна</p>
-            <p class="mt-1 text-xs leading-4 text-brand-muted">
-              Кладовка закреплена за вами до {{ formatDate(rental()!.ends_at) }}
-            </p>
-          </div>
-        </div>
       </section>
 
-      @if (canTerminate()) {
-        @if (!terminateOpen()) {
-          <button
-            type="button"
-            (click)="terminateOpen.set(true)"
-            class="w-full text-center text-xs font-medium text-brand-muted underline-offset-2 hover:text-brand-text hover:underline"
-          >
-            Досрочно завершить аренду
-          </button>
-        } @else {
-          <section class="rounded-2xl border border-brand-line bg-brand-surface px-4 py-4">
-            <p class="text-xs font-semibold text-brand-text">Досрочное завершение</p>
-            <p class="mt-1 text-xs leading-4 text-brand-muted">
-              Заявка уйдёт в ОСИ с автоматически рассчитанной суммой за неиспользованный период.
-              Деньги возвращает ОСИ.
-            </p>
-            <textarea
-              rows="2"
-              placeholder="Причина (необязательно)"
-              [value]="terminateComment()"
-              (input)="terminateComment.set($any($event.target).value)"
-              class="mt-3 w-full rounded-xl border border-brand-line bg-brand-bg px-3 py-2 text-xs text-brand-text outline-none focus:border-brand-accent"
-            ></textarea>
-            <div class="mt-3 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                (click)="terminateOpen.set(false)"
-                class="h-10 rounded-xl border border-brand-line text-xs font-medium text-brand-text"
-              >
-                Отмена
-              </button>
-              <button
-                type="button"
-                [disabled]="choosing()"
-                (click)="terminate()"
-                class="h-10 rounded-xl bg-status-overdue text-xs font-semibold text-white disabled:opacity-40"
-              >
-                Отправить заявку
-              </button>
-            </div>
-          </section>
-        }
-      }
-    } @else if (rental()!.status === 'locked') {
-      <section
-        class="rounded-2xl border border-status-locked/25 bg-status-locked/5 px-4 py-4 relative"
+      <!-- What can be done now -->
+      <div
+        class="grid gap-5 *:min-w-0 md:col-start-2"
+        [class]="choiceShown() ? 'md:row-start-3' : 'md:row-span-2 md:row-start-1'"
       >
-        <div class="flex items-center justify-between gap-4">
-          <div class="flex items-start gap-3">
-            <div
-              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-status-locked/10 text-status-locked"
-            >
-              <i class="fas fa-clock text-xs"></i>
-            </div>
+        @if (requestError() && !choiceShown() && (pendingChoice() || !terminateFormShown())) {
+          <p role="alert" class="note note-danger font-bold">{{ requestError() }}</p>
+        }
 
-            <div>
-              <p class="text-xs font-semibold text-brand-text">Кладовка забронирована</p>
-
-              <p class="mt-1 text-xs leading-4 text-brand-muted">
-                Завершите оплату до истечения брони.
+        <!-- Status message -->
+        @if (rental()!.status === 'active' && isOverdue(rental()!.ends_at)) {
+          <section class="note note-danger">
+            <h2 class="text-base text-status-overdue">
+              Просрочено с {{ formatDate(rental()!.ends_at) }}, долг ≈
+              <span class="num"><app-money [value]="debt()" /></span>
+            </h2>
+            <p class="mt-1">
+              Кладовка пока закреплена за вами, но ОСИ может её освободить.
+              {{ overdueAdvice() }}
+            </p>
+          </section>
+        } @else if (rental()!.status === 'active') {
+          <section class="note">
+            <h2 class="text-base">Аренда активна</h2>
+            <p>Кладовка закреплена за вами до {{ formatDate(rental()!.ends_at) }}</p>
+          </section>
+        } @else if (rental()!.status === 'locked') {
+          <section class="card card-pad grid gap-4">
+            <div class="note note-warn flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 flex-1 basis-40">
+                <h2 class="text-base">Кладовка забронирована</h2>
+                <p>Завершите оплату до истечения брони.</p>
+              </div>
+              <!-- role=timer is silent: a screen reader reads it on demand, not every second -->
+              <p role="timer" aria-label="Осталось времени" class="figure-lg num">
+                {{ formatTime(remainingSeconds()) }}
               </p>
             </div>
-          </div>
 
-          <div class="shrink-0 text-lg font-semibold tabular-nums text-status-locked">
-            {{ formatTime(remainingSeconds()) }}
-          </div>
-        </div>
+            <app-kaspi-phone inputId="pay-kaspi-phone" [(phone)]="kaspiPhone" [error]="kaspiError()" />
+            <app-consent-checkbox [checked]="payConsent()" (checkedChange)="payConsent.set($event)" />
 
-        <div class="mt-4">
-          <app-kaspi-phone inputId="pay-kaspi-phone" [(phone)]="kaspiPhone" [error]="kaspiError()" />
-        </div>
+            <button type="button" [disabled]="!canPay() || !payConsent()" (click)="pay()" class="btn btn-primary">
+              @if (remainingSeconds() <= 0) {
+                Бронь истекла
+              } @else {
+                <span>
+                  Запросить оплату в Kaspi
+                  <span class="num"><app-money [value]="rental()!.price_per_month * rental()!.months" /></span>
+                </span>
+              }
+            </button>
 
-        <div class="mt-4">
-          <app-consent-checkbox [checked]="payConsent()" (checkedChange)="payConsent.set($event)" />
-        </div>
-
-        <button
-          type="button"
-          [disabled]="!canPay() || !payConsent()"
-          (click)="pay()"
-          class="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-brand-accent text-sm font-semibold text-brand-bg transition hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          @if (remainingSeconds() <= 0) {
-            Бронь истекла
-          } @else {
-            Запросить оплату в Kaspi
-            {{ formatMoney(rental()!.price_per_month * rental()!.months) }}
-          }
-        </button>
-
-        @if (paymentError()) {
-          <p class="mt-3 text-center text-sm text-status-overdue">
-            {{ paymentError() }}
-          </p>
-        }
-      </section>
-    } @else if (isUnpaidExpired(rental()!)) {
-      <section class="rounded-2xl border border-brand-line bg-brand-surface px-4 py-4">
-        <div class="flex items-start gap-3">
-          <div
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-elevated text-brand-muted"
-          >
-            <i class="fas fa-hourglass-end text-xs"></i>
-          </div>
-
-          <div>
-            <p class="text-xs font-semibold text-brand-text">Бронь истекла</p>
-
-            <p class="mt-1 text-xs leading-4 text-brand-muted">
-              Оплата не поступила вовремя, поэтому аренда не была оформлена. Вы можете
-              забронировать кладовку заново.
-            </p>
-          </div>
-        </div>
-
-        <a
-          [routerLink]="['/app/storages', rental()!.storage_id]"
-          class="mt-4 flex h-11 w-full items-center justify-center rounded-xl bg-brand-accent text-xs font-semibold text-brand-bg"
-        >
-          Перейти к кладовке
-        </a>
-      </section>
-    } @else if (rental()!.status === 'expired') {
-      <section class="rounded-2xl border border-brand-line bg-brand-surface px-4 py-4">
-        <div class="flex items-start gap-3">
-          <div
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-elevated text-brand-muted"
-          >
-            <i class="fas fa-clock-rotate-left text-xs"></i>
-          </div>
-
-          <div>
-            <p class="text-xs font-semibold text-brand-text">Аренда завершена</p>
-
-            <p class="mt-1 text-xs leading-4 text-brand-muted">
-              Срок аренды этой кладовки закончился.
-            </p>
-          </div>
-        </div>
-      </section>
-    } @else {
-      <section class="rounded-2xl border border-brand-line bg-brand-surface px-4 py-4">
-        <div class="flex items-start gap-3">
-          <div
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-elevated text-brand-muted"
-          >
-            <i class="fas fa-ban text-xs"></i>
-          </div>
-
-          <div>
-            <p class="text-xs font-semibold text-brand-text">Аренда отменена</p>
-
-            <p class="mt-1 text-xs leading-4 text-brand-muted">
-              Эта аренда больше не действует.
-            </p>
-          </div>
-        </div>
-      </section>
-    }
-
-
-    <!-- Выбор после снижения тарифа: доступен и после окончания оплаченного срока -->
-    @if (rental()!.status === 'active' && pendingChoice(); as req) {
-      <app-tariff-choice
-        class="block"
-        [request]="req"
-        [endsAt]="rental()!.ends_at"
-        [busy]="choosing() || renewing()"
-        (choose)="choose($event)"
-      />
-    }
-
-    <!-- Передача кладовки новому владельцу (по ИИН), п. 6.2: ОСИ получает уведомление -->
-    @if (rental()!.status === 'active') {
-      <app-transfer-successor class="block" [storageId]="rental()!.storage_id" />
-    }
-
-    @if (rental()!.termination; as t) {
-      <section class="rounded-2xl border border-status-overdue/30 bg-status-overdue/5 px-4 py-4">
-        <p class="text-xs font-semibold text-status-overdue">Договор расторгнут ОСИ</p>
-        <p class="mt-1 text-xs text-brand-text">Причина: {{ t.reason }}</p>
-        @if (t.note) {
-          <p class="mt-1 whitespace-pre-line text-xs text-brand-muted">{{ t.note }}</p>
-        }
-        @if (t.police) {
-          <p class="mt-1 text-xs text-brand-muted">Вскрытие проводилось с участковым инспектором.</p>
-        }
-        @if (t.costs > 0) {
-          <p class="mt-1 text-xs text-brand-text">
-            Расходы на вскрытие и хранение: {{ formatMoney(t.costs) }} (по п. 5.2 соглашения — за счёт арендатора)
-          </p>
-        }
-        <p class="mt-2 text-xs text-brand-subtle">{{ formatDate(t.created_at) }} · Свяжитесь с ОСИ, чтобы забрать вещи.</p>
-      </section>
-    }
-
-    @if (canRenew(rental()!) && mayPay()) {
-      <section class="rounded-2xl border border-brand-line bg-brand-surface px-4 py-4">
-        <label class="flex cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            class="h-5 w-5 shrink-0 accent-brand-accent"
-            [checked]="renewOpen()"
-            [disabled]="renewing()"
-            (change)="toggleRenew($any($event.target).checked)"
-          />
-          <span class="text-xs font-semibold text-brand-text">Оплатить следующий период</span>
-        </label>
-
-        @if (renewMessage()) {
-          <div class="mt-3 rounded-xl border border-brand-accent/40 bg-brand-accent/10 px-3 py-3 text-center">
-            <p class="text-base font-semibold text-brand-accent">
-              <i class="fas fa-circle-check"></i> Оплата выполнена успешно
-            </p>
-            <p class="mt-1 text-base font-medium text-brand-text">{{ renewMessage() }}</p>
-          </div>
-        }
-
-        @if (renewOpen()) {
-          <p class="mt-3 text-xs leading-4 text-brand-muted">
-            @if (isOverdue(rental()!.ends_at)) {
-              Продление считается с {{ formatDate(rental()!.ends_at) }} — сначала покрывается
-              просроченный период.
-            } @else {
-              Продление добавится к текущему сроку — до этого дня ничего не меняется.
+            @if (paymentError()) {
+              <p role="alert" class="field-error">{{ paymentError() }}</p>
             }
-          </p>
+          </section>
+        } @else if (isUnpaidExpired(rental()!)) {
+          <section class="note note-warn grid gap-3">
+            <div>
+              <h2 class="text-base">Бронь истекла</h2>
+              <p>
+                Оплата не поступила вовремя, поэтому аренда не была оформлена. Вы можете забронировать кладовку заново.
+              </p>
+            </div>
+            <a [routerLink]="['/app/storages', rental()!.storage_id]" class="btn btn-primary">Перейти к кладовке</a>
+          </section>
+        } @else if (rental()!.status === 'expired') {
+          <section class="note">
+            <h2 class="text-base">Аренда завершена</h2>
+            <p>Срок аренды этой кладовки закончился.</p>
+          </section>
+        } @else {
+          <section class="note">
+            <h2 class="text-base">Аренда отменена</h2>
+            <p>Эта аренда больше не действует.</p>
+          </section>
+        }
 
-          <div class="mt-3 grid grid-cols-4 gap-2">
-            @for (m of renewOptions; track m) {
+        @if (rental()!.termination; as t) {
+          <section class="note note-danger grid gap-1">
+            <h2 class="text-base text-status-overdue">Договор расторгнут ОСИ</h2>
+            <p>Причина: {{ t.reason }}</p>
+            @if (t.note) {
+              <p class="whitespace-pre-line break-words">{{ t.note }}</p>
+            }
+            @if (t.police) {
+              <p>Вскрытие проводилось с участковым инспектором.</p>
+            }
+            @if (t.costs > 0) {
+              <p>
+                Расходы на вскрытие и хранение: <b class="num"><app-money [value]="t.costs" /></b> (по п. 5.2 соглашения —
+                за счёт арендатора)
+              </p>
+            }
+            <p class="font-bold">{{ formatDate(t.created_at) }} · Свяжитесь с ОСИ, чтобы забрать вещи.</p>
+          </section>
+        }
+
+        @if (canRenew(rental()!) && mayPay()) {
+          <section class="card card-pad grid gap-4">
+            <label class="check py-2">
+              <input
+                type="checkbox"
+                [checked]="renewOpen()"
+                [disabled]="renewing()"
+                (change)="toggleRenew($any($event.target).checked)"
+              />
+              <span class="text-base font-bold">Оплатить следующий период</span>
+            </label>
+
+            @if (renewMessage()) {
+              <div role="status" class="note">
+                <p class="text-base font-bold">
+                  <i class="fas fa-circle-check" aria-hidden="true"></i> Оплата выполнена успешно
+                </p>
+                <p>{{ renewMessage() }}</p>
+              </div>
+            }
+
+            @if (renewOpen()) {
+              <p>
+                @if (isOverdue(rental()!.ends_at)) {
+                  Продление считается с {{ formatDate(rental()!.ends_at) }} — сначала покрывается просроченный период.
+                } @else {
+                  Продление добавится к текущему сроку — до этого дня ничего не меняется.
+                }
+              </p>
+
+              <div class="grid grid-cols-2 gap-2 min-[420px]:grid-cols-4" role="group" aria-label="На сколько продлить">
+                @for (m of renewOptions; track m) {
+                  <button
+                    type="button"
+                    (click)="renewMonths.set(m)"
+                    [attr.aria-pressed]="renewMonths() === m"
+                    class="chip justify-center px-2"
+                  >
+                    {{ m }} мес.
+                  </button>
+                }
+              </div>
+
+              <div aria-live="polite">
+                <dl class="kv">
+                  <div>
+                    <dt>Новая дата окончания</dt>
+                    <dd>{{ formatDate(renewEnds()) }}</dd>
+                  </div>
+                  @if (renewPriceValue() !== null) {
+                    <div class="items-baseline">
+                      <dt>К оплате</dt>
+                      <dd class="figure num"><app-money [value]="renewPriceValue()!" /></dd>
+                    </div>
+                  }
+                </dl>
+                @if (isOverdue(rental()!.ends_at)) {
+                  @if (debtAfterRenewal() > 0) {
+                    <p class="note note-warn mt-3">
+                      <b>Это закроет только часть долга.</b> Аренда останется просроченной, долг будет ≈
+                      <span class="num"><app-money [value]="debtAfterRenewal()" /></span>.
+                    </p>
+                  } @else {
+                    <p class="note mt-3">Эта оплата закроет весь долг.</p>
+                  }
+                }
+              </div>
+
+              <app-kaspi-phone inputId="renew-kaspi-phone" [(phone)]="kaspiPhone" [error]="kaspiError()" />
+              <app-consent-checkbox [checked]="renewConsent()" (checkedChange)="renewConsent.set($event)" />
+
               <button
                 type="button"
-                (click)="renewMonths.set(m)"
-                [attr.aria-pressed]="renewMonths() === m"
-                [class]="
-                  'h-11 rounded-xl border text-sm font-semibold transition ' +
-                  (renewMonths() === m
-                    ? 'border-brand-accent bg-brand-accent/10 text-brand-accent'
-                    : 'border-brand-line text-brand-text')
-                "
+                (click)="renew()"
+                [disabled]="renewing() || !renewConsent()"
+                class="btn btn-primary"
               >
-                {{ m }} мес.
+                @if (renewing()) {
+                  <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Ожидаем оплату в Kaspi…
+                } @else {
+                  Продлить через Kaspi
+                }
               </button>
+              @if (renewError()) {
+                <p role="alert" class="field-error">{{ renewError() }}</p>
+              }
             }
-          </div>
+          </section>
+        }
 
-          <div class="mt-3 space-y-1 text-sm text-brand-muted">
-            <div class="flex justify-between">
-              <span>Новая дата окончания</span>
-              <span class="font-semibold text-brand-text">{{ formatDate(renewEnds()) }}</span>
-            </div>
-            @if (renewPriceValue() !== null) {
-              <div class="flex justify-between">
-                <span>К оплате</span>
-                <span class="font-semibold text-brand-text">{{ formatMoney(renewPriceValue()!) }}</span>
+        <!-- Передача кладовки новому владельцу (по ИИН), п. 6.2: ОСИ получает уведомление -->
+        @if (rental()!.status === 'active') {
+          <app-transfer-successor class="block" [storageId]="rental()!.storage_id" />
+        }
+
+        @if (canTerminate()) {
+          @if (!terminateOpen()) {
+            <button type="button" (click)="terminateOpen.set(true)" class="text-link justify-self-start text-left">
+              Досрочно завершить аренду
+            </button>
+          } @else {
+            <section class="card card-pad grid gap-4">
+              <div>
+                <h2 class="section-title">Досрочное завершение</h2>
+                <p class="mt-1">
+                  Заявка уйдёт в ОСИ с автоматически рассчитанной суммой за неиспользованный период. Деньги возвращает
+                  ОСИ.
+                </p>
               </div>
-            }
-          </div>
-
-          <div class="mt-3">
-            <app-kaspi-phone inputId="renew-kaspi-phone" [(phone)]="kaspiPhone" [error]="kaspiError()" />
-          </div>
-
-          <div class="mt-3">
-            <app-consent-checkbox [checked]="renewConsent()" (checkedChange)="renewConsent.set($event)" />
-          </div>
-
-          <button
-            type="button"
-            (click)="renew()"
-            [disabled]="renewing() || !renewConsent()"
-            class="mt-3 h-11 w-full rounded-xl bg-brand-accent text-xs font-semibold text-brand-bg disabled:opacity-40"
-          >
-            @if (renewing()) {
-              <i class="fas fa-spinner fa-spin"></i> Ожидаем оплату в Kaspi…
-            } @else {
-              Продлить через Kaspi
-            }
-          </button>
-          @if (renewError()) {
-            <p class="mt-2 text-center text-xs text-status-overdue">{{ renewError() }}</p>
+              <label class="field">
+                <span class="field-label">Причина (необязательно)</span>
+                <textarea
+                  rows="2"
+                  [value]="terminateComment()"
+                  (input)="terminateComment.set($any($event.target).value)"
+                  class="input"
+                ></textarea>
+              </label>
+              @if (requestError()) {
+                <p role="alert" class="field-error">{{ requestError() }}</p>
+              }
+              <div class="grid gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  [disabled]="choosing()"
+                  (click)="terminate()"
+                  class="btn btn-danger-solid"
+                >
+                  Отправить заявку
+                </button>
+                <button type="button" (click)="terminateOpen.set(false)" class="btn btn-outline">Отмена</button>
+              </div>
+            </section>
           }
         }
-      </section>
-    }
+      </div>
 
-    @if (requestError()) {
-      <p class="text-center text-xs text-status-overdue">{{ requestError() }}</p>
-    }
-
-    @if (requests().length > 0) {
-      <section>
-        <h2 class="mb-3 px-1 text-sm font-semibold text-brand-text">Заявки</h2>
-        <div class="overflow-hidden rounded-2xl border border-brand-line bg-brand-surface">
-          @for (req of requests(); track req.id) {
-            <div class="border-b border-brand-line px-4 py-3 last:border-b-0">
-              <div class="flex items-center justify-between gap-3">
-                <span class="text-xs text-brand-text">{{ requestTitle(req) }}</span>
-                <span class="text-xs font-medium text-brand-text">{{ formatMoney(req.amount) }}</span>
-              </div>
-              <p class="mt-1 text-xs text-brand-muted">{{ requestStatusLabel(req) }}</p>
-              @if (req.resolution) {
-                <p class="mt-1 text-xs text-brand-muted">ОСИ: {{ req.resolution }}</p>
-              }
+      <!-- Facts and history -->
+      <div class="grid gap-5 *:min-w-0 md:col-start-1 md:row-start-2" [class.md:row-span-2]="choiceShown()">
+        <section class="card card-pad">
+          <h2 class="section-title">Период и оплата</h2>
+          <dl class="kv mt-1">
+            <div>
+              <dt>Начало</dt>
+              <dd>{{ formatDate(rental()!.starts_at) }}</dd>
             </div>
-          }
-        </div>
-      </section>
-    }
+            <div>
+              <dt>Окончание</dt>
+              <dd>{{ formatDate(displayEndsAt(rental()!)) }}</dd>
+            </div>
+            <div>
+              <dt>Срок</dt>
+              <dd>{{ rental()!.status === 'locked' ? rental()!.months + ' мес.' : periodLabel() }}</dd>
+            </div>
+            <div>
+              <dt>Цена в месяц (сейчас)</dt>
+              <dd class="num"><app-money [value]="rental()!.price_per_month" /></dd>
+            </div>
+            <div>
+              <dt>Оплачено</dt>
+              <dd class="num"><app-money [value]="paidTotal()" /></dd>
+            </div>
+            @if (refundDue() > 0) {
+              <div>
+                <dt>К возврату (вернёт ОСИ)</dt>
+                <dd class="num text-status-locked"><app-money [value]="refundDue()" /></dd>
+              </div>
+            }
+          </dl>
+        </section>
+
+        @if (requests().length > 0) {
+          <section class="card overflow-hidden">
+            <h2 class="section-title card-head">Заявки</h2>
+            <ul class="divide-y divide-brand-line">
+              @for (req of requests(); track req.id) {
+                <li class="px-5 py-4">
+                  <p class="flex flex-wrap justify-between gap-x-4">
+                    <b>{{ requestTitle(req) }}</b>
+                    <b class="num"><app-money [value]="req.amount" /></b>
+                  </p>
+                  <p>{{ requestStatusLabel(req) }}</p>
+                  @if (req.resolution) {
+                    <p class="break-words text-brand-muted">ОСИ: {{ req.resolution }}</p>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    </div>
   }
 </div>

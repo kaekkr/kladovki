@@ -1,0 +1,163 @@
+<svg class="art" viewBox="0 0 660 590" role="img" aria-label="Дом в разрезе: под жилыми этажами — ряд кладовок, одна свободна">
+<rect x="16" y="20" width="628" height="250" fill="#FCFDFA"/>
+<rect x="6" y="8" width="648" height="14" fill="#13231F"/>
+<rect x="16" y="214" width="628" height="56" fill="#2C716A"/>
+<rect x="42" y="44" width="46" height="50" fill="#B9CBC2"/>
+<path d="M65 44v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="130" y="44" width="46" height="50" fill="#B9CBC2"/>
+<path d="M153 44v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="218" y="44" width="46" height="50" fill="#EBC98F"/>
+<path d="M241 44v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="218" y="80" width="18" height="14" fill="#BF6039"/>
+<rect x="306" y="44" width="46" height="50" fill="#B9CBC2"/>
+<path d="M329 44v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="394" y="44" width="46" height="50" fill="#B9CBC2"/>
+<path d="M417 44v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="482" y="44" width="46" height="50" fill="#B9CBC2"/>
+<path d="M505 44v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="570" y="44" width="46" height="50" fill="#B9CBC2"/>
+<path d="M593 44v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="42" y="118" width="46" height="50" fill="#B9CBC2"/>
+<path d="M65 118v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="130" y="118" width="46" height="50" fill="#EBC98F"/>
+<path d="M153 118v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="130" y="154" width="18" height="14" fill="#BF6039"/>
+<rect x="218" y="118" width="46" height="50" fill="#B9CBC2"/>
+<path d="M241 118v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="306" y="118" width="46" height="50" fill="#B9CBC2"/>
+<path d="M329 118v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="394" y="118" width="46" height="50" fill="#EBC98F"/>
+<path d="M417 118v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="394" y="154" width="18" height="14" fill="#BF6039"/>
+<rect x="482" y="118" width="46" height="50" fill="#B9CBC2"/>
+<path d="M505 118v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="570" y="118" width="46" height="50" fill="#B9CBC2"/>
+<path d="M593 118v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="42" y="192" width="46" height="50" fill="#B9CBC2"/>
+<path d="M65 192v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="130" y="192" width="46" height="50" fill="#B9CBC2"/>
+<path d="M153 192v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="218" y="192" width="46" height="50" fill="#B9CBC2"/>
+<path d="M241 192v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="394" y="192" width="46" height="50" fill="#B9CBC2"/>
+<path d="M417 192v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="482" y="192" width="46" height="50" fill="#EBC98F"/>
+<path d="M505 192v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="482" y="228" width="18" height="14" fill="#BF6039"/>
+<rect x="570" y="192" width="46" height="50" fill="#B9CBC2"/>
+<path d="M593 192v50" stroke="#FCFDFA" stroke-width="3"/>
+<rect x="300" y="192" width="60" height="78" fill="#13231F"/>
+<rect x="306" y="198" width="23" height="72" fill="#BF6039"/>
+<rect x="331" y="198" width="23" height="72" fill="#D97B52"/>
+<rect x="288" y="182" width="84" height="9" fill="#13231F"/>
+<rect y="270" width="660" height="320" fill="#07332F"/>
+<rect x="16" y="292" width="150" height="128" fill="#BCD2C8"/>
+<rect x="16" y="349.6" width="150" height="70.4" fill="#9DBCB0"/>
+<path d="M91 292v9" stroke="#07332F" stroke-width="2"/>
+<g fill="none" stroke="#13231F" stroke-width="4">
+<circle cx="54" cy="399" r="19"/>
+<circle cx="112" cy="399" r="19"/>
+</g>
+<path d="M54 399l18-32h30l10 32M72 367l12 32h-30M84 399l18-32M67 358h12M102 367l-4-14h12" fill="none" stroke="#BF6039" stroke-width="5" stroke-linejoin="round"/>
+<rect x="24" y="300" width="42" height="20" rx="3" fill="#fff"/>
+<text x="45" y="315" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">Т-12</text>
+<rect x="174" y="292" width="104" height="128" fill="#BCD2C8"/>
+<rect x="174" y="349.6" width="104" height="70.4" fill="#9DBCB0"/>
+<path d="M226 292v9" stroke="#07332F" stroke-width="2"/>
+<rect x="196" y="402" width="58" height="17" rx="8" fill="#1B2E2A"/>
+<rect x="196" y="383" width="58" height="17" rx="8" fill="#2E423D"/>
+<rect x="196" y="364" width="58" height="17" rx="8" fill="#1B2E2A"/>
+<rect x="182" y="300" width="42" height="20" rx="3" fill="#fff"/>
+<text x="203" y="315" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">Т-13</text>
+<rect x="286" y="292" width="130" height="128" fill="#FFF6DC"/>
+<g class="lamp">
+<path d="M351 307l-54.6 113h109.2z" fill="#FCE3A0"/>
+<circle cx="351" cy="306" r="6" fill="#EDB93F"/>
+</g>
+<path d="M351 292v9" stroke="#07332F" stroke-width="2"/>
+<rect x="294" y="300" width="42" height="20" rx="3" fill="#0C4A45"/>
+<text x="315" y="315" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#fff">Т-14</text>
+<g class="door">
+<rect x="286" y="326" width="80.6" height="94" fill="#0C4A45"/>
+<circle cx="356.2" cy="373.92" r="3.5" fill="#fff"/>
+</g>
+<rect x="424" y="292" width="94" height="128" fill="#BCD2C8"/>
+<rect x="424" y="349.6" width="94" height="70.4" fill="#9DBCB0"/>
+<path d="M471 292v9" stroke="#07332F" stroke-width="2"/>
+<path d="M446 420V336q0-9 7-11M460 420V336q0-9 7-11" stroke="#BF6039" stroke-width="7" fill="none"/>
+<path d="M478 420V350M488 420V350" stroke="#13231F" stroke-width="3"/>
+<rect x="432" y="300" width="42" height="20" rx="3" fill="#fff"/>
+<text x="453" y="315" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">Т-15</text>
+<rect x="526" y="292" width="118" height="128" fill="#BCD2C8"/>
+<rect x="526" y="349.6" width="118" height="70.4" fill="#9DBCB0"/>
+<path d="M585 292v9" stroke="#07332F" stroke-width="2"/>
+<rect x="542" y="386" width="44" height="34" fill="#C99B6C"/>
+<rect x="559.6" y="386" width="8.8" height="15.3" fill="#E9CDA8"/>
+<rect x="590" y="394" width="34" height="26" fill="#B98856"/>
+<rect x="603.6" y="394" width="6.800000000000001" height="11.700000000000001" fill="#E9CDA8"/>
+<rect x="550" y="362" width="32" height="24" fill="#D6AD80"/>
+<rect x="562.8" y="362" width="6.4" height="10.8" fill="#E9CDA8"/>
+<rect x="534" y="300" width="42" height="20" rx="3" fill="#fff"/>
+<text x="555" y="315" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">Т-16</text>
+<rect x="16" y="440" width="116" height="128" fill="#BCD2C8"/>
+<rect x="16" y="497.6" width="116" height="70.4" fill="#9DBCB0"/>
+<path d="M74 440v9" stroke="#07332F" stroke-width="2"/>
+<rect x="34" y="538" width="80" height="4" fill="#7B5A3A"/>
+<rect x="38" y="518" width="14" height="20" rx="3" fill="#A32E18"/>
+<rect x="39" y="514" width="12" height="5" fill="#E6F0EA"/>
+<rect x="57" y="518" width="14" height="20" rx="3" fill="#7F9B57"/>
+<rect x="58" y="514" width="12" height="5" fill="#E6F0EA"/>
+<rect x="76" y="518" width="14" height="20" rx="3" fill="#C99B6C"/>
+<rect x="77" y="514" width="12" height="5" fill="#E6F0EA"/>
+<rect x="95" y="518" width="14" height="20" rx="3" fill="#BF6039"/>
+<rect x="96" y="514" width="12" height="5" fill="#E6F0EA"/>
+<rect x="34" y="500" width="80" height="4" fill="#7B5A3A"/>
+<rect x="38" y="480" width="14" height="20" rx="3" fill="#7F9B57"/>
+<rect x="39" y="476" width="12" height="5" fill="#E6F0EA"/>
+<rect x="57" y="480" width="14" height="20" rx="3" fill="#C99B6C"/>
+<rect x="58" y="476" width="12" height="5" fill="#E6F0EA"/>
+<rect x="76" y="480" width="14" height="20" rx="3" fill="#BF6039"/>
+<rect x="77" y="476" width="12" height="5" fill="#E6F0EA"/>
+<rect x="95" y="480" width="14" height="20" rx="3" fill="#A32E18"/>
+<rect x="96" y="476" width="12" height="5" fill="#E6F0EA"/>
+<rect x="40" y="544" width="50" height="24" fill="#C99B6C"/>
+<rect x="60" y="544" width="10" height="10.8" fill="#E9CDA8"/>
+<rect x="24" y="448" width="42" height="20" rx="3" fill="#fff"/>
+<text x="45" y="463" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">Т-17</text>
+<rect x="140" y="440" width="160" height="128" fill="#BCD2C8"/>
+<rect x="140" y="497.6" width="160" height="70.4" fill="#9DBCB0"/>
+<path d="M220 440v9" stroke="#07332F" stroke-width="2"/>
+<rect x="160" y="534" width="44" height="34" fill="#C99B6C"/>
+<rect x="177.6" y="534" width="8.8" height="15.3" fill="#E9CDA8"/>
+<rect x="208" y="542" width="34" height="26" fill="#B98856"/>
+<rect x="221.6" y="542" width="6.800000000000001" height="11.700000000000001" fill="#E9CDA8"/>
+<rect x="168" y="510" width="32" height="24" fill="#D6AD80"/>
+<rect x="180.8" y="510" width="6.4" height="10.8" fill="#E9CDA8"/>
+<rect x="246" y="518" width="46" height="48" rx="5" fill="#2C716A"/>
+<path d="M260 518v-14h18v14M258 518v48M280 518v48" stroke="#07332F" stroke-width="3" fill="none"/>
+<rect x="148" y="448" width="42" height="20" rx="3" fill="#fff"/>
+<text x="169" y="463" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">Т-18</text>
+<rect x="308" y="440" width="100" height="128" fill="#BCD2C8"/>
+<rect x="308" y="497.6" width="100" height="70.4" fill="#9DBCB0"/>
+<path d="M358 440v9" stroke="#07332F" stroke-width="2"/>
+<path d="M340 568l10-92M374 568l-10-92M343 548h28M345 526h24M347 504h20" stroke="#C99B6C" stroke-width="5" fill="none"/>
+<rect x="316" y="448" width="42" height="20" rx="3" fill="#fff"/>
+<text x="337" y="463" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">Т-19</text>
+<rect x="416" y="440" width="124" height="128" fill="#BCD2C8"/>
+<rect x="416" y="497.6" width="124" height="70.4" fill="#9DBCB0"/>
+<path d="M478 440v9" stroke="#07332F" stroke-width="2"/>
+<rect x="434" y="518" width="46" height="48" rx="5" fill="#2C716A"/>
+<path d="M448 518v-14h18v14M446 518v48M468 518v48" stroke="#07332F" stroke-width="3" fill="none"/>
+<rect x="484" y="532" width="44" height="36" fill="#C99B6C"/>
+<rect x="501.6" y="532" width="8.8" height="16.2" fill="#E9CDA8"/>
+<rect x="424" y="448" width="42" height="20" rx="3" fill="#fff"/>
+<text x="445" y="463" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">Т-20</text>
+<rect x="548" y="440" width="96" height="128" fill="#BCD2C8"/>
+<rect x="548" y="497.6" width="96" height="70.4" fill="#9DBCB0"/>
+<path d="M596 440v9" stroke="#07332F" stroke-width="2"/>
+<rect x="566" y="550" width="58" height="17" rx="8" fill="#1B2E2A"/>
+<rect x="566" y="531" width="58" height="17" rx="8" fill="#2E423D"/>
+<rect x="566" y="512" width="58" height="17" rx="8" fill="#1B2E2A"/>
+<rect x="556" y="448" width="42" height="20" rx="3" fill="#fff"/>
+<text x="577" y="463" font-family="PT Sans Narrow" font-weight="700" font-size="16" text-anchor="middle" fill="#07332F">Т-21</text>
+</svg>

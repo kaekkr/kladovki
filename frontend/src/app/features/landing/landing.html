@@ -1,8 +1,9 @@
+<a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus(); main.scrollIntoView()">К содержанию</a>
 <app-header />
-<main>
-    <app-hero />
-    <app-solutions />
-    <app-features />
-    <app-contact />
+<main #main id="main" tabindex="-1" class="overflow-x-clip">
+  <app-hero />
+  <app-solutions />
+  <app-features />
+  <app-contact />
 </main>
 <app-footer />

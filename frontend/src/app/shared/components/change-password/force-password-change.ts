@@ -1,21 +1,20 @@
 import { Component, computed, inject } from '@angular/core';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { FocusTrap } from '../../directives/focus-trap';
 import { ChangePassword } from './change-password';
 
 /** After the ОСИ reset a password, the user must choose their own before continuing. */
 @Component({
   selector: 'app-force-password-change',
   standalone: true,
-  imports: [ChangePassword],
+  imports: [ChangePassword, FocusTrap],
   template: `
     @if (required()) {
-      <div class="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
-        <div class="w-full max-w-sm space-y-3 rounded-xl border border-brand-line bg-brand-surface p-5">
-          <p class="text-sm font-semibold text-brand-text">Придумайте новый пароль</p>
-          <p class="text-xs text-brand-muted">
-            Вы вошли с временным паролем. Задайте свой пароль, чтобы продолжить.
-          </p>
+      <div class="dialog-dim z-[80]">
+        <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="force-password-title" appFocusTrap>
+          <h2 id="force-password-title" class="section-title">Придумайте новый пароль</h2>
+          <p class="text-brand-muted">Вы вошли с временным паролем. Задайте свой пароль, чтобы продолжить.</p>
           <app-change-password currentLabel="Временный пароль" (done)="refresh()" />
         </div>
       </div>

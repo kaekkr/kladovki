@@ -1,161 +1,99 @@
-<div
-  class="relative min-h-screen flex items-center justify-center bg-[#0b1120] text-slate-100 p-6 overflow-hidden"
->
-  <!-- cyan background glows -->
+<div class="grid min-h-dvh min-[960px]:grid-cols-2">
   <div
-    class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] bg-[#22d3ee]/10 rounded-full blur-[140px] pointer-events-none"
-  ></div>
-  <div
-    class="absolute top-1/4 right-10 w-[250px] h-[250px] bg-cyan-500/5 rounded-full blur-[100px] pointer-events-none"
-  ></div>
+    class="mx-auto flex w-full max-w-[500px] flex-col pb-[calc(28px+var(--sab))] pl-[calc(20px+var(--sal))] pr-[calc(20px+var(--sar))] pt-[calc(10px+var(--sat))]"
+  >
+    <header>
+      @if (native) {
+        <app-logo link="/login" />
+      } @else {
+        <app-logo />
+      }
+    </header>
 
-  <div class="w-full max-w-md relative z-10">
-    <!-- header -->
-    <div class="text-center mb-8">
-      <a routerLink="/" class="inline-block mb-6">
-        <span class="font-bold text-3xl tracking-tighter text-white"
-          >кладовки<span class="text-[#22d3ee]">.</span></span
-        >
-      </a>
-      <h1 class="text-2xl font-bold text-white">вход в систему</h1>
-      <p class="text-gray-400 mt-2 text-sm">введите ваши учетные данные для входа</p>
-    </div>
+    <main class="grid gap-5 pt-4 min-[960px]:my-auto">
+      <h1 class="page-title">Вход</h1>
 
-    <!-- login card -->
-    <div
-      class="bg-[#111827]/80 backdrop-blur-xl p-8 rounded-3xl border border-[#374151]/80 shadow-2xl"
-    >
       @if (sessionExpired() && !errorMessage()) {
-        <div
-          role="status"
-          class="mb-6 p-3.5 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm rounded-xl flex items-center gap-2"
-        >
-          <i class="fa-solid fa-clock" aria-hidden="true"></i>
-          <span>Сессия истекла — войдите снова</span>
-        </div>
+        <p role="status" class="note note-warn font-bold">Сессия истекла — войдите снова</p>
       }
 
       @if (offline() && !errorMessage()) {
-        <div
-          role="status"
-          class="mb-6 p-3.5 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm rounded-xl"
-        >
+        <div role="status" class="note note-warn grid justify-items-start gap-2.5">
           <p>Нет связи с сервером. Если вы уже входили, заново вводить пароль не нужно.</p>
-          <button type="button" (click)="retrySession()" [disabled]="retrying()" class="mt-2 font-semibold underline">
+          <button type="button" (click)="retrySession()" [disabled]="retrying()" class="btn btn-sm btn-outline">
             {{ retrying() ? 'Проверяем…' : 'Повторить' }}
           </button>
           @if (stillOffline()) {
-            <p class="mt-1">Связи всё ещё нет. Попробуйте через минуту.</p>
+            <p>Связи всё ещё нет. Попробуйте через минуту.</p>
           }
         </div>
       }
 
-      @if (errorMessage()) {
-        <div
-          role="alert"
-          class="mb-6 p-3.5 bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl flex items-center gap-2"
-        >
-          <i class="fa-solid fa-circle-exclamation"></i>
-          <span>{{ errorMessage() }}</span>
-        </div>
-      }
-
-      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6">
-        <!-- email / phone input -->
-        <div class="space-y-2">
-          <label for="login" class="text-sm font-medium text-gray-400 ml-1"
-            >Логин</label
-          >
-          <div class="relative">
-            <span class="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500">
-              <i class="fa-solid fa-user"></i>
-            </span>
-            <input
-              id="login"
-              type="text"
-              formControlName="login"
-              inputmode="text"
-              autocomplete="username"
-              (input)="onLoginEdited()"
-              placeholder="ИИН, телефон или email"
-              class="w-full bg-[#0b1120]/70 border border-[#374151]/60 rounded-2xl pl-12 pr-6 py-4 outline-none focus:border-[#22d3ee] transition-colors text-white placeholder-gray-500"
-            />
-          </div>
-          <p class="ml-1 text-xs text-gray-500">Жители — ИИН: по нему мы проверяем в egov, что вы собственник в ЖК. Сотрудники ОСИ — телефон или email.</p>
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="grid gap-5" novalidate>
+        <div class="field">
+          <label for="login" class="field-label">Логин</label>
+          <input
+            id="login"
+            type="text"
+            formControlName="login"
+            inputmode="text"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            (input)="onLoginEdited()"
+            placeholder="ИИН, телефон или email"
+            aria-describedby="login-hint login-error"
+            [attr.aria-invalid]="wrong() === 'login' || wrong() === 'both'"
+            class="input"
+          />
+          <p id="login-hint" class="field-hint">Жители входят по ИИН, сотрудники ОСИ — по телефону или email.</p>
         </div>
 
         @if (step() === 'password') {
-
-        <!-- password input -->
-        <div class="space-y-2">
-          <div class="flex justify-between items-center px-1">
-            <label for="password" class="text-sm font-medium text-gray-400">пароль</label>
+          <div class="field">
+            <label for="password" class="field-label">Пароль</label>
+            <div class="relative">
+              <input
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="current-password"
+                [attr.aria-describedby]="isResidentLogin() ? 'password-hint login-error' : 'login-error'"
+                [attr.aria-invalid]="wrong() === 'password' || wrong() === 'both'"
+                class="input pr-14"
+              />
+              <button
+                type="button"
+                (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? 'Скрыть пароль' : 'Показать пароль'"
+                class="icon-btn absolute right-1 top-1/2 -translate-y-1/2"
+              >
+                <i class="fas" [class]="showPassword() ? 'fa-eye-slash' : 'fa-eye'" aria-hidden="true"></i>
+              </button>
+            </div>
             @if (isResidentLogin()) {
-              <span class="text-xs text-gray-500">забыли пароль? обратитесь в ОСИ</span>
+              <p id="password-hint" class="field-hint">Забыли пароль? Обратитесь в ОСИ.</p>
             }
           </div>
-          <div class="relative">
-            <span class="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500">
-              <i class="fa-solid fa-lock"></i>
-            </span>
-            <input
-              id="password"
-              [type]="showPassword() ? 'text' : 'password'"
-              formControlName="password"
-              autocomplete="current-password"
-              placeholder="введите пароль"
-              class="w-full bg-[#0b1120]/70 border border-[#374151]/60 rounded-2xl pl-12 pr-12 py-4 outline-none focus:border-[#22d3ee] transition-colors text-white placeholder-gray-500"
-            />
-            <!-- Кнопка «глазик» -->
-            <button
-              type="button"
-              (click)="showPassword.set(!showPassword())"
-              [attr.aria-label]="showPassword() ? 'Скрыть пароль' : 'Показать пароль'"
-              class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors focus:outline-none p-2"
-            >
-              <i [class]="showPassword() ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
-            </button>
-          </div>
-        </div>
         }
 
-        <!-- submit button -->
-        <div class="pt-2">
-          <button
-            type="submit"
-            [disabled]="isLoading()"
-            class="w-full bg-[#22d3ee] text-[#0b1120] flex items-center justify-center gap-2 py-4 rounded-2xl font-bold hover:brightness-110 active:scale-[0.98] transition-all text-lg shadow-lg shadow-[#22d3ee]/20 disabled:opacity-50"
-          >
-            <span>{{ isLoading() ? 'подождите...' : step() === 'identify' ? 'продолжить' : 'войти в кабинет' }}</span>
-          </button>
-        </div>
+        <p id="login-error" role="alert" class="field-error empty:hidden">{{ errorMessage() }}</p>
+
+        <button type="submit" [disabled]="isLoading()" class="btn btn-primary btn-full">
+          {{ isLoading() ? 'Подождите…' : step() === 'identify' ? 'Продолжить' : 'Войти в кабинет' }}
+        </button>
       </form>
 
       @if (!native) {
-      <!-- application request footer -->
-      <div class="mt-8 pt-8 border-t border-[#374151]/60 text-center">
-        <p class="text-sm text-gray-400">вашего жк еще нет в системе?</p>
-        <a
-          routerLink="/"
-          fragment="contacts"
-          class="inline-block mt-2 text-[#22d3ee] font-bold hover:underline"
-        >
-          отправить заявку на подключение ЖК
-        </a>
-      </div>
+        <div class="border-t border-brand-line pt-3">
+          <p class="text-brand-muted">Вашего ЖК ещё нет в системе?</p>
+          <a routerLink="/" fragment="contacts" class="text-link">Отправить заявку на подключение ЖК</a>
+        </div>
       }
-    </div>
-
-    @if (!native) {
-    <!-- return link -->
-    <div class="mt-8 text-center">
-      <a
-        routerLink="/"
-        class="text-sm text-gray-500 hover:text-white transition-colors inline-flex items-center gap-2"
-      >
-        <i class="fa-solid fa-arrow-left"></i> вернуться на главную
-      </a>
-    </div>
-    }
+    </main>
   </div>
+
+  <aside class="hidden items-end bg-paint-deep px-12 pt-12 min-[960px]:flex" aria-hidden="true">
+    <app-house-art class="mx-auto block w-full max-w-[660px]" />
+  </aside>
 </div>

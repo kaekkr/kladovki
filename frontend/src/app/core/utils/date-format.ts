@@ -35,7 +35,7 @@ export function paymentProviderLabel(provider: string): string {
   }
 }
 
-/** «7 500 ₸». */
+/** «7 500 ₸», all with non-breaking spaces. */
 export function formatTenge(value: number): string {
-  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value) + ' ₸';
+  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value) + '\u00a0₸';
 }

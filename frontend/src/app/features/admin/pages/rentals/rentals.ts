@@ -11,11 +11,12 @@ import { AdminConfirm } from '../../components/confirm-dialog/confirm';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
 import { matchesSearch } from '../../../../core/utils/admin-search';
 import { TerminationRecord, AdminRentalDetails } from './components/rental_details/rental_details';
+import { ResultCount } from '../../../../shared/components/result-count/result-count';
 
 @Component({
   selector: 'app-admin-rentals',
   standalone: true,
-  imports: [DatePipe, AdminRentalDetails, LoadError],
+  imports: [ResultCount, DatePipe, AdminRentalDetails, LoadError],
   templateUrl: './rentals.html',
 })
 export class AdminRentals {
@@ -34,6 +35,12 @@ export class AdminRentals {
   statusFilter = signal<RentalStatus | 'all' | 'overdue'>('all');
 
   selectedRental = signal<Rental | null>(null);
+
+  /** The open card as a list of at most one: `track` by id recreates it for another rental. */
+  opened = computed(() => {
+    const rental = this.selectedRental();
+    return rental ? [rental] : [];
+  });
 
   actionError = signal('');
 
@@ -214,6 +221,17 @@ export class AdminRentals {
     }
   }
 
+  statusTag(status: RentalStatus): string {
+    switch (status) {
+      case 'active':
+        return 'tag-ok';
+      case 'locked':
+        return 'tag-held';
+      default:
+        return 'tag-occupied';
+    }
+  }
+
   overdueDays(rental: Rental): number {
     if (rental.status !== 'active') return 0;
     const diff = Date.now() - new Date(rental.ends_at).getTime();
@@ -221,6 +239,6 @@ export class AdminRentals {
   }
 
   formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
+    return new Intl.NumberFormat('ru-RU').format(value) + '\u00a0₸';
   }
 }

@@ -1,41 +1,46 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { LegalService } from '../../../../core/services/legal';
+import { FocusTrap } from '../../../../shared/directives/focus-trap';
 import { AgreementView } from '../../../../shared/components/agreement/agreement';
 
 /** Asks the ОСИ to accept the current «Регламент для ОСИ» before using the admin panel. */
 @Component({
   selector: 'app-osi-rules-prompt',
   standalone: true,
-  imports: [AgreementView],
+  imports: [AgreementView, FocusTrap],
   template: `
-    @if (version()) {
-      <div class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4">
-        <div class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-xl border border-brand-line bg-brand-surface p-6 shadow-xl">
-          <p class="text-xs font-medium uppercase tracking-wide text-brand-accent">Перед началом работы</p>
-          <p class="mt-1 text-sm text-brand-muted">
+    @if (shown()) {
+      <div class="dialog-dim z-[70]">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="osi-rules-title"
+          class="dialog dialog-wide overflow-hidden"
+          appFocusTrap
+        >
+          <h2 id="osi-rules-title" class="section-title">Перед началом работы</h2>
+          <p class="text-brand-muted">
             Ознакомьтесь с регламентом использования сервиса для ОСИ и подтвердите согласие.
           </p>
-          <div class="mt-4 min-h-0 flex-1 overflow-y-auto rounded-lg border border-brand-line p-4 custom-scrollbar">
+          <div
+            class="min-h-0 flex-1 overflow-y-auto rounded-lg border border-brand-line p-4"
+            tabindex="0"
+            role="region"
+            aria-label="Текст регламента"
+          >
             <app-agreement doc="osi_rules" />
           </div>
           @if (error()) {
-            <p class="mt-3 text-xs text-status-overdue">{{ error() }}</p>
+            <p role="alert" class="field-error">{{ error() }}</p>
           }
-          <div class="mt-4 flex justify-end gap-2">
-            <button type="button" (click)="logout()" class="rounded-md border border-brand-line px-4 py-2 text-xs text-brand-muted">
-              Выйти
-            </button>
-            <button
-              type="button"
-              (click)="accept()"
-              [disabled]="saving()"
-              class="rounded-md bg-brand-accent px-4 py-2 text-xs font-semibold text-brand-bg disabled:opacity-40"
-            >
+          <div class="grid gap-2.5 sm:grid-cols-2">
+            <button type="button" (click)="accept()" [disabled]="saving()" class="btn btn-primary">
               Принимаю регламент
             </button>
+            <button type="button" (click)="logout()" class="btn btn-outline">Выйти</button>
           </div>
         </div>
       </div>
@@ -49,6 +54,8 @@ export class OsiRulesPrompt {
 
   /** Set while the current version is not yet accepted. */
   version = signal('');
+  /** A temporary password is changed first: two dialogs at once would fight for focus. */
+  shown = computed(() => !!this.version() && !this.auth.currentUser()?.must_change_password);
   saving = signal(false);
   error = signal<string | null>(null);
 

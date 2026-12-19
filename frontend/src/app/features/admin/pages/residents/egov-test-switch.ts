@@ -12,24 +12,19 @@ import { AdminConfirm } from '../../components/confirm-dialog/confirm';
   selector: 'app-egov-test-switch',
   standalone: true,
   template: `
-    <div class="rounded-md border border-dashed border-brand-line px-3 py-2 text-xs leading-5">
-      <p class="text-brand-muted">
+    <div class="grid justify-items-start gap-1 rounded-md border-2 border-dashed border-brand-line-hover px-3 py-2">
+      <p>
         Тест egov:
-        <b class="text-brand-text">{{ owns() ? 'собственник' : 'больше не собственник' }}</b>
+        <b>{{ owns() ? 'собственник' : 'больше не собственник' }}</b>
       </p>
-      <button
-        type="button"
-        [disabled]="saving()"
-        (click)="toggle()"
-        class="mt-1 min-h-8 font-medium text-brand-accent hover:underline disabled:opacity-40"
-      >
+      <button type="button" [disabled]="saving()" (click)="toggle()" class="text-link text-left disabled:opacity-60">
         {{ owns() ? 'Имитировать продажу помещения' : 'Вернуть право собственности' }}
       </button>
       @if (note()) {
-        <p role="status" class="text-brand-muted">{{ note() }}</p>
+        <p role="status">{{ note() }}</p>
       }
       @if (error()) {
-        <p role="alert" class="text-status-overdue">{{ error() }}</p>
+        <p role="alert" class="field-error">{{ error() }}</p>
       }
     </div>
   `,

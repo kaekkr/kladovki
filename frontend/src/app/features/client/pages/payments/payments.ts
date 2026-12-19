@@ -8,15 +8,15 @@ import { downloadFile, inPeriod, toCsv } from '../../../../core/utils/csv';
 import {
   formatRuDate,
   formatRuTime,
-  formatTenge,
   paymentProviderLabel,
 } from '../../../../core/utils/date-format';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
+import { Money } from '../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-client-payments',
   standalone: true,
-  imports: [RouterLink, LoadError],
+  imports: [Money, RouterLink, LoadError],
   templateUrl: './payments.html',
 })
 export class ClientPayments {
@@ -80,16 +80,16 @@ export class ClientPayments {
   statusClass(status: PaymentStatus): string {
     switch (status) {
       case 'success':
-        return 'bg-brand-accent/10 text-brand-accent';
+        return 'tag-ok';
 
       case 'pending':
-        return 'bg-status-locked/10 text-status-locked';
+        return 'tag-held';
 
       case 'failed':
-        return 'bg-status-overdue/10 text-status-overdue';
+        return 'tag-danger';
 
       default:
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
     }
   }
 
@@ -110,7 +110,6 @@ export class ClientPayments {
   }
 
   providerLabel = paymentProviderLabel;
-  formatMoney = formatTenge;
   formatDate = formatRuDate;
   formatTime = formatRuTime;
 

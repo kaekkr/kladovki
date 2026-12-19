@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ChangePassword } from '../../../../shared/components/change-password/change-password';
+import { FocusTrap } from '../../../../shared/directives/focus-trap';
 import { TariffHistory } from './tariff-history/tariff-history';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SettingsService } from '../../../../core/services/settings';
@@ -10,13 +11,18 @@ import { AdminSettings } from '../../../../core/models/settings';
 import {
   apiErrorText,
   normalizeCadastral,
-  validateJKForm,
+  jkFormProblem,
+  serverProblem,
 } from '../../../../core/utils/platform-form';
+import { FieldError } from '../../../../shared/components/field-error/field-error';
+import { focusInvalidField } from '../../../../shared/components/field-error/focus-invalid';
+import { FieldProblem, fieldMessage, formMessage } from '../../../../core/utils/field-problem';
+import { Money } from '../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-admin-settings',
   standalone: true,
-  imports: [LoadError, FormsModule, RouterLink, ChangePassword, TariffHistory],
+  imports: [Money, FieldError, LoadError, FocusTrap, FormsModule, RouterLink, ChangePassword, TariffHistory],
   templateUrl: './settings.html',
 })
 export class AdminSettingsPage {
@@ -29,7 +35,9 @@ export class AdminSettingsPage {
   error = signal(false);
   saving = signal(false);
   saveMessage = signal('');
-  saveError = signal('');
+  /** Shown under the field it is about, or next to «Сохранить». */
+  problem = signal<FieldProblem | null>(null);
+  formMessage = formMessage;
   /** How many tenants were asked to choose extend/refund by the last save. */
   recalcSent = signal(0);
 
@@ -53,6 +61,7 @@ export class AdminSettingsPage {
   totalDifferenceAmount = signal(0);
 
   constructor() {
+    focusInvalidField(this.problem);
     this.load();
   }
 
@@ -89,15 +98,19 @@ export class AdminSettingsPage {
     });
   }
 
+  message(field: string): string | null {
+    return fieldMessage(this.problem(), field);
+  }
+
   save(): void {
-    const jkProblem = validateJKForm({
+    const jkProblem = jkFormProblem({
       name: this.jkName(),
       address: this.jkAddress(),
       cadastral_number: this.jkCadastral(),
     });
     if (jkProblem) {
       this.saveMessage.set('');
-      this.saveError.set(jkProblem);
+      this.problem.set(jkProblem);
       return;
     }
     const newTariff = Number(this.tariffAmount()) || 0;
@@ -122,7 +135,7 @@ export class AdminSettingsPage {
         },
         error: () => {
           this.saving.set(false);
-          this.saveError.set('Не удалось рассчитать перерасчет');
+          this.problem.set({ field: null, message: 'Не удалось рассчитать перерасчет' });
         },
       });
       return;
@@ -143,7 +156,7 @@ export class AdminSettingsPage {
 
     this.saving.set(true);
     this.saveMessage.set('');
-    this.saveError.set('');
+    this.problem.set(null);
 
     const jk = {
       name: this.jkName().trim(),
@@ -157,7 +170,7 @@ export class AdminSettingsPage {
       },
       error: (err) => {
         this.saving.set(false);
-        this.saveError.set(apiErrorText(err, 'Не удалось сохранить данные ЖК'));
+        this.problem.set(serverProblem(apiErrorText(err, 'Не удалось сохранить данные ЖК')));
       },
     });
   }
@@ -186,22 +199,20 @@ export class AdminSettingsPage {
           error: (err) => {
             this.saving.set(false);
             const reason = err?.error?.error || 'Не удалось сохранить настройки аренды';
-            this.saveError.set(
-              res.recalc_requests > 0
-                ? `${reason}. Тариф сохранён, запросов на перерасчёт отправлено: ${res.recalc_requests}.`
-                : reason,
-            );
+            this.problem.set({
+              field: /Время брони/.test(reason) ? 'lock' : null,
+              message:
+                res.recalc_requests > 0
+                  ? `${reason}. Тариф сохранён, запросов на перерасчёт отправлено: ${res.recalc_requests}.`
+                  : reason,
+            });
           },
         });
       },
-      error: () => {
+      error: (err) => {
         this.saving.set(false);
-        this.saveError.set('Не удалось сохранить тариф');
+        this.problem.set({ field: err?.status === 400 ? 'tariff' : null, message: 'Не удалось сохранить тариф' });
       },
     });
-  }
-
-  formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
   }
 }

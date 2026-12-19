@@ -36,6 +36,24 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## Android app
+
+`android/` is not in git. It is the unmodified Capacitor template and can be created again at any time; everything specific
+to this app is in `capacitor.config.ts`. Do not edit files in `android/` by hand: such changes would stay on one computer.
+
+Needs the Android SDK (`ANDROID_HOME`) and Java 21 (`JAVA_HOME`; the one inside Android Studio works).
+
+```bash
+npm ci
+npx ng build
+npx cap add android     # first time only
+npx cap sync android    # after every build
+cd android && ./gradlew assembleDebug
+```
+
+The APK is `android/app/build/outputs/apk/debug/app-debug.apk`. A production build talks to the server in
+`src/environments/environment.ts`, so it is not for testing with local data.
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:

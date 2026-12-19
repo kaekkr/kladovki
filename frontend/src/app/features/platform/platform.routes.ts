@@ -8,14 +8,17 @@ export const PLATFORM_ROUTES: Routes = [
     children: [
       {
         path: '',
+        title: 'Жилые комплексы',
         loadComponent: () => import('./pages/jk-list').then((m) => m.PlatformJKList),
       },
       {
         path: 'jks/new',
+        title: 'Новый ЖК',
         loadComponent: () => import('./pages/jk-create').then((m) => m.PlatformJKCreate),
       },
       {
         path: 'jks/:id',
+        title: 'ЖК',
         loadComponent: () => import('./pages/jk-details').then((m) => m.PlatformJKDetails),
       },
     ],

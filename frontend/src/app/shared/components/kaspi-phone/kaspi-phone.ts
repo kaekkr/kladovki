@@ -11,30 +11,32 @@ import { formatPhone, normalizePhone } from '../../../core/utils/phone';
   selector: 'app-kaspi-phone',
   standalone: true,
   template: `
-    <label [for]="inputId()" class="block text-xs font-medium text-brand-muted">Номер Kaspi</label>
-    <input
-      [id]="inputId()"
-      type="tel"
-      inputmode="tel"
-      autocomplete="tel"
-      placeholder="+7 777 000 00 00"
-      [value]="phone()"
-      (input)="phone.set($any($event.target).value)"
-      [attr.aria-invalid]="!!error()"
-      class="mt-1 w-full rounded-xl border bg-brand-elevated/30 px-3 py-2.5 text-sm text-brand-text outline-none focus:border-brand-accent"
-      [class.border-status-overdue]="!!error()"
-      [class.border-brand-line]="!error()"
-    />
-    @if (error()) {
-      <p role="alert" class="mt-1 text-xs text-status-overdue">{{ error() }}</p>
-    } @else if (target()) {
-      <p class="mt-1 text-xs text-brand-muted">
-        Счёт придёт в Kaspi на номер
-        <span class="font-semibold text-brand-text">{{ target() }}</span>
-      </p>
-    } @else {
-      <p class="mt-1 text-xs text-brand-subtle">Номер, к которому привязан ваш Kaspi</p>
-    }
+    <div class="field">
+      <label [for]="inputId()" class="field-label">Номер Kaspi</label>
+      <input
+        [id]="inputId()"
+        type="tel"
+        inputmode="tel"
+        autocomplete="tel"
+        placeholder="+7 777 000 00 00"
+        [value]="phone()"
+        (input)="phone.set($any($event.target).value)"
+        [attr.aria-invalid]="!!error()"
+        [attr.aria-describedby]="inputId() + '-hint'"
+        class="input num"
+      />
+      <div [id]="inputId() + '-hint'">
+        @if (error()) {
+          <p role="alert" class="field-error">{{ error() }}</p>
+        } @else if (target()) {
+          <p class="field-hint">
+            Счёт придёт в Kaspi на номер <b class="inline-block max-w-full text-brand-text">{{ target() }}</b>
+          </p>
+        } @else {
+          <p class="field-hint">Номер, к которому привязан ваш Kaspi</p>
+        }
+      </div>
+    </div>
   `,
 })
 export class KaspiPhone {

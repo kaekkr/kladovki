@@ -1,98 +1,26 @@
-<section id="features" class="px-6 md:px-8 pb-28 bg-[#0B1120]">
-    <div class="max-w-7xl mx-auto">
-        <!-- Section header -->
-        <div class="mb-16 text-center max-w-2xl mx-auto">
-            <h2 class="text-4xl md:text-5xl font-bold text-white mb-5 tracking-tight">Возможности платформы</h2>
-            <p class="text-gray-400 text-lg">
-                Что уже работает для жителей и ОСИ.
-            </p>
-        </div>
-        <!-- Bento Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
-            <!-- Feature 1 - Large -->
-            <div class="md:col-span-2 bg-[#111827] rounded-3xl p-8 border border-[#374151] overflow-hidden relative group">
-                <div class="relative z-10">
-                    <h3 class="text-2xl font-bold text-white mb-3">Кладовки по этажам</h3>
-                    <p class="text-gray-400 mb-6 max-w-sm">
-                        Жители видят свободные кладовки своего ЖК с площадью и ценой и бронируют онлайн.
-                    </p>
-                </div>
-                <!-- Illustration: a floor of storages (no real data) -->
-                <div class="grid grid-cols-6 gap-2 mt-2" aria-hidden="true">
-                    @for (cell of cells; track $index) {
-                        <div class="h-12 rounded-lg border"
-                             [class]="cell ? 'border-[#22D3EE]/50 bg-[#22D3EE]/10' : 'border-[#374151] bg-[#0B1120]/60'"></div>
-                    }
-                </div>
-            </div>
-            <!-- Feature 2 -->
-            <div class="bg-[#111827] rounded-3xl p-8 border border-[#374151] flex flex-col justify-between">
-                <div>
-                    <div class="w-12 h-12 rounded-xl bg-[#22D3EE]/10 flex items-center justify-center mb-6">
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             class="w-6 h-6 text-[#22D3EE]"
-                             fill="none"
-                             viewBox="0 0 24 24"
-                             stroke="currentColor"
-                             stroke-width="1.8">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185zM9.75 9h.008v.008H9.75V9zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm4.125 4.5h.008v.008h-.008V13.5zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-                        </svg>
-                    </div>
-                    <h3 class="text-xl font-bold text-white mb-2">Оплата через Kaspi</h3>
-                    <p class="text-sm text-gray-400 leading-relaxed">Счёт приходит в Kaspi на номер жителя. Аренда начинается сразу после оплаты.</p>
-                </div>
-            </div>
-            <!-- Feature 3 -->
-            <div class="bg-[#111827] rounded-3xl p-8 border border-[#374151] flex flex-col justify-between">
-                <div>
-                    <div class="w-12 h-12 rounded-xl bg-[#22D3EE]/10 flex items-center justify-center mb-6">
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             class="w-6 h-6 text-[#22D3EE]"
-                             fill="none"
-                             viewBox="0 0 24 24"
-                             stroke="currentColor"
-                             stroke-width="1.8">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-                        </svg>
-                    </div>
-                    <h3 class="text-xl font-bold text-white mb-2">Автоматические напоминания</h3>
-                    <p class="text-sm text-gray-400 leading-relaxed">О конце срока аренды и о долге — в приложении и в Telegram.</p>
-                </div>
-            </div>
-            <!-- Feature 4 -->
-            <div class="bg-[#111827] rounded-3xl p-8 border border-[#374151] flex flex-col justify-between">
-                <div>
-                    <div class="w-12 h-12 rounded-xl bg-[#22D3EE]/10 flex items-center justify-center mb-6">
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             class="w-6 h-6 text-[#22D3EE]"
-                             fill="none"
-                             viewBox="0 0 24 24"
-                             stroke="currentColor"
-                             stroke-width="1.8">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" />
-                        </svg>
-                    </div>
-                    <h3 class="text-xl font-bold text-white mb-2">Панель ОСИ</h3>
-                    <p class="text-sm text-gray-400 leading-relaxed">Кладовки, тариф, аренды, должники и заявки жителей. Отчёты в Excel.</p>
-                </div>
-            </div>
-            <!-- Feature 5 - Agreement and consents -->
-            <div class="md:col-span-3 bg-[#111827] rounded-3xl p-6 sm:p-8 border border-[#374151] flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden">
-                <div class="max-w-md">
-                    <h3 class="text-xl sm:text-2xl font-bold text-white mb-2 sm:mb-4">Соглашение и согласия хранятся</h3>
-                    <p class="text-gray-400 text-sm sm:text-base">
-                        Житель принимает пользовательское соглашение при регистрации и при каждой оплате.
-                        Каждое согласие сохраняется — на случай спора.
-                    </p>
-                </div>
-                <!-- What is stored -->
-                <ul class="w-full md:w-72 bg-[#0B1120]/60 rounded-xl p-4 border border-[#374151]/50 space-y-2 text-sm text-gray-300 shrink-0">
-                    <li><span class="text-[#22D3EE] mr-2" aria-hidden="true">✓</span>Версия документа</li>
-                    <li><span class="text-[#22D3EE] mr-2" aria-hidden="true">✓</span>Дата и время</li>
-                    <li><span class="text-[#22D3EE] mr-2" aria-hidden="true">✓</span>Регистрация, оплата или продление</li>
-                </ul>
-            </div>
-        </div>
+<section id="features" class="wrap section grid gap-9">
+  <h2 class="big-title">Что уже работает</h2>
+  <dl class="grid gap-x-12 min-[860px]:grid-cols-2">
+    @for (f of features; track f.title) {
+      <div class="border-t-[1.5px] border-brand-text py-5">
+        <dt class="font-cap text-lg font-bold tracking-tight">{{ f.title }}</dt>
+        <dd class="mt-2 text-brand-muted">{{ f.text }}</dd>
+      </div>
+    }
+  </dl>
+
+  <div class="grid gap-6 pt-6 min-[860px]:grid-cols-2 min-[860px]:gap-16">
+    <h2 class="big-title">Честно о важном</h2>
+    <div class="border-b-[1.5px] border-brand-text">
+      @for (q of questions; track q.q) {
+        <details class="group border-t-[1.5px] border-brand-text py-1" [open]="$first">
+          <summary class="flex min-h-14 list-none items-center justify-between gap-4 text-base font-bold">
+            {{ q.q }}
+            <i class="fas fa-chevron-down group-open:rotate-180" aria-hidden="true"></i>
+          </summary>
+          <p class="max-w-[40em] pb-4">{{ q.a }}</p>
+        </details>
+      }
     </div>
+  </div>
 </section>

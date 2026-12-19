@@ -1,56 +1,168 @@
-@import 'tailwindcss';
+/* Only src/ is scanned for class names, so every checkout builds the same CSS. */
+@import 'tailwindcss' source('.');
+@import './styles/fonts.css';
+@import './styles/icons.css';
+@import './styles/components.css' layer(components);
+@import './styles/shell.css' layer(components);
 
+/*
+ * «Ясное место»: whitewash above, oil paint below, number plates on doors.
+ * One light palette; text sizes are in rem, so the system font size is respected.
+ */
 @theme {
-  --color-brand-bg: #09090b;
-  --color-brand-surface: #0f1012;
-  --color-brand-elevated: #15171a;
+  --color-brand-bg: #edf1ea;
+  --color-brand-surface: #fcfdfa;
+  --color-brand-elevated: #dae8e0;
 
-  --color-brand-line: #1f2328;
-  --color-brand-line-hover: #2b3036;
+  --color-brand-line: #d0d9d0;
+  --color-brand-line-hover: #6f7f77;
 
-  --color-brand-accent: #34d399;
-  --color-brand-accent-hover: #6ee7b7;
+  --color-brand-accent: #0c4a45;
+  --color-brand-accent-hover: #07332f;
 
-  --color-brand-text: #f4f4f5;
-  --color-brand-muted: #8b919a;
-  --color-brand-subtle: #5f6670;
+  --color-brand-text: #13231f;
+  --color-brand-muted: #465852;
+  --color-brand-subtle: #465852;
 
-  --color-status-free: #34d399;
-  --color-status-rented: #60a5fa;
-  --color-status-overdue: #f87171;
-  --color-status-locked: #fbbf24;
+  --color-status-free: #0c4a45;
+  --color-status-rented: #31443d;
+  --color-status-overdue: #a32e18;
+  --color-status-locked: #6f4600;
+
+  /* Painted surfaces (navigation, footer) and the soft fills behind messages. */
+  --color-paint-deep: #07332f;
+  --color-on-paint: #e6f0ea;
+  --color-edge: #6f7f77;
+  --color-danger-soft: #f9e5de;
+  --color-warn-soft: #faefd2;
+  --color-warn-fill: #edb93f;
+  --color-occupied: #d3ded5;
+
+  --font-sans: 'PT Sans', system-ui, sans-serif;
+  --font-cap: 'PT Sans Caption', 'PT Sans', system-ui, sans-serif;
+  --font-narrow: 'PT Sans Narrow', 'PT Sans', sans-serif;
+
+  /* Task text never goes below 16 px. */
+  --text-xs: 1rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 1.0625rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.125rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.3;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.18;
+
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
 }
 
-.nav-link::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 100%;
-  height: 1px;
-  background: currentColor;
-  transform: scaleX(0);
-  transition: transform 0.3s ease;
-  transform-origin: right;
+:root {
+  color-scheme: light;
+  /* Capacitor injects --safe-area-inset-* for old WebViews; browsers use env(). */
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
 }
 
-.nav-link:hover::after {
-  transform: scaleX(1);
-  transform-origin: left;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    background: var(--color-brand-bg);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--color-brand-bg);
+    color: var(--color-brand-text);
+    font: 400 1.0625rem/1.5 var(--font-sans);
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* A long word wraps inside a one-column grid instead of widening it. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flex-wrap > * {
+    max-width: 100%;
+  }
+
+  app-root {
+    display: block;
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-cap);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  button,
+  summary,
+  label[for],
+  select {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #56645e;
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand-text);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-brand-surface);
+  }
+
+  /* The calendar button inside a date field is focused without :focus-visible on the field itself. */
+  input[type='date']:focus-within { outline: 3px solid var(--color-brand-text); outline-offset: 2px; }
+
+  /* Reached by the skip link or by opening a page from the keyboard: the frame is drawn inside, so it is on screen. */
+  main:focus-visible { outline-offset: -3px; box-shadow: none; }
+
+  .on-paint :focus-visible {
+    outline-color: #fff;
+    box-shadow: none;
+  }
 }
 
-html,
-body {
-  margin: 0;
-  min-height: 100%;
-  background: #09090b;
+/* The fixed bottom menu must never cover the focused control. From 640 px the menu is at the side. */
+html:has(.shell) {
+  scroll-padding: 16px 0;
+}
+@media (max-width: 639px) {
+  html:has(.shell) {
+    scroll-padding-bottom: calc(var(--shell-nav-h, calc(66px + var(--sab))) + 24px);
+  }
 }
 
-body {
-  min-height: 100vh;
-}
-
-app-root {
-  display: block;
-  min-height: 100vh;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,29 +1,28 @@
-<div class="rounded-lg border border-brand-line p-4">
+<div class="grid gap-3">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div class="min-w-0">
-      <p class="font-medium text-brand-text">{{ rental().user_name }}</p>
+      <p class="text-base font-bold">{{ rental().user_name }}</p>
       @if (property()) {
-        <p class="mt-1 text-sm text-brand-text">{{ property() }}</p>
+        <p>{{ property() }}</p>
       }
-      <p class="mt-1 text-sm text-brand-muted">{{ phone() }}</p>
+      <p class="num text-brand-muted">{{ phone() }}</p>
     </div>
     <app-call-button [phone]="rental().user_phone" />
   </div>
 
   @if (rental().ownership_lost) {
-    <p class="mt-3 rounded-md border border-status-overdue/30 bg-status-overdue/5 px-3 py-2 text-xs leading-5 text-brand-text">
-      По данным egov больше не собственник в вашем ЖК. Продлить аренду не может — освободите
-      кладовку, когда вещи вывезут.
+    <p class="note note-danger">
+      По результатам проверки больше не собственник в вашем ЖК. Продлить аренду не может — освободите кладовку, когда
+      вещи вывезут.
     </p>
   }
 
   @if (choice(); as c) {
-    <div class="mt-3 rounded-md border border-status-locked/30 bg-status-locked/5 px-3 py-2">
-      <p class="text-sm font-semibold text-status-locked">Ждем ответа арендатора</p>
-      <p class="mt-1 text-xs leading-5 text-brand-muted">
-        Тариф снижен {{ c.created_at | date: 'dd.MM.yyyy' }}: {{ money(c.old_price) }} →
-        {{ money(c.new_price) }} в месяц. Арендатор выбирает: продлить срок или вернуть
-        {{ money(c.amount) }}.
+    <div class="note note-warn">
+      <p class="font-bold">Ждем ответа арендатора</p>
+      <p class="mt-1">
+        Тариф снижен {{ c.created_at | date: 'dd.MM.yyyy' }}: {{ money(c.old_price) }} → {{ money(c.new_price) }} в
+        месяц. Арендатор выбирает: продлить срок или вернуть {{ money(c.amount) }}.
       </p>
     </div>
   }

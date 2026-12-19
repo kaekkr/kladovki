@@ -5,40 +5,28 @@ import { Component, input, output, signal } from '@angular/core';
   selector: 'app-temp-password',
   standalone: true,
   template: `
-    <div class="space-y-3 rounded-lg border border-orange-500/40 bg-orange-500/5 p-4" role="alert">
-      <p class="text-sm font-medium text-brand-text">{{ title() }}</p>
+    <div class="note note-warn grid gap-3" role="alert">
+      <p class="font-bold">{{ title() }}</p>
       @if (login()) {
-        <p class="text-xs text-brand-muted">
-          Логин: <span class="font-medium text-brand-text break-all">{{ login() }}</span>
-        </p>
+        <p>Логин: <b class="break-all">{{ login() }}</b></p>
       }
-      <div class="flex flex-col gap-2 sm:flex-row">
+      <div class="flex flex-col gap-2.5 sm:flex-row">
         <input
           type="text"
           readonly
           [value]="password()"
           aria-label="Временный пароль"
-          class="w-full rounded-md border border-brand-line bg-brand-elevated/30 px-3 py-2 font-mono text-base tracking-wider text-brand-text outline-none"
+          class="input font-mono tracking-wider"
         />
-        <button
-          type="button"
-          (click)="copy()"
-          class="shrink-0 rounded-md bg-brand-accent px-4 py-2 text-xs font-semibold text-brand-bg hover:opacity-90"
-        >
+        <button type="button" (click)="copy()" class="btn btn-primary shrink-0" aria-live="polite">
           {{ copied() ? 'Скопировано!' : copyFailed() ? 'Выделите и скопируйте' : 'Копировать' }}
         </button>
       </div>
-      <p class="text-xs text-orange-500">
-        Пароль показывается только один раз. Сохраните его и передайте лично. При первом входе
-        система попросит придумать новый пароль.
+      <p>
+        Пароль показывается только один раз. Сохраните его и передайте лично. При первом входе система попросит придумать
+        новый пароль.
       </p>
-      <button
-        type="button"
-        (click)="closed.emit()"
-        class="rounded-md border border-brand-line px-3 py-1.5 text-xs font-medium text-brand-text hover:border-brand-accent"
-      >
-        Я сохранил пароль
-      </button>
+      <button type="button" (click)="closed.emit()" class="btn btn-outline justify-self-start">Я сохранил пароль</button>
     </div>
   `,
 })

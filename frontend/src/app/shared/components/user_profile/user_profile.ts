@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
@@ -16,6 +16,7 @@ export class UserProfile implements OnInit {
 
   currentUser = this.authService.currentUser;
   menuOpen = signal(false);
+  private trigger = viewChild<ElementRef<HTMLElement>>('trigger');
 
   ngOnInit(): void {
     if (!this.currentUser()) {
@@ -27,15 +28,12 @@ export class UserProfile implements OnInit {
     return this.currentUser()?.role === 'admin' ? 'Администратор ОСИ' : 'Житель';
   }
 
-  get initials(): string {
-    const name = this.currentUser()?.full_name?.trim();
-    if (!name) return 'U';
-
-    return name
-      .split(/\s+/)
-      .map((part) => part[0].toUpperCase())
-      .slice(0, 2)
-      .join('');
+  /** Closes only the menu: the drawer around it stays open. */
+  onEscape(event: Event): void {
+    if (!this.menuOpen()) return;
+    event.stopPropagation();
+    this.menuOpen.set(false);
+    this.trigger()?.nativeElement.focus();
   }
 
   logout(): void {

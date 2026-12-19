@@ -8,9 +8,12 @@ import { EgovTest, ResidentService, ReviewAction } from '../../../../core/servic
 import { propertyLabel, residentStatusLabel } from '../../../../core/utils/resident-display';
 import { matchesSearch } from '../../../../core/utils/admin-search';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
+import { FocusTrap } from '../../../../shared/directives/focus-trap';
 import { AdminConfirm } from '../../components/confirm-dialog/confirm';
 import { EgovTestSwitch } from './egov-test-switch';
 import { AdminBadges } from '../../layout/admin-badges';
+import { BackdropClose } from '../../../../shared/directives/backdrop-close';
+import { ResultCount } from '../../../../shared/components/result-count/result-count';
 
 type Filter = UserStatus | 'all';
 
@@ -18,7 +21,7 @@ type Filter = UserStatus | 'all';
 @Component({
   selector: 'app-admin-residents',
   standalone: true,
-  imports: [DatePipe, EgovTestSwitch, FormsModule, LoadError],
+  imports: [ResultCount, BackdropClose, DatePipe, EgovTestSwitch, FocusTrap, FormsModule, LoadError],
   templateUrl: './residents.html',
 })
 export class AdminResidents {
@@ -168,14 +171,14 @@ export class AdminResidents {
   statusClass(status: UserStatus | undefined): string {
     switch (status) {
       case 'pending':
-        return 'bg-orange-500/10 text-orange-500';
+        return 'tag-wait';
       case 'active':
-        return 'bg-brand-accent/10 text-brand-accent';
+        return 'tag-free';
       case 'rejected':
       case 'blocked':
-        return 'bg-red-500/10 text-red-500';
+        return 'tag-danger';
       default:
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
     }
   }
 }

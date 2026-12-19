@@ -10,9 +10,9 @@ import {
 
 describe('resident display', () => {
   it('labels every status in Russian', () => {
-    expect(residentStatusLabel('pending')).toBe('Не подтверждён egov');
+    expect(residentStatusLabel('pending')).toBe('Собственность не подтверждена');
     expect(residentStatusLabel('active')).toBe('Собственник');
-    expect(residentStatusLabel('rejected')).toBe('Не подтверждён egov');
+    expect(residentStatusLabel('rejected')).toBe('Собственность не подтверждена');
     expect(residentStatusLabel('blocked')).toBe('Заблокирован');
   });
 

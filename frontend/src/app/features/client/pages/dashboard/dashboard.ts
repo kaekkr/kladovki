@@ -11,13 +11,15 @@ import { StorageService } from '../../../../core/services/storage';
 import { RequestService } from '../../../../core/services/request';
 import { TenantRequest } from '../../../../core/models/request';
 import { canBook } from '../../../../core/utils/resident-display';
+import { overdueAdvice } from '../../../../core/utils/rental-display';
 import { rentalDebt } from '../../../../core/utils/rental-money';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
+import { Money } from '../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-client-dashboard',
   standalone: true,
-  imports: [RouterLink, DatePipe, LoadError],
+  imports: [Money, RouterLink, DatePipe, LoadError],
   templateUrl: './dashboard.html',
 })
 export class ClientDashboard {
@@ -49,9 +51,9 @@ export class ClientDashboard {
   notBookableText = computed(() => {
     switch (this.auth.currentUser()?.status) {
       case 'pending':
-        return 'ОСИ проверяет, что вы собственник. Как только данные подтвердят, здесь можно будет арендовать кладовку.';
+        return 'Аренда станет доступна после проверки собственности. Форма проверки — вверху страницы.';
       case 'rejected':
-        return 'ОСИ не подтвердил ваши данные. Исправьте их по подсказке вверху экрана и отправьте снова.';
+        return 'Собственность не подтверждена. Исправьте данные в форме вверху страницы и проверьте снова.';
       case 'blocked':
         return 'Аккаунт заблокирован ОСИ — новые аренды недоступны. Обратитесь в ОСИ вашего ЖК.';
       default:
@@ -61,6 +63,7 @@ export class ClientDashboard {
 
   /** ≈ debt of an overdue rental, same formula as the ОСИ ledger. */
   debt = (rental: Rental) => rentalDebt(rental);
+  overdueAdvice = (rental: Rental, mayPay: boolean) => overdueAdvice(rental, mayPay);
 
   greeting = computed(() => {
     const hour = new Date().getHours();
@@ -142,10 +145,6 @@ export class ClientDashboard {
       default:
         return status;
     }
-  }
-
-  formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
   }
 
   reload(): void {

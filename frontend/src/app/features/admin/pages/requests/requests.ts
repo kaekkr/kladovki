@@ -6,6 +6,7 @@ import { TenantRequest } from '../../../../core/models/request';
 import { RequestService } from '../../../../core/services/request';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
 import { CallButton } from '../../../../shared/components/call-button/call-button';
+import { FocusTrap } from '../../../../shared/directives/focus-trap';
 import { TariffCalculation } from './tariff-calculation';
 import { AdminBadges } from '../../layout/admin-badges';
 import {
@@ -14,6 +15,8 @@ import {
   requestStatusLabel,
   requestTitle,
 } from '../../../../core/utils/request-display';
+import { ResultCount } from '../../../../shared/components/result-count/result-count';
+import { Money } from '../../../../shared/components/money/money';
 
 type Filter = 'open' | 'closed' | 'all';
 
@@ -21,7 +24,7 @@ type Filter = 'open' | 'closed' | 'all';
 @Component({
   selector: 'app-admin-requests',
   standalone: true,
-  imports: [CallButton, DatePipe, LoadError, TariffCalculation],
+  imports: [Money, ResultCount, CallButton, DatePipe, FocusTrap, LoadError, TariffCalculation],
   templateUrl: './requests.html',
 })
 export class AdminRequests {
@@ -119,19 +122,24 @@ export class AdminRequests {
   }
 
   formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value) + ' ₸';
+    return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value) + '\u00a0₸';
   }
 
   statusClass(r: TenantRequest): string {
     switch (r.status) {
       case 'open':
-        return 'bg-orange-500/10 text-orange-500';
+        return 'tag-held';
       case 'awaiting_choice':
-        return 'bg-status-locked/10 text-status-locked';
+        return 'tag-wait';
       case 'done':
-        return 'bg-brand-accent/10 text-brand-accent';
+        return 'tag-ok';
       default:
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
     }
+  }
+
+  statusIcon(r: TenantRequest): string {
+    if (r.status === 'done') return 'fa-check';
+    return r.status === 'rejected' ? 'fa-xmark' : 'fa-clock';
   }
 }

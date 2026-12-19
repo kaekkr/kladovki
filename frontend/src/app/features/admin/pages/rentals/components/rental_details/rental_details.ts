@@ -1,16 +1,27 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { FocusTrap } from '../../../../../../shared/directives/focus-trap';
+import { AdminNav } from '../../../../layout/admin-nav';
 import { TenantCard } from '../../../../components/tenant-card/tenant-card';
 import { Rental } from '../../../../../../core/models/rental';
+import { FieldError } from '../../../../../../shared/components/field-error/field-error';
+import { focusInvalidField } from '../../../../../../shared/components/field-error/focus-invalid';
+import { FieldProblem, fieldMessage } from '../../../../../../core/utils/field-problem';
+import { Money } from '../../../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-admin-rental-details',
   standalone: true,
-  imports: [DatePipe, FormsModule, TenantCard],
+  imports: [Money, FieldError, DatePipe, FormsModule, TenantCard, FocusTrap],
   templateUrl: './rental_details.html',
 })
-export class AdminRentalDetails {
+export class AdminRentalDetails implements OnDestroy {
+  /** `wide()`: the card stands beside the list; otherwise it is a modal drawer. */
+  nav = inject(AdminNav);
+  private title = viewChild.required<ElementRef<HTMLElement>>('title');
+  private opener = document.activeElement as HTMLElement | null;
+
   rental = input.required<Rental>();
 
   closed = output<void>();
@@ -24,10 +35,30 @@ export class AdminRentalDetails {
   note = signal('');
   police = signal(false);
   costs = signal(0);
-  formError = signal<string | null>(null);
+  problem = signal<FieldProblem<'reason' | 'costs'> | null>(null);
+
+  constructor() {
+    focusInvalidField(this.problem);
+    // Keyboard and screen-reader users land on the card they have just opened.
+    afterNextRender(() => this.title().nativeElement.focus({ preventScroll: true }));
+  }
+
+  ngOnDestroy(): void {
+    if (this.nav.wide() && this.opener?.isConnected) this.opener.focus({ preventScroll: true });
+  }
+
+  message(field: string): string | null {
+    return fieldMessage(this.problem(), field);
+  }
 
   close(): void {
     this.closed.emit();
+  }
+
+  /** An unfinished termination act is closed only by its own buttons. */
+  onEscape(): void {
+    const writing = this.releaseFormOpen() && this.rental().status === 'active';
+    if (!writing) this.close();
   }
 
   statusLabel(status: Rental['status']): string {
@@ -49,8 +80,15 @@ export class AdminRentalDetails {
     }
   }
 
-  formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
+  statusTag(status: Rental['status']): string {
+    switch (status) {
+      case 'active':
+        return 'tag-ok';
+      case 'locked':
+        return 'tag-held';
+      default:
+        return 'tag-occupied';
+    }
   }
 
   remainingDays(): number {
@@ -96,14 +134,14 @@ export class AdminRentalDetails {
 
   releaseOverdue() {
     if (!this.reason().trim()) {
-      this.formError.set('Укажите причину — арендатор увидит её');
+      this.problem.set({ field: 'reason', message: 'Укажите причину — арендатор увидит её' });
       return;
     }
     if (this.costs() < 0) {
-      this.formError.set('Расходы не могут быть отрицательными');
+      this.problem.set({ field: 'costs', message: 'Расходы не могут быть отрицательными' });
       return;
     }
-    this.formError.set(null);
+    this.problem.set(null);
     this.overdueReleased.emit({
       rental: this.rental(),
       record: { reason: this.reason().trim(), note: this.note().trim(), police: this.police(), costs: Math.round(this.costs() || 0) },

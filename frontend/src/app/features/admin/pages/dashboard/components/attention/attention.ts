@@ -4,9 +4,10 @@ import { RouterLink } from '@angular/router';
 import { CallButton } from '../../../../../../shared/components/call-button/call-button';
 import { DashboardService } from '../../../../../../core/services/dashboard';
 import { DashboardAttention } from '../../../../../../core/models/dashboard';
+import { Money } from '../../../../../../shared/components/money/money';
 
 @Component({
-  imports: [CallButton, LoadError, RouterLink],
+  imports: [Money, CallButton, LoadError, RouterLink],
   selector: 'app-admin-attention',
   standalone: true,
   templateUrl: './attention.html',
@@ -55,10 +56,6 @@ export class AdminAttention {
       default:
         return 'Требует внимания';
     }
-  }
-
-  formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
   }
 
   getDaysLabel(days: number): string {

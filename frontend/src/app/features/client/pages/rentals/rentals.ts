@@ -10,14 +10,15 @@ import {
   rentalTotalCost,
 } from '../../../../core/utils/rental-display';
 import { canBook } from '../../../../core/utils/resident-display';
-import { formatRuDate, formatTenge } from '../../../../core/utils/date-format';
+import { formatRuDate } from '../../../../core/utils/date-format';
 import { overdueDays, rentalPeriodLabel } from '../../../../core/utils/rental-money';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
+import { Money } from '../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-client-rentals',
   standalone: true,
-  imports: [RouterLink, LoadError],
+  imports: [Money, RouterLink, LoadError],
   templateUrl: './rentals.html',
 })
 export class ClientRentals {
@@ -48,21 +49,20 @@ export class ClientRentals {
   statusClass(status: RentalStatus): string {
     switch (status) {
       case 'active':
-        return 'bg-brand-accent/10 text-brand-accent';
+        return 'tag-ok';
 
       case 'locked':
-        return 'bg-status-locked/10 text-status-locked';
+        return 'tag-held';
 
       case 'expired':
       case 'cancelled':
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
 
       default:
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
     }
   }
 
-  formatMoney = formatTenge;
   formatDate = formatRuDate;
 
   load(): void {

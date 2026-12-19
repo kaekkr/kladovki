@@ -2,9 +2,10 @@ import { LoadError } from '../../../../../../shared/components/load-error/load-e
 import { Component, computed, inject, signal } from '@angular/core';
 import { DashboardService } from '../../../../../../core/services/dashboard';
 import { DashboardPeriod, DashboardStats } from '../../../../../../core/models/dashboard';
+import { Money } from '../../../../../../shared/components/money/money';
 
 @Component({
-  imports: [LoadError],
+  imports: [Money, LoadError],
   selector: 'app-admin-stats',
   standalone: true,
   templateUrl: './stats.html',
@@ -61,9 +62,5 @@ export class AdminStats {
         this.loading.set(false);
       },
     });
-  }
-
-  formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value);
   }
 }

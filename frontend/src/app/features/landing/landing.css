@@ -1,0 +1,36 @@
+/* Shared by the landing sections (each component lists this file). */
+:host {
+  display: block;
+}
+
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-right: calc(20px + var(--sar));
+  padding-left: calc(20px + var(--sal));
+}
+
+.section {
+  padding-top: 64px;
+  padding-bottom: 64px;
+}
+
+.big-title {
+  font-size: clamp(1.625rem, 6.4vw, 2.625rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.lead {
+  max-width: 34em;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  color: var(--color-brand-muted);
+}
+
+@media (min-width: 860px) {
+  .section {
+    padding-top: 96px;
+    padding-bottom: 96px;
+  }
+}

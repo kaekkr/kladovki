@@ -4,9 +4,10 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DashboardPeriod, RevenuePoint } from '../../../../../../core/models/dashboard';
 
 import { DashboardService } from '../../../../../../core/services/dashboard';
+import { Money } from '../../../../../../shared/components/money/money';
 
 @Component({
-  imports: [LoadError],
+  imports: [Money, LoadError],
   selector: 'app-admin-revenue-chart',
   standalone: true,
   templateUrl: './revenue_chart.html',

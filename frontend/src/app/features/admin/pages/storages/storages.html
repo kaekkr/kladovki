@@ -1,151 +1,122 @@
-<div class="space-y-6">
-  <!-- Header -->
-  <div class="flex items-end justify-between">
+<div class="grid gap-5">
+  <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-brand-text">Кладовые</h1>
-
-      <p class="mt-1 text-sm text-brand-muted">Управление кладовыми вашего ЖК</p>
+      <h1 class="page-title">Кладовые</h1>
+      <p class="mt-1 text-brand-muted">Управление кладовыми вашего ЖК</p>
     </div>
 
-    <div class="flex gap-2">
-    <button type="button" (click)="downloadReport()" [disabled]="downloading()"
-      class="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-brand-line text-sm text-brand-text hover:bg-brand-elevated disabled:opacity-50">
-      <i class="fas fa-file-excel text-brand-accent"></i>
-      {{ downloading() ? 'Формируем…' : 'Скачать (Excel)' }}
-    </button>
-    <button
-      type="button"
-      class="px-4 py-2 bg-brand-accent text-brand-bg rounded-md text-sm font-medium transition-opacity hover:opacity-90"
-      (click)="openCreate()"
-    >
-      + Добавить кладовую
-    </button>
+    <div class="flex w-full flex-wrap gap-2.5 sm:w-auto">
+      <button type="button" (click)="openCreate()" class="btn btn-primary flex-1 sm:flex-none">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+        Добавить кладовую
+      </button>
+      <button
+        type="button"
+        (click)="downloadReport()"
+        [disabled]="downloading()"
+        class="btn btn-outline flex-1 sm:flex-none"
+      >
+        <i class="fas fa-file-excel" aria-hidden="true"></i>
+        {{ downloading() ? 'Формируем…' : 'Скачать (Excel)' }}
+      </button>
     </div>
   </div>
 
-  <!-- Filters -->
-  <div class="flex flex-col sm:flex-row gap-3">
-    <div class="flex-1">
+  <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,240px)]">
+    <label class="field">
+      <span class="field-label">Поиск</span>
       <input
         type="text"
-        placeholder="Поиск по номеру..."
+        placeholder="Номер кладовой"
         [value]="search()"
         (input)="setSearch($any($event.target).value)"
-        class="w-full px-3 py-2 bg-brand-surface border border-brand-line rounded-md text-sm text-brand-text placeholder:text-brand-muted outline-none focus:border-brand-accent"
+        class="input"
       />
-    </div>
+    </label>
 
-    <select
-      [value]="statusFilter()"
-      (change)="setStatusFilter($any($event.target).value)"
-      class="px-3 py-2 bg-brand-surface border border-brand-line rounded-md text-sm text-brand-text outline-none"
-    >
-      <option value="all">Все статусы</option>
-      <option value="free">Свободно</option>
-      <option value="occupied">Занято</option>
-      <option value="locked">Забронировано</option>
-    </select>
+    <label class="field">
+      <span class="field-label">Статус</span>
+      <select [value]="statusFilter()" (change)="setStatusFilter($any($event.target).value)" class="input">
+        <option value="all">Все статусы</option>
+        <option value="free">Свободно</option>
+        <option value="occupied">Занято</option>
+        <option value="locked">Забронировано</option>
+      </select>
+    </label>
   </div>
 
   @if (updateError() && !selectedStorage()) {
-    <div
-      class="flex items-start justify-between gap-3 rounded-lg border border-status-overdue/20 bg-status-overdue/10 px-4 py-3 text-sm text-status-overdue"
-    >
-      <span>{{ updateError() }}</span>
-      <button type="button" class="text-xs opacity-70 hover:opacity-100" (click)="updateError.set(null)">
-        ✕
+    <div class="note note-danger flex items-center justify-between gap-3" role="alert">
+      <span class="font-bold">{{ updateError() }}</span>
+      <button type="button" class="icon-btn" aria-label="Скрыть сообщение" (click)="updateError.set(null)">
+        <i class="fas fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
   }
 
-  <!-- Loading -->
+  <app-result-count [query]="search() + '|' + statusFilter()" [count]="loading() || error() ? null : filteredStorages().length" />
   @if (loading()) {
-    <div class="bg-brand-surface border border-brand-line rounded-lg overflow-hidden">
-      <div class="h-12 animate-pulse border-b border-brand-line"></div>
-
-      @for (item of [1, 2, 3, 4, 5]; track item) {
-        <div class="h-14 animate-pulse border-b border-brand-line"></div>
+    <div class="grid gap-3" role="status" aria-label="Загрузка">
+      @for (item of [1, 2, 3, 4]; track item) {
+        <div class="skeleton h-16"></div>
       }
     </div>
-  }
-
-  <!-- Error -->
-  @else if (error()) {
+  } @else if (error()) {
     <app-load-error message="Не удалось загрузить список кладовок." (retry)="loadStorages()" />
-  }
+  } @else if (!filteredStorages().length) {
+    <p class="card empty">Кладовые не найдены.</p>
+  } @else {
+    <div class="card table-wrap">
+      <table class="table" role="table" aria-label="Кладовые">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Номер</th>
+            <th role="columnheader" scope="col">Статус</th>
+            <th role="columnheader" scope="col">Площадь</th>
+            <th role="columnheader" scope="col">Подъезд</th>
+            <th role="columnheader" scope="col">Этаж</th>
+            <th role="columnheader" scope="col"><span class="sr-only">Действия</span></th>
+          </tr>
+        </thead>
 
-  <!-- Table -->
-  @else {
-    <div class="bg-brand-surface border border-brand-line rounded-lg overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b border-brand-line text-left">
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Номер</th>
-
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Площадь</th>
-
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Подъезд</th>
-
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Этаж</th>
-
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Статус</th>
-
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted text-right">Действия</th>
+        <tbody role="rowgroup">
+          @for (storage of filteredStorages(); track storage.id) {
+            <tr role="row">
+              <td role="cell">
+                <span class="plate" [class.plate-free]="storage.status === 'free'">{{ storage.number }}</span>
+              </td>
+              <td role="cell" class="main">
+                <span
+                  class="tag"
+                  [class.tag-free]="storage.status === 'free'"
+                  [class.tag-held]="storage.status === 'locked'"
+                  [class.tag-occupied]="storage.status === 'occupied'"
+                >
+                  <i
+                    class="fas"
+                    [class]="storage.status === 'free' ? 'fa-box-open' : storage.status === 'locked' ? 'fa-clock' : 'fa-lock'"
+                    aria-hidden="true"
+                  ></i>
+                  {{ statusLabel(storage.status) }}
+                </span>
+              </td>
+              <td role="cell" data-label="Площадь"><span class="num">{{ formatArea(storage.area) }}</span></td>
+              <td role="cell" data-label="Подъезд">{{ storage.entrance }}</td>
+              <td role="cell" data-label="Этаж"><span class="num">{{ storage.floor }}</span></td>
+              <td role="cell" class="actions right">
+                <button
+                  type="button"
+                  (click)="openStorage(storage)"
+                  [attr.aria-label]="'Открыть кладовую ' + storage.number"
+                  class="btn btn-sm btn-outline"
+                >
+                  Открыть
+                </button>
+              </td>
             </tr>
-          </thead>
-
-          <tbody>
-            @for (storage of filteredStorages(); track storage.id) {
-              <tr
-                class="border-b border-brand-line last:border-b-0 hover:bg-brand-elevated/40 transition-colors"
-              >
-                <td class="px-5 py-4 font-medium text-brand-text">
-                  {{ storage.number }}
-                </td>
-
-                <td class="px-5 py-4 text-brand-muted">{{ storage.area }} м²</td>
-
-                <td class="px-5 py-4 text-brand-muted">
-                  {{ storage.entrance }}
-                </td>
-
-                <td class="px-5 py-4 text-brand-muted">
-                  {{ storage.floor }}
-                </td>
-
-                <td class="px-5 py-4">
-                  <span
-                    class="inline-flex items-center px-2 py-1 rounded text-xs font-medium"
-                    [class.bg-brand-accent]="storage.status === 'free'"
-                    [class.text-brand-bg]="storage.status === 'free'"
-                    [class.bg-brand-elevated]="storage.status !== 'free'"
-                    [class.text-brand-muted]="storage.status !== 'free'"
-                  >
-                    {{ statusLabel(storage.status) }}
-                  </span>
-                </td>
-
-                <td class="px-5 py-4 text-right">
-                  <button
-                    type="button"
-                    (click)="openStorage(storage)"
-                    class="text-xs text-brand-muted hover:text-brand-text transition-colors"
-                  >
-                    Открыть
-                  </button>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="6" class="px-5 py-12 text-center text-sm text-brand-muted">
-                  Кладовые не найдены.
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+          }
+        </tbody>
+      </table>
     </div>
   }
 </div>
@@ -159,82 +130,35 @@
 />
 
 @if (deleteTarget(); as storage) {
-  <div
-    class="fixed inset-0 z-[60] flex items-center justify-center p-4"
-    role="dialog"
-    aria-modal="true"
-  >
-    <!-- Backdrop -->
-    <button
-      type="button"
-      class="absolute inset-0 bg-black/60 backdrop-blur-sm"
-      aria-label="Закрыть"
-      (click)="closeDelete()"
-    ></button>
-
-    <!-- Modal -->
+  <div class="dialog-dim z-[65]" (appBackdropClose)="closeDelete()">
     <div
-      class="relative z-10 w-full max-w-md rounded-xl bg-brand-surface border border-brand-line shadow-2xl"
-      (click)="$event.stopPropagation()"
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="storage-delete-title"
+      appFocusTrap
+      (keydown.escape)="closeDelete()"
     >
-      <!-- Header -->
-      <div class="px-6 py-5 border-b border-brand-line">
-        <h2 class="text-lg font-semibold text-brand-text">Удалить кладовую?</h2>
+      <h2 id="storage-delete-title" class="section-title">Удалить кладовую?</h2>
+      <p class="text-brand-muted">Это действие нельзя отменить.</p>
 
-        <p class="mt-1 text-sm text-brand-muted">Это действие нельзя отменить.</p>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span class="plate">{{ storage.number }}</span>
+        <p>
+          Площадь <b class="num">{{ formatArea(storage.area) }}</b>, этаж <b class="num">{{ storage.floor }}</b>
+        </p>
       </div>
 
-      <!-- Content -->
-      <div class="px-6 py-5">
-        <div class="rounded-lg border border-brand-line bg-brand-elevated/40 p-4">
-          <p class="text-xs text-brand-muted">Кладовая</p>
+      @if (deleteError(); as error) {
+        <p class="note note-danger font-bold" role="alert">{{ error }}</p>
+      }
 
-          <p class="mt-1 text-sm font-medium text-brand-text">№{{ storage.number }}</p>
-
-          <div class="mt-3 flex gap-6">
-            <div>
-              <p class="text-xs text-brand-muted">Площадь</p>
-
-              <p class="mt-1 text-sm text-brand-text">{{ storage.area }} м²</p>
-            </div>
-
-            <div>
-              <p class="text-xs text-brand-muted">Этаж</p>
-
-              <p class="mt-1 text-sm text-brand-text">
-                {{ storage.floor }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        @if (deleteError(); as error) {
-          <div
-            class="mt-4 rounded-lg border border-status-overdue/20 bg-status-overdue/10 px-4 py-3 text-sm text-status-overdue"
-          >
-            {{ error }}
-          </div>
-        }
-      </div>
-
-      <!-- Footer -->
-      <div class="flex items-center justify-end gap-2 px-6 py-4 border-t border-brand-line">
-        <button
-          type="button"
-          [disabled]="deleting()"
-          class="px-3 py-2 rounded-md text-sm text-brand-muted hover:bg-brand-elevated hover:text-brand-text transition-colors disabled:opacity-50"
-          (click)="closeDelete()"
-        >
-          Отмена
-        </button>
-
-        <button
-          type="button"
-          [disabled]="deleting()"
-          class="px-4 py-2 rounded-md bg-status-overdue text-white text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
-          (click)="deleteStorage()"
-        >
+      <div class="mt-2 grid gap-2.5 sm:grid-cols-2">
+        <button type="button" [disabled]="deleting()" class="btn btn-danger-solid" (click)="deleteStorage()">
           {{ deleting() ? 'Удаление...' : 'Удалить' }}
+        </button>
+        <button type="button" data-autofocus [disabled]="deleting()" class="btn btn-outline" (click)="closeDelete()">
+          Отмена
         </button>
       </div>
     </div>

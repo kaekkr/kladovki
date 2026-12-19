@@ -11,6 +11,7 @@ import { LegalService } from '../../../../../core/services/legal';
 import { PaymentService } from '../../../../../core/services/payment';
 import { ConsentCheckbox } from '../../../../../shared/components/consent-checkbox/consent-checkbox';
 import { KaspiPhone } from '../../../../../shared/components/kaspi-phone/kaspi-phone';
+import { FocusTrap } from '../../../../../shared/directives/focus-trap';
 import { LoadError } from '../../../../../shared/components/load-error/load-error';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { formatPhone, normalizePhone, phoneProblem } from '../../../../../core/utils/phone';
@@ -28,17 +29,20 @@ import { requestStatusLabel, requestTitle } from '../../../../../core/utils/requ
 import {
   canRenew,
   isUnpaidExpired,
+  overdueAdvice,
+  RENEW_OPTIONS,
   renewalEndsAt,
   renewalPrice,
   rentalDisplayEndsAt,
   rentalStatusLabel,
   rentalTotalCost,
 } from '../../../../../core/utils/rental-display';
+import { Money } from '../../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-client-rental-details',
   standalone: true,
-  imports: [RouterLink, ConsentCheckbox, KaspiPhone, LoadError, TariffChoice, TransferSuccessor],
+  imports: [Money, RouterLink, FocusTrap, ConsentCheckbox, KaspiPhone, LoadError, TariffChoice, TransferSuccessor],
   templateUrl: './rental-details.html',
 })
 export class ClientRentalDetails implements OnDestroy {
@@ -64,7 +68,7 @@ export class ClientRentalDetails implements OnDestroy {
   canRenew = canRenew;
   /** Blocked residents and former owners can't pay a further period (the server refuses too). */
   mayPay = computed(() => canBook(this.auth.currentUser()));
-  renewOptions = [1, 3, 6, 12];
+  renewOptions = RENEW_OPTIONS;
   renewMonths = signal(1);
   renewing = signal(false);
   renewError = signal<string | null>(null);
@@ -85,6 +89,23 @@ export class ClientRentalDetails implements OnDestroy {
     return area === null || tariff === null ? null : renewalPrice(area, tariff, this.renewMonths());
   });
 
+  /**
+   * ≈ debt that stays after the chosen renewal; 0 when it covers the overdue time.
+   * The server moves the rental to the current tariff on payment, so the rest is counted at that price.
+   */
+  debtAfterRenewal = computed(() => {
+    const r = this.rental();
+    if (!r) return 0;
+    const area = this.storageArea();
+    const tariff = this.tariff();
+    const price = area === null || tariff === null ? r.price_per_month : renewalPrice(area, tariff, 1);
+    return rentalDebt({ status: r.status, ends_at: this.renewEnds(), price_per_month: price });
+  });
+  overdueAdvice = computed(() => {
+    const r = this.rental();
+    return r ? overdueAdvice(r, this.mayPay()) : '';
+  });
+
   requests = signal<TenantRequest[]>([]);
   requestTitle = requestTitle;
   requestStatusLabel = requestStatusLabel;
@@ -94,6 +115,8 @@ export class ClientRentalDetails implements OnDestroy {
   terminateComment = signal('');
 
   pendingChoice = computed(() => this.requests().find((r) => r.status === 'awaiting_choice') ?? null);
+  /** The choice stays open after the paid term ends, but not once the rental itself is closed. */
+  choiceShown = computed(() => this.rental()?.status === 'active' && !!this.pendingChoice());
   openTermination = computed(
     () =>
       this.requests().find((r) => r.type === 'early_termination' && r.status === 'open') ?? null,
@@ -116,6 +139,14 @@ export class ClientRentalDetails implements OnDestroy {
   periodLabel = computed(() => {
     const r = this.rental();
     return r ? rentalPeriodLabel(r.starts_at, this.displayEndsAt(r)) : '—';
+  });
+  /** How much of the paid period has passed, for the bar under the number plate. */
+  periodUsed = computed(() => {
+    const r = this.rental();
+    if (!r) return 0;
+    const start = new Date(r.starts_at).getTime();
+    const end = new Date(r.ends_at).getTime();
+    return end > start ? Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100)) : 0;
   });
   debt = computed(() => {
     const r = this.rental();
@@ -142,14 +173,14 @@ export class ClientRentalDetails implements OnDestroy {
   statusClass(status: RentalStatus): string {
     switch (status) {
       case 'active':
-        return 'bg-brand-accent/10 text-brand-accent';
+        return 'tag-ok';
       case 'locked':
-        return 'bg-status-locked/10 text-status-locked';
+        return 'tag-held';
       case 'expired':
       case 'cancelled':
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
       default:
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
     }
   }
 
@@ -367,6 +398,11 @@ export class ClientRentalDetails implements OnDestroy {
     return !!r && r.status === 'active' && !this.isOverdue(r.ends_at) && !this.openTermination();
   }
 
+  /** The termination form shows its own error; otherwise it goes next to the tariff choice. */
+  terminateFormShown(): boolean {
+    return this.canTerminate() && this.terminateOpen();
+  }
+
   terminate(): void {
     const rental = this.rental();
     if (!rental) return;
@@ -449,7 +485,11 @@ export class ClientRentalDetails implements OnDestroy {
             this.renewConsent.set(false);
             this.renewMonths.set(1);
             this.loadRequests(rentalId); // the offered extension counts from the new end
-            this.renewMessage.set(`Аренда продлена до ${this.formatDate(r.ends_at)}.`);
+            this.renewMessage.set(
+              this.isOverdue(r.ends_at)
+                ? `Оплачено до ${this.formatDate(r.ends_at)}. Долг закрыт частично: осталось ≈ ${this.formatMoney(this.debt())}.`
+                : `Аренда продлена до ${this.formatDate(r.ends_at)}.`,
+            );
           } else {
             giveUpWhenLate();
           }

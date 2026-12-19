@@ -2,11 +2,12 @@ import { Component, inject } from '@angular/core';
 import { NotificationService } from '../../../../core/services/notification';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { RouterLink } from '@angular/router';
+import { Logo } from '../../../../shared/components/logo/logo';
 
 @Component({
   selector: 'app-client-header',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, Logo],
   templateUrl: './header.html',
 })
 export class ClientHeader {
