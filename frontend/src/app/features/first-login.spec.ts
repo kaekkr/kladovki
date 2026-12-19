@@ -54,7 +54,10 @@ describe('first login with a temporary password', () => {
     harness.detectChanges();
     expect(el.querySelector('[role=dialog]')).toBeNull();
     expect(el.textContent).toContain('Данные страницы');
-    expect(asked().filter((url) => url === '/page-data')).toHaveLength(1);
+    const loaded = asked();
+    expect(loaded.filter((url) => url === '/page-data')).toHaveLength(1);
+    // The shell appears after the navigation has ended and still loads the «Заявки» counter.
+    expect(loaded.some((url) => url.endsWith('/requests/open-count'))).toBe(role === 'admin');
     expect(document.activeElement).toBe(el.querySelector('main'));
   });
 });

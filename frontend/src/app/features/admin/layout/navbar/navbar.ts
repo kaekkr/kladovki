@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter } from 'rxjs';
+import { filter, startWith } from 'rxjs';
 
 import { AdminBadges } from '../admin-badges';
 
@@ -19,11 +19,12 @@ export class AdminNavbar {
   openRequests = this.badges.openRequests;
 
   constructor() {
-    // Initial load + after each navigation. The navbar is created during the
-    // first navigation, so its NavigationEnd covers the initial load too.
+    // At once (the shell is rendered after the first NavigationEnd, or only once a
+    // temporary password is replaced) and after each navigation.
     inject(Router)
       .events.pipe(
         filter((e) => e instanceof NavigationEnd),
+        startWith(null),
         takeUntilDestroyed(inject(DestroyRef)),
       )
       .subscribe(() => this.badges.refresh());
