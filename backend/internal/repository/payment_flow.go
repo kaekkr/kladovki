@@ -145,7 +145,7 @@ func checkRenewable(ctx context.Context, tx *sql.Tx, rentalID, userID string) er
 
 // applyRenewal extends an active rental from its current end (so an overdue
 // period is paid first). If the rental has ended meanwhile, a refund request is opened.
-func applyRenewal(ctx context.Context, tx *sql.Tx, paymentID, rentalID string, months int, amount int64) error {
+func applyRenewal(ctx context.Context, tx *sql.Tx, paymentID, rentalID string, months int, amount int64, invoicedAt time.Time) error {
 	var status string
 	var endsAt time.Time
 	err := tx.QueryRowContext(ctx, `SELECT status, ends_at FROM rentals WHERE id = $1 FOR UPDATE`, rentalID).
@@ -172,15 +172,26 @@ func applyRenewal(ctx context.Context, tx *sql.Tx, paymentID, rentalID string, m
 		}
 		return ErrPaidButStorageTaken
 	}
+	invoicePrice := amount / int64(months)
+	price, err := priceForLateInvoice(ctx, tx, rentalID, invoicePrice, invoicedAt, false)
+	if err != nil {
+		return err
+	}
+	difference := (invoicePrice - price) * int64(months)
 	// Re-anchor the remaining value: what was left unused plus the whole
-	// renewal, running down from now (or from the old end when overdue —
+	// renewal (without a late invoice's difference), running down from now (or from the old end when overdue —
 	// that overdue time is used up already) to the new end.
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE rentals r
 		SET ends_at = $2, total_paid = r.total_paid + $3, months = r.months + $4, price_per_month = $5,
-		    value_left = `+remainingValueRoundedSQL+` + $3, value_at = LEAST(now(), r.ends_at)
-		WHERE r.id = $1`, rentalID, endsAt.UTC().AddDate(0, months, 0), amount, months, amount/int64(months)); err != nil {
+		    value_left = `+remainingValueRoundedSQL+` + $6, value_at = LEAST(now(), r.ends_at)
+		WHERE r.id = $1`, rentalID, endsAt.UTC().AddDate(0, months, 0), amount, months, price, amount-difference); err != nil {
 		return fmt.Errorf("repository.applyRenewal extend: %w", err)
+	}
+	if difference > 0 {
+		if err := askAboutLateInvoice(ctx, tx, rentalID, amount, invoicePrice, price, difference); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }
@@ -269,9 +280,10 @@ func (r *Repo) ActivatePaidRental(ctx context.Context, paymentID string) error {
 	var rentalID, payStatus, kind string
 	var amount int64
 	var payMonths int
+	var invoicedAt time.Time
 	err = tx.QueryRowContext(ctx, `
-		SELECT rental_id, status, amount, kind, months FROM payments WHERE id = $1 FOR UPDATE`,
-		paymentID).Scan(&rentalID, &payStatus, &amount, &kind, &payMonths)
+		SELECT rental_id, status, amount, kind, months, created_at FROM payments WHERE id = $1 FOR UPDATE`,
+		paymentID).Scan(&rentalID, &payStatus, &amount, &kind, &payMonths, &invoicedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
@@ -279,22 +291,30 @@ func (r *Repo) ActivatePaidRental(ctx context.Context, paymentID string) error {
 		return fmt.Errorf("repository.ActivatePaidRental get payment: %w", err)
 	}
 	if payStatus == string(models.PaymentStatusSuccess) {
-		return nil // already processed
+		return alreadyApplied(ctx, tx, paymentID)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE payments SET status = 'success' WHERE id = $1`, paymentID); err != nil {
 		return fmt.Errorf("repository.ActivatePaidRental mark payment: %w", err)
 	}
+	if err := lockPayer(ctx, tx, paymentID); err != nil {
+		return err
+	}
+	if err := lockTariffForPayment(ctx, tx, rentalID); err != nil {
+		return err
+	}
 	if kind == PaymentKindRenewal {
-		return applyRenewal(ctx, tx, paymentID, rentalID, payMonths, amount)
+		return applyRenewal(ctx, tx, paymentID, rentalID, payMonths, amount, invoicedAt)
 	}
 
 	var storageID, rentalStatus string
 	var months int
+	var bookedPrice int64
+	var bookedAt time.Time
 	err = tx.QueryRowContext(ctx, `
-		SELECT r.storage_id, r.status, r.months
+		SELECT r.storage_id, r.status, r.months, r.price_per_month, r.created_at
 		FROM rentals r JOIN storages s ON s.id = r.storage_id
 		WHERE r.id = $1
-		FOR UPDATE OF r, s`, rentalID).Scan(&storageID, &rentalStatus, &months)
+		FOR UPDATE OF r, s`, rentalID).Scan(&storageID, &rentalStatus, &months, &bookedPrice, &bookedAt)
 	if err != nil {
 		return fmt.Errorf("repository.ActivatePaidRental get rental: %w", err)
 	}
@@ -339,10 +359,8 @@ func (r *Repo) ActivatePaidRental(ctx context.Context, paymentID string) error {
 		return ErrPaidButStorageTaken
 	}
 
-	if _, err := tx.ExecContext(ctx, `
-		UPDATE rentals SET status = 'active', starts_at = $1, ends_at = $2, total_paid = $3
-		WHERE id = $4`, now, now.AddDate(0, months, 0), amount, rentalID); err != nil {
-		return fmt.Errorf("repository.ActivatePaidRental activate: %w", err)
+	if err := activateBooking(ctx, tx, rentalID, months, amount, bookedPrice, bookedAt, now); err != nil {
+		return err
 	}
 	// The tenant who handed the storage over (transfer by ИИН) is closed now.
 	if err := closePreviousTenant(ctx, tx, storageID, rentalID); err != nil {
@@ -354,6 +372,45 @@ func (r *Repo) ActivatePaidRental(ctx context.Context, paymentID string) error {
 		return fmt.Errorf("repository.ActivatePaidRental occupy storage: %w", err)
 	}
 	return tx.Commit()
+}
+
+// alreadyApplied is the outcome of a payment that was processed before, so a
+// repeated webhook repeats the same notices: nil, or ErrPaidButStorageTaken if
+// the money is being returned.
+func alreadyApplied(ctx context.Context, tx *sql.Tx, paymentID string) error {
+	var refunded bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (
+		SELECT 1 FROM requests WHERE type = 'payment_refund' AND payment_id = $1)`, paymentID).Scan(&refunded); err != nil {
+		return fmt.Errorf("repository.alreadyApplied: %w", err)
+	}
+	if refunded {
+		return ErrPaidButStorageTaken
+	}
+	return nil
+}
+
+// activateBooking starts the paid period. A booking priced before a tariff
+// reduction starts at the new price, and the tenant is asked about the difference.
+func activateBooking(ctx context.Context, tx *sql.Tx, rentalID string, months int, amount, bookedPrice int64, bookedAt, now time.Time) error {
+	price, err := priceForLateInvoice(ctx, tx, rentalID, bookedPrice, bookedAt, true)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE rentals SET status = 'active', starts_at = $1, ends_at = $2, total_paid = $3
+		WHERE id = $4`, now, now.AddDate(0, months, 0), amount, rentalID); err != nil {
+		return fmt.Errorf("repository.ActivatePaidRental activate: %w", err)
+	}
+	difference := (bookedPrice - price) * int64(months)
+	if difference <= 0 {
+		return nil
+	}
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE rentals SET price_per_month = $2, value_left = $3, value_at = starts_at WHERE id = $1`,
+		rentalID, price, amount-difference); err != nil {
+		return fmt.Errorf("repository.ActivatePaidRental reprice: %w", err)
+	}
+	return askAboutLateInvoice(ctx, tx, rentalID, amount, bookedPrice, price, difference)
 }
 
 // MarkPaymentFailed records a cancelled/expired/failed invoice. Successful payments are never downgraded.

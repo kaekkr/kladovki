@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { User, UserStatus } from '../../../../core/auth/auth.models';
-import { ResidentService, ReviewAction } from '../../../../core/services/resident';
+import { EgovTest, ResidentService, ReviewAction } from '../../../../core/services/resident';
 import { propertyLabel, residentStatusLabel } from '../../../../core/utils/resident-display';
 import { matchesSearch } from '../../../../core/utils/admin-search';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
 import { AdminConfirm } from '../../components/confirm-dialog/confirm';
+import { EgovTestSwitch } from './egov-test-switch';
 import { AdminBadges } from '../../layout/admin-badges';
 
 type Filter = UserStatus | 'all';
@@ -17,7 +18,7 @@ type Filter = UserStatus | 'all';
 @Component({
   selector: 'app-admin-residents',
   standalone: true,
-  imports: [DatePipe, FormsModule, LoadError],
+  imports: [DatePipe, EgovTestSwitch, FormsModule, LoadError],
   templateUrl: './residents.html',
 })
 export class AdminResidents {
@@ -31,6 +32,9 @@ export class AdminResidents {
   error = signal(false);
   filter = signal<Filter>('all');
   search = signal('');
+
+  /** Set only on test deployments (the egov stub). */
+  egovTest = signal<EgovTest | null>(null);
 
   // Block dialog (optional reason)
   active = signal<User | null>(null);
@@ -87,6 +91,14 @@ export class AdminResidents {
 
   constructor() {
     this.load();
+    this.loadEgovTest();
+  }
+
+  loadEgovTest(): void {
+    this.residents.egovTest().subscribe({
+      next: (state) => this.egovTest.set(state.available ? state : null),
+      error: () => this.egovTest.set(null), // only a testing aid: the page works without it
+    });
   }
 
   load(): void {

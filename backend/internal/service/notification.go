@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/kaekkr/kladovki/internal/models"
 	"github.com/kaekkr/kladovki/internal/notify"
+	"github.com/kaekkr/kladovki/internal/repository"
 )
 
 // Notification kinds.
@@ -254,6 +256,24 @@ func (s *Service) notifyPaymentSuccess(ctx context.Context, paymentID string) {
 	}, "paid:"+paymentID)
 }
 
+// notifyLateInvoice: the invoice was sent before a tariff reduction and paid
+// after it, so the tenant has a difference to decide about.
+func (s *Service) notifyLateInvoice(ctx context.Context, paymentID string) {
+	q, err := s.repo.LateInvoiceQuestion(ctx, paymentID)
+	if err != nil {
+		if !errors.Is(err, repository.ErrNotFound) {
+			log.Printf("notifyLateInvoice %s: %v", paymentID, err)
+		}
+		return
+	}
+	s.Notify(ctx, q.UserID, KindTariffRecalc, notify.Message{
+		Title: "Тариф снижен — выберите перерасчёт",
+		Body: fmt.Sprintf("Счёт за кладовку №%s был выставлен до снижения тарифа: %s в месяц вместо %s. Вам положено %s%s: %s или запросите возврат.",
+			q.StorageNumber, money(q.OldPrice), money(q.NewPrice), money(q.Amount), carriedNote(q), extendOffer(q)),
+		Link: "/app/rentals/" + q.RentalID,
+	}, "req:"+q.ID)
+}
+
 func (s *Service) notifyRefundNeeded(ctx context.Context, paymentID string) {
 	rentalID, err := s.repo.RentalIDForPayment(ctx, paymentID)
 	if err != nil {
@@ -314,6 +334,9 @@ func (s *Service) notifyTariffChange(ctx context.Context, jkID string, oldTariff
 func carriedNote(q *models.Request) string {
 	if q.CarriedAmount == 0 {
 		return ""
+	}
+	if q.LateInvoice {
+		return fmt.Sprintf(" (включая %s, по которым вы ещё не ответили)", money(q.CarriedAmount))
 	}
 	return fmt.Sprintf(" (включая %s с прошлого снижения)", money(q.CarriedAmount))
 }

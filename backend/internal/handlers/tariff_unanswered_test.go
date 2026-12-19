@@ -65,7 +65,8 @@ func TestSecondDecreaseAddsToTheUnansweredDifference(t *testing.T) {
 	}
 }
 
-// An invoice sent at the old price and paid after the reduction keeps its worth.
+// An invoice sent at the old price and paid after the reduction keeps its worth,
+// and its own difference joins the unanswered one (see late_invoice_test.go).
 func TestOldInvoicePaidAfterTheReductionKeepsItsValue(t *testing.T) {
 	for _, choice := range []string{"refund", "extend"} {
 		e := newTestEnv(t)
@@ -78,16 +79,16 @@ func TestOldInvoicePaidAfterTheReductionKeepsItsValue(t *testing.T) {
 		if price != 81000 {
 			t.Fatalf("test data: renewal = %d", price)
 		}
-		e.setTariff(1400) // 20 250 unused → 1 350 owed, 18 900 left
+		e.setTariff(1400) // 20 250 unused → 1 350 owed; the invoice: 12 × 450 = 5 400
 		e.webhook(paidEvent(invoice), "valid")
 		q := e.tariffRequests("/requests/my", e.resident)[0]
 		e.answer(q.ID, choice)
-		want := int64(18900 + 81000)
+		want := int64(18900 + 75600)
 		if choice == "extend" {
 			want += q.Amount
 		}
-		if got := e.earlyTerminationAmount(e.resident, id); !near(q.Amount, 1350) || !near(got, want) {
-			t.Fatalf("%s: difference %d, left after the answer %d, want 1350 and %d", choice, q.Amount, got, want)
+		if got := e.earlyTerminationAmount(e.resident, id); !near(q.Amount, 6750) || !near(got, want) {
+			t.Fatalf("%s: difference %d, left after the answer %d, want 6750 and %d", choice, q.Amount, got, want)
 		}
 	}
 }

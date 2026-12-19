@@ -321,6 +321,22 @@ var migrations = []string{
 	                            ELSE GREATEST(0, v.unused - v.amount) END)::bigint
 	FROM v WHERE r.id = v.rental_id AND r.status = 'active'`,
 
+	// The difference of an invoice sent before a reduction and paid after it.
+	`ALTER TABLE requests ADD COLUMN IF NOT EXISTS late_invoice BOOLEAN NOT NULL DEFAULT false`,
+
+	// The area a booking was priced with: the unit can be edited once the hold lapses.
+	`ALTER TABLE rentals ADD COLUMN IF NOT EXISTS booked_area NUMERIC(8,2)`,
+	// The payment a payment_refund returns (NULL in older requests).
+	`ALTER TABLE requests ADD COLUMN IF NOT EXISTS payment_id TEXT`,
+
+	// What testers told the egov stub (who owns their premises). A real register
+	// never reads it.
+	`CREATE TABLE IF NOT EXISTS egov_test_rights (
+		holder     TEXT PRIMARY KEY,
+		owns       BOOLEAN NOT NULL,
+		changed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+	)`,
+
 	// Set at login when egov no longer lists the resident as an owner in their
 	// ЖК; cleared when it does again. They can sign in but not rent or renew.
 	`ALTER TABLE users ADD COLUMN IF NOT EXISTS ownership_lost_at TIMESTAMPTZ`,

@@ -119,6 +119,8 @@ func (h *Handler) Register(r *gin.Engine) {
 		{
 			residents.GET("/jk/:jk_id", h.ListResidents)
 			residents.GET("/pending-count", h.CountPendingResidents)
+			residents.GET("/egov-test", h.OwnershipSimulation)
+			residents.PUT("/:id/egov-test", h.SimulateOwnership)
 			residents.PATCH("/:id/:action", h.ReviewResident)
 			residents.POST("/:id/reset-password", h.ResetResidentPassword)
 		}

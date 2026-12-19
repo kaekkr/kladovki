@@ -34,6 +34,15 @@ describe('TariffCalculation', () => {
     expect(text(request)).not.toContain('прошлого снижения');
   });
 
+  it('explains an invoice paid after the reduction', () => {
+    const t = text({ ...request, late_invoice: true, amount: 5850, carried_amount: 450, unused_value: 81000 });
+    expect(t).toContain('из неотвеченного перерасчёта');
+    expect(t).not.toContain('прошлого снижения');
+    expect(t).toContain('Счёт выставлен до снижения тарифа');
+    expect(t).toContain('Оплачено по счёту');
+    expect(t).not.toContain('не использовано');
+  });
+
   it('shows no extension for a refund, and only the difference for older requests', () => {
     expect(text({ ...request, choice: 'refund' })).not.toContain('Продление');
     expect(text({ ...request, unused_value: undefined })).not.toContain('не использовано');

@@ -48,8 +48,11 @@ type Request struct {
 	// UnusedValue is 0 for requests from before 2026-12-19.
 	UnusedValue int64 `json:"unused_value,omitempty"`
 	// CarriedAmount: the difference of an earlier reduction the tenant hadn't answered.
-	CarriedAmount int64      `json:"carried_amount,omitempty"`
-	EndsBefore    *time.Time `json:"ends_before,omitempty"` // paid until, on the day of the reduction
+	CarriedAmount int64 `json:"carried_amount,omitempty"`
+	// LateInvoice: the difference is of an invoice sent before the reduction and
+	// paid after it: UnusedValue is that payment, CreatedAt the day it was paid.
+	LateInvoice bool       `json:"late_invoice,omitempty"`
+	EndsBefore  *time.Time `json:"ends_before,omitempty"` // paid until, on the day of the reduction
 	// ExtendUntil: the end date the free extension gives (offered or applied).
 	ExtendUntil *time.Time `json:"extend_until,omitempty"`
 }

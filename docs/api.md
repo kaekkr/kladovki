@@ -99,7 +99,7 @@ The texts live in `backend/internal/legal/texts/` (Russian + Kazakh). Each docum
 |---|---|---|---|
 | GET | `/requests/my` | 🔑 | The caller's requests |
 | POST | `/requests/:id/choice` | 🔑 owner | `{choice: "extend" \| "refund"}` for a tariff_recalc request |
-| GET | `/requests/jk/:jk_id` | 🛡 ЖК | All requests of the ЖК. A tariff_recalc also has `unused_value`, `carried_amount`, `ends_before`, `extend_until` |
+| GET | `/requests/jk/:jk_id` | 🛡 ЖК | All requests of the ЖК. A tariff_recalc also has `unused_value`, `carried_amount`, `late_invoice`, `ends_before`, `extend_until` |
 | GET | `/requests/open-count` | 🛡 | `{open}` for the nav badge |
 | PATCH | `/requests/:id/resolve` | 🛡 ЖК | `{action: "approve" \| "reject", comment?}` |
 
@@ -124,6 +124,8 @@ Only owners of a flat or commercial premises may rent (user agreement п. 2.1). 
 |---|---|---|---|
 | GET | `/residents/jk/:jk_id?status=` | 🛡 ЖК | Residents of the ЖК, optionally by status |
 | GET | `/residents/pending-count` | 🛡 | `{pending}` (legacy accounts; no longer shown in the UI) |
+| GET | `/residents/egov-test` | 🛡 | Test deployments (egov stub): `{available, former_owner_ids}` |
+| PUT | `/residents/:id/egov-test` | 🛡 ЖК | `{owns}`: what the stub answers about this resident from now on. 403 with any other register |
 | PATCH | `/residents/:id/approve` | 🛡 ЖК | Unblock: only from `blocked` (409 otherwise). It never activates an account egov hasn't confirmed |
 | PATCH | `/residents/:id/reject` | 🛡 ЖК | `{comment}`, **required**. Only from `pending` (legacy); not shown in the UI |
 | PATCH | `/residents/:id/block` | 🛡 ЖК | `{comment?}`. Only from `active` (409 otherwise). Existing rentals stay; no new bookings or renewals |

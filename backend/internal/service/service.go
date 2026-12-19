@@ -48,7 +48,7 @@ type Service struct {
 // New uses the egov stub with the oldest ЖК that has a cadastral number as the
 // test ЖК; main swaps in another registry via SetPropertyRegistry.
 func New(repo *repository.Repo) *Service {
-	return &Service{repo: repo, registry: egov.Stub{Complex: repo.TestJKCadastral}}
+	return &Service{repo: repo, registry: egov.Stub{Complex: repo.TestJKCadastral, Rights: repo.TestOwnership}}
 }
 
 func (s *Service) Repo() *repository.Repo { return s.repo }

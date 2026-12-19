@@ -24,6 +24,8 @@ export interface TenantRequest {
   unused_value?: number;
   /** tariff_recalc: part of amount left from an earlier reduction the tenant hadn't answered. */
   carried_amount?: number;
+  /** The invoice was sent before the reduction and paid after it: unused_value is that payment. */
+  late_invoice?: boolean;
   /** tariff_recalc: paid until, on the day of the reduction. */
   ends_before?: string;
   /** tariff_recalc: end date with the free extension — offered, or applied. */
