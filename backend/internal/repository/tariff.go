@@ -15,6 +15,8 @@ const tariffColumns = `id, jk_id, amount, created_at, updated_at`
 
 // SetTariffWithRecalc saves the tariff and, in the same transaction, asks the
 // tenants whose rental gets cheaper to choose extend/refund. Returns how many.
+// The same tariff again is not a change: it would restart unanswered questions
+// with a new date and amount, and fill the log with repeats.
 func (r *Repo) SetTariffWithRecalc(ctx context.Context, jkID string, amount int64) (int64, error) {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -22,6 +24,14 @@ func (r *Repo) SetTariffWithRecalc(ctx context.Context, jkID string, amount int6
 	}
 	defer tx.Rollback()
 
+	var current int64
+	err = tx.QueryRowContext(ctx, `SELECT amount FROM tariffs WHERE jk_id = $1 FOR UPDATE`, jkID).Scan(&current)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, fmt.Errorf("repository.SetTariffWithRecalc current: %w", err)
+	}
+	if err == nil && current == amount {
+		return 0, nil
+	}
 	if err := setTariffTx(ctx, tx, jkID, amount); err != nil {
 		return 0, err
 	}
@@ -126,7 +136,7 @@ func (r *Repo) TariffHistory(ctx context.Context, jkID string) ([]models.TariffH
 	}
 	defer rows.Close()
 
-	var list []models.TariffHistory
+	list := []models.TariffHistory{}
 	for rows.Next() {
 		var h models.TariffHistory
 		if err := rows.Scan(&h.ID, &h.JKID, &h.Amount, &h.ChangedAt); err != nil {

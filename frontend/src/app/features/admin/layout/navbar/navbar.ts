@@ -17,7 +17,6 @@ import { AdminBadges } from '../admin-badges';
 export class AdminNavbar {
   private badges = inject(AdminBadges);
   openRequests = this.badges.openRequests;
-  pendingResidents = this.badges.pendingResidents;
 
   constructor() {
     // Initial load + after each navigation. The navbar is created during the

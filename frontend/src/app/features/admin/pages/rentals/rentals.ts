@@ -1,4 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { distinctUntilChanged, map } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { Rental, RentalStatus } from '../../../../core/models/rental';
@@ -19,6 +22,8 @@ export class AdminRentals {
   private authService = inject(AuthService);
   private rentalService = inject(RentalService);
   private confirm = inject(AdminConfirm);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   rentals = signal<Rental[]>([]);
 
@@ -47,6 +52,30 @@ export class AdminRentals {
 
   constructor() {
     this.loadRentals();
+    // A notification or a unit card links here with ?rental=<id>.
+    this.route.queryParamMap
+      .pipe(
+        map((params) => params.get('rental')),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((id) => {
+        if (id) this.openLinked(id);
+      });
+  }
+
+  /** Always fetched: the list may still be loading, or be older than the link. */
+  private openLinked(id: string): void {
+    this.actionError.set('');
+    const isCurrent = () => this.route.snapshot.queryParamMap.get('rental') === id;
+    this.rentalService.getById(id).subscribe({
+      next: (rental) => {
+        if (isCurrent()) this.selectedRental.set(rental);
+      },
+      error: () => {
+        if (isCurrent()) this.actionError.set('Не удалось открыть аренду по ссылке. Найдите её в списке.');
+      },
+    });
   }
 
   loadRentals(): void {
@@ -88,6 +117,10 @@ export class AdminRentals {
 
   closeRental(): void {
     this.selectedRental.set(null);
+    if (this.route.snapshot.queryParamMap.has('rental')) {
+      // So the same link opens the card again, and «назад» doesn't reopen it.
+      this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    }
   }
 
   async cancelRental(rental: Rental): Promise<void> {
@@ -107,7 +140,7 @@ export class AdminRentals {
           rentals.map((item) => (item.id === updatedRental.id ? updatedRental : item)),
         );
 
-        this.selectedRental.set(null);
+        this.closeRental();
       },
 
       error: (error) => {
@@ -129,7 +162,7 @@ export class AdminRentals {
         this.rentals.update((list) =>
           list.map((item) => (item.id === updated.id ? updated : item)),
         );
-        this.selectedRental.set(null);
+        this.closeRental();
       },
       error: (err) => {
         this.actionError.set(err?.error?.error || 'Не удалось снять блокировку.');

@@ -26,6 +26,7 @@ const (
 	KindAccountStatus   = "account_status"
 	KindRentalCancelled = "rental_cancelled"
 	KindTransferNew     = "transfer_new"
+	KindOwnershipLost   = "ownership_lost"
 )
 
 // Paid channels (SMS, WhatsApp) are used only for messages that matter.
@@ -171,7 +172,7 @@ func (s *Service) RunReminders(ctx context.Context) error {
 		s.notifyJKAdmins(ctx, r.JKID, KindRentalOverdue, notify.Message{
 			Title: fmt.Sprintf("%s: кладовка №%s", severity, r.StorageNumber),
 			Body:  fmt.Sprintf("Аренда закончилась %s (%s назад). Свяжитесь с арендатором.", end, daysWord(days)),
-			Link:  "/admin/rentals",
+			Link:  adminRentalLink(r.RentalID),
 		}, fmt.Sprintf("overdue:%s:%d", base, week))
 
 		if days > 60 {
@@ -185,12 +186,15 @@ func (s *Service) RunReminders(ctx context.Context) error {
 				Title: fmt.Sprintf("Задолженность более 2 месяцев: кладовка №%s", r.StorageNumber),
 				Body: fmt.Sprintf("Аренда закончилась %s (%s назад). По соглашению (п. 5.2) ОСИ вправе расторгнуть договор и освободить кладовку.",
 					end, daysWord(days)),
-				Link: "/admin/debts",
+				Link: adminRentalLink(r.RentalID),
 			}, "debt60:"+base)
 		}
 	}
 	return nil
 }
+
+// adminRentalLink opens the unit's card (tenant, phone, call button) in the ОСИ panel.
+func adminRentalLink(rentalID string) string { return "/admin/rentals?rental=" + rentalID }
 
 func daysWord(n int) string {
 	if n < 0 {
@@ -281,8 +285,8 @@ func (s *Service) notifyTariffChange(ctx context.Context, jkID string, oldTariff
 		for _, q := range reqs {
 			s.Notify(ctx, q.UserID, KindTariffRecalc, notify.Message{
 				Title: "Тариф снижен — выберите перерасчёт",
-				Body: fmt.Sprintf("Цена кладовки №%s снизилась до %s в месяц. За неиспользованный период вам положено %s: продлите аренду или запросите возврат.",
-					q.StorageNumber, money(q.NewPrice), money(q.Amount)),
+				Body: fmt.Sprintf("С %s цена кладовки №%s снижена: %s вместо %s в месяц. За оплаченный, но не использованный на эту дату период вам положено %s%s: %s или запросите возврат.",
+					kzDate(q.CreatedAt), q.StorageNumber, money(q.NewPrice), money(q.OldPrice), money(q.Amount), carriedNote(q), extendOffer(q)),
 				Link: "/app/rentals/" + q.RentalID,
 			}, "req:"+q.ID)
 		}
@@ -307,12 +311,57 @@ func (s *Service) notifyTariffChange(ctx context.Context, jkID string, oldTariff
 	}
 }
 
+func carriedNote(q *models.Request) string {
+	if q.CarriedAmount == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" (включая %s с прошлого снижения)", money(q.CarriedAmount))
+}
+
+func extendOffer(q *models.Request) string {
+	if q.ExtendUntil == nil {
+		return "продлите аренду"
+	}
+	return "продлите аренду бесплатно до " + kzDate(*q.ExtendUntil)
+}
+
 func (s *Service) notifyNewRequest(ctx context.Context, q *models.Request) {
 	s.notifyJKAdmins(ctx, q.JKID, KindRequestNew, notify.Message{
 		Title: "Новая заявка: досрочное завершение",
 		Body:  fmt.Sprintf("%s просит досрочно завершить аренду кладовки №%s. К возврату: %s.", q.UserName, q.StorageNumber, money(q.Amount)),
 		Link:  "/admin/requests",
 	}, "req:"+q.ID)
+}
+
+// notifyTariffExtended: the tenant chose a longer term; nothing is left to do.
+func (s *Service) notifyTariffExtended(ctx context.Context, q *models.Request) {
+	body := fmt.Sprintf("%s выбрал(а) продление после снижения тарифа по кладовке №%s.", q.UserName, q.StorageNumber)
+	if q.ExtendUntil != nil {
+		body += fmt.Sprintf(" Аренда продлена до %s. Возвращать деньги не нужно.", kzDate(*q.ExtendUntil))
+	}
+	s.notifyJKAdmins(ctx, q.JKID, KindRequestNew, notify.Message{
+		Title: "Арендатор выбрал продление по тарифу",
+		Body:  body,
+		Link:  adminRentalLink(q.RentalID),
+	}, "req:"+q.ID)
+}
+
+// notifyOwnershipLost: at login egov no longer listed the resident as an owner.
+func (s *Service) notifyOwnershipLost(ctx context.Context, u *models.User) {
+	link, unit := "/admin/residents", ""
+	if rentals, err := s.repo.ListRentalsByUser(ctx, u.ID); err == nil {
+		for _, r := range rentals {
+			if r.Status == models.RentalStatusActive {
+				link, unit = adminRentalLink(r.ID), " Арендует кладовку №"+r.StorageNumber+" — освободите её, когда житель вывезет вещи."
+				break
+			}
+		}
+	}
+	s.notifyJKAdmins(ctx, *u.JKID, KindOwnershipLost, notify.Message{
+		Title: "Житель больше не собственник: " + u.FullName,
+		Body:  "По данным egov у жителя больше нет квартиры или помещения в вашем ЖК. Новые бронирования и продление для него закрыты." + unit,
+		Link:  link,
+	}, "")
 }
 
 // notifyTariffRefundRequest: the tenant chose a refund after a tariff decrease.

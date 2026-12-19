@@ -74,3 +74,37 @@ func (r *Repo) scanJK(s rowScanner) (*models.JK, error) {
 
 	return &jk, nil
 }
+
+// TestJKCadastral is the cadastral number of the oldest ЖК that has one — the
+// "test ЖК" the egov stub hands out flats in. "" when no ЖК has a number yet.
+func (r *Repo) TestJKCadastral(ctx context.Context) (string, error) {
+	var number string
+	err := r.db.QueryRowContext(ctx, `
+		SELECT cadastral_number FROM jks WHERE cadastral_number <> ''
+		ORDER BY created_at, id LIMIT 1`).Scan(&number)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("repository.TestJKCadastral: %w", err)
+	}
+	return number, nil
+}
+
+// ActivateResident marks a pending/rejected resident as a confirmed owner
+// (the egov register found their premises) and stores the premises.
+func (r *Repo) ActivateResident(ctx context.Context, userID string, v models.Verification) error {
+	res, err := r.db.ExecContext(ctx, `
+		UPDATE users SET status = 'active', review_comment = '',
+		       owner_type = $2, premises_kind = $3, premises_number = $4, company_bin = $5, company_name = $6,
+		       premises_cadastral = $7
+		WHERE id = $1 AND role = 'resident' AND status IN ('pending', 'rejected')`,
+		userID, v.OwnerType, v.PremisesKind, v.PremisesNumber, v.CompanyBIN, v.CompanyName, v.PremisesCadastral)
+	if err != nil {
+		return fmt.Errorf("repository.ActivateResident: %w", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrLocked
+	}
+	return nil
+}

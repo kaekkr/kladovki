@@ -60,110 +60,75 @@ func (e *testEnv) review(adminID, userID, action, comment string) int {
 	return e.do(http.MethodPatch, "/residents/"+userID+"/"+action, adminID, map[string]any{"comment": comment}).Code
 }
 
-func TestNewResidentIsPendingAndCannotBook(t *testing.T) {
+// Tester (2026-11-30): egov confirms ownership — new residents are active at once.
+func TestNewResidentIsActiveAndCanBook(t *testing.T) {
 	e := newTestEnv(t)
-	id := e.register(map[string]any{"premises_kind": "flat", "premises_number": "45"})
+	id := e.register(nil)
 
-	if u := e.me(id); u.Status != "pending" || u.PremisesNumber != "45" || u.OwnerType != "person" {
+	if u := e.me(id); u.Status != "active" || u.PremisesNumber != "10" || u.OwnerType != "person" {
 		t.Fatalf("me = %+v", u)
 	}
-	if e.me(e.resident).Status != "active" {
-		t.Fatal("existing residents must stay active")
-	}
 	r := e.do(http.MethodPost, "/rentals/lock", id, map[string]any{"storage_id": e.storageA, "months": 1})
-	if r.Code != http.StatusForbidden {
-		t.Fatalf("pending user booking: %d, want 403", r.Code)
+	if r.Code != http.StatusCreated {
+		t.Fatalf("new owner booking: %d %s", r.Code, r.Body)
 	}
-	if n := kinds(e.notifications(e.adminA))["resident_new"]; n != 1 {
-		t.Fatalf("ОСИ must be notified about the new resident, got %d", n)
-	}
-	if n := len(e.notifications(e.adminB)); n != 0 {
-		t.Fatalf("other ЖК admin notified: %d", n)
+	if n := kinds(e.notifications(e.adminA))["resident_new"]; n != 0 {
+		t.Fatalf("nothing for the ОСИ to confirm, got %d notifications", n)
 	}
 }
 
 func TestCompanyRegistration(t *testing.T) {
 	e := newTestEnv(t)
+	e.owns("180940012345", jkACadastral+":НП-3")
 	id := e.register(map[string]any{
 		"owner_type": "company", "company_bin": "180940012345", "company_name": "ТОО Аптека Плюс",
-		"premises_kind": "commercial", "premises_number": "3",
 	})
-	_, list := e.residents(e.adminA, e.jkA, "pending")
-	if len(list) != 1 || list[0].ID != id || list[0].CompanyBIN != "180940012345" ||
-		list[0].CompanyName != "ТОО Аптека Плюс" || list[0].PremisesKind != "commercial" || list[0].IIN != "010101500009" {
-		t.Fatalf("pending list = %+v", list)
+	_, list := e.residents(e.adminA, e.jkA, "active")
+	var got *residentView
+	for i := range list {
+		if list[i].ID == id {
+			got = &list[i]
+		}
+	}
+	if got == nil || got.CompanyBIN != "180940012345" || got.CompanyName != "ТОО Аптека Плюс" ||
+		got.PremisesKind != "commercial" || got.PremisesNumber != "НП-3" || got.IIN != "010101500009" {
+		t.Fatalf("active list = %+v", list)
 	}
 }
 
-func TestOSIApprovesResident(t *testing.T) {
+func TestResidentListAccessAndStatusGuards(t *testing.T) {
 	e := newTestEnv(t)
 	id := e.register(nil)
 
-	if code, _ := e.residents(e.adminB, e.jkA, "pending"); code != http.StatusForbidden {
+	if code, _ := e.residents(e.adminB, e.jkA, ""); code != http.StatusForbidden {
 		t.Fatalf("other ЖК admin list: %d", code)
 	}
-	if code, _ := e.residents(e.resident, e.jkA, "pending"); code != http.StatusForbidden {
+	if code, _ := e.residents(e.resident, e.jkA, ""); code != http.StatusForbidden {
 		t.Fatalf("resident list: %d", code)
 	}
-	if code := e.review(e.adminB, id, "approve", ""); code != http.StatusNotFound {
-		t.Fatalf("other ЖК admin approve: %d, want 404", code)
+	if code := e.review(e.adminB, id, "block", ""); code != http.StatusNotFound {
+		t.Fatalf("other ЖК admin block: %d, want 404", code)
 	}
-	if code := e.review(e.adminA, e.adminB, "approve", ""); code != http.StatusNotFound {
-		t.Fatalf("approving an admin: %d, want 404", code)
-	}
-
-	var count struct {
-		Pending int `json:"pending"`
-	}
-	e.do(http.MethodGet, "/residents/pending-count", e.adminA, nil).json(t, &count)
-	if count.Pending != 1 {
-		t.Fatalf("pending count = %d", count.Pending)
-	}
-
-	if code := e.review(e.adminA, id, "approve", ""); code != http.StatusOK {
-		t.Fatalf("approve: %d", code)
-	}
-	if e.me(id).Status != "active" {
-		t.Fatal("status should be active")
-	}
-	if n := kinds(e.notifications(id))["account_status"]; n != 1 {
-		t.Fatalf("resident not told about approval: %d", n)
-	}
-	if r := e.do(http.MethodPost, "/rentals/lock", id, map[string]any{"storage_id": e.storageA, "months": 1}); r.Code != http.StatusCreated {
-		t.Fatalf("approved user booking: %d %s", r.Code, r.Body)
+	if code := e.review(e.adminA, e.adminB, "block", ""); code != http.StatusNotFound {
+		t.Fatalf("blocking an admin: %d, want 404", code)
 	}
 	if _, all := e.residents(e.adminA, e.jkA, ""); len(all) != 3 { // resident, other, new one
 		t.Fatalf("all residents = %d", len(all))
 	}
-}
 
-func TestRejectedResidentCanFixAndResubmit(t *testing.T) {
-	e := newTestEnv(t)
-	id := e.register(map[string]any{"premises_number": "999"})
-
-	if code := e.review(e.adminA, id, "reject", ""); code != http.StatusBadRequest {
-		t.Fatalf("reject without reason: %d, want 400", code)
+	// Review: "approve" must not activate an account egov hasn't confirmed.
+	e.exec(`UPDATE users SET status='pending' WHERE id=$1`, id)
+	if code := e.review(e.adminA, id, "approve", ""); code != http.StatusConflict {
+		t.Fatalf("approve a pending account: %d, want 409", code)
 	}
-	if code := e.review(e.adminA, id, "reject", "Квартиры 999 нет"); code != http.StatusOK {
-		t.Fatalf("reject: %d", code)
+	if code := e.review(e.adminA, id, "block", ""); code != http.StatusConflict {
+		t.Fatalf("block a pending account: %d, want 409 (unblock would activate it)", code)
 	}
-	if u := e.me(id); u.Status != "rejected" || u.ReviewComment != "Квартиры 999 нет" {
-		t.Fatalf("me = %+v", u)
+	if e.me(id).Status != "pending" {
+		t.Fatal("status must stay pending")
 	}
-
-	r := e.do(http.MethodPut, "/me/verification", id, map[string]any{"premises_kind": "flat", "premises_number": "99"})
-	if r.Code != http.StatusOK {
-		t.Fatalf("resubmit: %d %s", r.Code, r.Body)
-	}
-	if u := e.me(id); u.Status != "pending" || u.PremisesNumber != "99" {
-		t.Fatalf("after resubmit = %+v", u)
-	}
-	if n := kinds(e.notifications(e.adminA))["resident_new"]; n != 2 {
-		t.Fatalf("ОСИ must be notified again, got %d", n)
-	}
-	// An active resident cannot reset themselves to pending.
-	if r := e.do(http.MethodPut, "/me/verification", e.resident, map[string]any{"premises_number": "1"}); r.Code != http.StatusConflict {
-		t.Fatalf("active resubmit: %d, want 409", r.Code)
+	if code := e.review(e.adminA, e.resident, "approve", ""); code != http.StatusConflict {
+		t.Fatalf("approve an active resident: %d, want 409", code)
 	}
 }
 

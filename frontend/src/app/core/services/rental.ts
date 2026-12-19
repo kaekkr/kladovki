@@ -21,6 +21,11 @@ export class RentalService {
     return this.http.get<Rental>(`${this.baseUrl}/rentals/${id}`);
   }
 
+  /** ОСИ: the current rental of an occupied unit. */
+  activeByStorage(storageId: string) {
+    return this.http.get<Rental>(`${this.baseUrl}/rentals/storage/${storageId}`);
+  }
+
   lockStorage(storageId: string, months: number) {
     return this.http.post<Rental>(`${this.baseUrl}/rentals/lock`, {
       storage_id: storageId,

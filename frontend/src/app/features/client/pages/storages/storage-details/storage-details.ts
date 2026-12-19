@@ -50,7 +50,7 @@ export class ClientStorageDetails {
       new Date(storage.transfer_until).getTime() > this.now();
   });
 
-  /** Only owners confirmed by the ОСИ may book. */
+  /** Only owners confirmed by egov may book. */
   approved = computed(() => canBook(this.auth.currentUser()));
 
   canRent = computed(() => {
@@ -164,13 +164,14 @@ export class ClientStorageDetails {
         this.renting.set(false);
 
         if (error.status === 403) {
-          this.rentalError.set(error.error?.error || 'Аккаунт ожидает подтверждения ОСИ.');
+          this.rentalError.set(error.error?.error || 'Бронирование доступно только собственникам.');
           return;
         }
 
         if (error.status === 409) {
           this.rentalError.set(
-            'Кладовка уже забронирована — ожидается подтверждение оплаты.',
+            // «у вас уже есть неоплаченная бронь», «предыдущий арендатор не оплатил…»
+            error.error?.error || 'Кладовка уже забронирована — ожидается подтверждение оплаты.',
           );
 
           this.load();

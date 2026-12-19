@@ -2,11 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 
 import { environment } from '../../../environments/environment';
-import { User, UserStatus, Verification } from '../auth/auth.models';
+import { OwnerDeclaration, User, UserStatus } from '../auth/auth.models';
 
-export type ReviewAction = 'approve' | 'reject' | 'block';
+/** 'approve' also unblocks a blocked resident. */
+export type ReviewAction = 'approve' | 'block';
 
-/** ОСИ approval of residents (only property owners may rent). */
+/** Residents of a ЖК (ownership is confirmed by egov; the ОСИ may block). */
 @Injectable({ providedIn: 'root' })
 export class ResidentService {
   private http = inject(HttpClient);
@@ -14,10 +15,6 @@ export class ResidentService {
 
   listByJK(jkId: string, status: UserStatus | '' = '') {
     return this.http.get<User[]>(`${this.baseUrl}/residents/jk/${jkId}`, { params: { status } });
-  }
-
-  pendingCount() {
-    return this.http.get<{ pending: number }>(`${this.baseUrl}/residents/pending-count`);
   }
 
   review(userId: string, action: ReviewAction, comment = '') {
@@ -29,8 +26,8 @@ export class ResidentService {
     return this.http.post<{ temporary_password: string }>(`${this.baseUrl}/residents/${userId}/reset-password`, {});
   }
 
-  /** A pending/rejected user corrects their property data and asks the ОСИ again. */
-  resubmit(v: Verification) {
-    return this.http.put<{ message: string }>(`${this.baseUrl}/me/verification`, v);
+  /** An account from before the egov check asks egov again; found premises activate it. */
+  recheckOwnership(owner: OwnerDeclaration) {
+    return this.http.put<{ message: string }>(`${this.baseUrl}/me/verification`, owner);
   }
 }

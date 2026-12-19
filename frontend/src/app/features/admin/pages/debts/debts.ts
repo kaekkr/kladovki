@@ -1,6 +1,8 @@
 import { LoadError } from '../../../../shared/components/load-error/load-error';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { CallButton } from '../../../../shared/components/call-button/call-button';
 import { ChargeService } from '../../../../core/services/charge';
 import { chargeStatusLabel } from '../../../../core/utils/charge-display';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -10,7 +12,7 @@ import { Charge, ChargeStatus } from '../../../../core/models/charge';
 @Component({
   selector: 'app-admin-debts',
   standalone: true,
-  imports: [LoadError, DatePipe],
+  imports: [CallButton, LoadError, DatePipe, RouterLink],
   templateUrl: './debts.html',
 })
 export class AdminDebts {

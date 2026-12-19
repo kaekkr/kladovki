@@ -52,9 +52,17 @@
                   [class.bg-brand-accent]="item.type === 'storage_locked'"
                 ></span>
 
-                <p class="text-sm font-medium text-brand-text">
-                  Кладовая {{ item.storage_number }}
-                </p>
+                @if (item.rental_id) {
+                  <a
+                    routerLink="/admin/rentals"
+                    [queryParams]="{ rental: item.rental_id }"
+                    class="text-sm font-medium text-brand-text underline decoration-brand-line underline-offset-4 hover:text-brand-accent"
+                  >
+                    Кладовая {{ item.storage_number }}
+                  </a>
+                } @else {
+                  <p class="text-sm font-medium text-brand-text">Кладовая {{ item.storage_number }}</p>
+                }
               </div>
 
               <p class="mt-1 text-xs text-brand-muted">
@@ -64,6 +72,7 @@
               <p class="mt-1 text-xs text-brand-subtle">
                 {{ item.phone }}
               </p>
+              <app-call-button class="mt-2 block" [phone]="item.phone" />
             </div>
 
             <div class="shrink-0 text-right">

@@ -125,8 +125,10 @@ func TestTariffAndRequestEventsNotify(t *testing.T) {
 		t.Fatalf("tariff_changed on increase = %d", n)
 	}
 
+	// The increase leaves the earlier question open; it is answered first.
+	e.answer(e.myRequests(e.resident)[0].ID, "extend")
 	e.do(http.MethodPost, "/rentals/"+rentalID+"/terminate", e.resident, nil)
-	if n := kinds(e.notifications(e.adminA))["request_new"]; n != 1 {
+	if n := kinds(e.notifications(e.adminA))["request_new"]; n != 2 { // the choice and the termination
 		t.Fatalf("admin request_new = %d", n)
 	}
 	reqs := e.adminRequests(e.adminA)

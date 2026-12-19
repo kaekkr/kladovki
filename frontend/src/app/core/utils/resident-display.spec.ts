@@ -3,15 +3,16 @@ import { describe, expect, it } from 'vitest';
 import {
   canBook,
   propertyLabel,
+  rentalProperty,
   residentStatusLabel,
-  verificationProblem,
+  ownerProblem,
 } from './resident-display';
 
 describe('resident display', () => {
   it('labels every status in Russian', () => {
-    expect(residentStatusLabel('pending')).toBe('На проверке');
-    expect(residentStatusLabel('active')).toBe('Подтверждён');
-    expect(residentStatusLabel('rejected')).toBe('Отклонён');
+    expect(residentStatusLabel('pending')).toBe('Не подтверждён egov');
+    expect(residentStatusLabel('active')).toBe('Собственник');
+    expect(residentStatusLabel('rejected')).toBe('Не подтверждён egov');
     expect(residentStatusLabel('blocked')).toBe('Заблокирован');
   });
 
@@ -32,17 +33,26 @@ describe('resident display', () => {
     expect(canBook({ role: 'resident', status: 'active' })).toBe(true);
     expect(canBook({ role: 'resident', status: 'pending' })).toBe(false);
     expect(canBook({ role: 'resident', status: 'blocked' })).toBe(false);
+    expect(canBook({ role: 'resident', status: 'active', ownership_lost: true })).toBe(false);
     expect(canBook({ role: 'admin', status: 'active' })).toBe(true);
     expect(canBook(null)).toBe(false);
   });
 
-  it('validates what the user declares', () => {
-    const person = { owner_type: 'person' as const, premises_kind: 'flat' as const, premises_number: '45' };
-    expect(verificationProblem(person)).toBeNull();
-    expect(verificationProblem({ ...person, premises_number: '  ' })).toMatch(/номер/);
-    const company = { ...person, owner_type: 'company' as const, company_bin: '180940012345', company_name: 'ТОО А' };
-    expect(verificationProblem(company)).toBeNull();
-    expect(verificationProblem({ ...company, company_bin: '1809' })).toMatch(/БИН/);
-    expect(verificationProblem({ ...company, company_name: '' })).toMatch(/название/);
+  it('validates who owns the premises (egov finds the premises itself)', () => {
+    expect(ownerProblem({ owner_type: 'person' })).toBeNull();
+    const company = { owner_type: 'company' as const, company_bin: '180940012345', company_name: 'ТОО А' };
+    expect(ownerProblem(company)).toBeNull();
+    expect(ownerProblem({ ...company, company_bin: '1809' })).toMatch(/БИН/);
+    expect(ownerProblem({ ...company, company_name: '' })).toMatch(/название/);
+  });
+});
+
+describe('rentalProperty', () => {
+  it('names the flat or the company premises, and nothing when unknown', () => {
+    expect(rentalProperty({ owner_type: 'person', premises_kind: 'flat', premises_number: '71' })).toBe('Кв. 71');
+    expect(
+      rentalProperty({ owner_type: 'company', premises_kind: 'commercial', premises_number: '3', company_name: 'ТОО «Тест»' }),
+    ).toBe('Помещение 3 · ТОО «Тест»');
+    expect(rentalProperty({ owner_type: 'person', premises_kind: 'flat', premises_number: '' })).toBe('');
   });
 });

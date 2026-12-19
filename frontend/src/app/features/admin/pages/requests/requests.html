@@ -10,7 +10,7 @@
     <section class="rounded-lg border border-status-locked/30 bg-brand-surface">
       <div class="border-b border-brand-line px-4 py-3">
         <h2 class="text-sm font-semibold text-brand-text">
-          Ждут ответа арендатора
+          Ждем ответа арендатора
           <span class="ml-1 rounded bg-status-locked/15 px-1.5 text-xs text-status-locked">{{ queries().length }}</span>
         </h2>
         <p class="mt-1 text-xs leading-5 text-brand-muted">
@@ -23,14 +23,10 @@
           <li class="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0">
               <p class="text-sm text-brand-text">Кладовка №{{ q.storage_number || '—' }} · {{ q.user_name }}</p>
-              <p class="text-xs text-brand-muted">
-                {{ q.user_phone }} · {{ formatMoney(q.old_price) }} → {{ formatMoney(q.new_price) }} в месяц ·
-                отправлен {{ q.created_at | date: 'dd.MM.yyyy' }}
-              </p>
+              <p class="text-xs text-brand-muted">{{ q.user_phone }}</p>
+              <app-tariff-calculation class="mt-1 block" [request]="q" />
             </div>
-            <p class="shrink-0 text-xs text-brand-muted">
-              Разница <span class="font-semibold text-brand-text">{{ formatMoney(q.amount) }}</span>
-            </p>
+            <app-call-button class="shrink-0" [phone]="q.user_phone" />
           </li>
         }
       </ul>
@@ -85,9 +81,7 @@
                 Кладовка №{{ r.storage_number || '—' }} · {{ r.user_name }} · {{ r.user_phone }}
               </p>
               @if (r.type === 'tariff_recalc') {
-                <p class="mt-1 text-xs text-brand-muted">
-                  Тариф: {{ formatMoney(r.old_price) }} → {{ formatMoney(r.new_price) }} в месяц
-                </p>
+                <app-tariff-calculation class="mt-1 block" [request]="r" />
               }
               @if (r.comment) {
                 <p class="mt-2 text-xs text-brand-text">«{{ r.comment }}»</p>
@@ -99,7 +93,11 @@
             </div>
 
             <div class="shrink-0 text-left sm:text-right">
-              <p class="text-[10px] text-brand-subtle">К возврату</p>
+              @if (r.choice === 'extend') {
+                <p class="text-[10px] text-brand-subtle">Продлено вместо возврата</p>
+              } @else {
+                <p class="text-[10px] text-brand-subtle">К возврату</p>
+              }
               <p class="text-lg font-semibold text-brand-text">{{ formatMoney(r.amount) }}</p>
             </div>
           </div>

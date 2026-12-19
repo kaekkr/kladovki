@@ -32,11 +32,11 @@ The texts live in `backend/internal/legal/texts/` (Russian + Kazakh). Each docum
 
 | Method | Path | Who | Body / notes |
 |---|---|---|---|
-| POST | `/auth/iin-status` | — | `{iin}` → `{registered: bool}`. Step 1 of the IIN login |
+| POST | `/auth/iin-status` | — | `{iin}` → `{registered: bool}`. Step 1 of the IIN login. It never says whether the ИИН owns property |
 | POST | `/auth/login` | — | `{login, password}`. `login` = ИИН, phone or email. 401 means bad credentials; 503 means the DB is unavailable |
-| POST | `/auth/register` | — | `{iin, full_name, phone, password, jk_id?, premises_kind (flat\|commercial), premises_number, owner_type (person\|company), company_bin?, company_name?}`. First login of a resident; the account is **pending** until the ОСИ confirms ownership. 409 if the ИИН or phone is taken |
+| POST | `/auth/register` | — | `{iin, full_name, phone, password, jk_id?, owner_type (person\|company), company_bin?, company_name?}`. First login of a resident. The premises and the ЖК come from egov (by ИИН, or by БИН for a company); the account is **active**. 400 if egov finds no premises in a connected ЖК, 503 if egov is unavailable, 409 if the ИИН or phone is taken |
 | POST | `/auth/logout` | — | Clears the cookie; a valid token also revokes all sessions of that user |
-| GET | `/auth/me` | 🔑 | The current user, including `status` (`pending`/`active`/`rejected`/`blocked`), `review_comment`, and the property fields |
+| GET | `/auth/me` | 🔑 | The current user, including `status` (`pending`/`active`/`rejected`/`blocked`), `review_comment`, `ownership_lost`, and the property fields |
 | PUT | `/me/password` | 🔑 | `{current_password, new_password}`. Ends every session of the user and starts a new one for the caller: new cookie, plus `access_token` in the body when `X-Kladovki-Client: native` |
 | PUT | `/me/phone` | 🔑 | `{phone, current_password}`. The phone Kaspi invoices go to, stored as `+7XXXXXXXXXX`. 400 bad phone / no password, 403 wrong password, 409 number taken (any spelling), 429 per-IP limit |
 
@@ -53,6 +53,7 @@ The texts live in `backend/internal/legal/texts/` (Russian + Kazakh). Each docum
 | GET | `/jks/:id/tariff` | 🔑 ЖК | `{amount}` ₸ per m² per month |
 | PUT | `/jks/:id/tariff` | 🛡 ЖК | `{amount}` → `{recalc_requests: n}`. A decrease creates tariff_recalc requests |
 | GET | `/jks/:id/tariff/preview?amount=` | 🛡 ЖК | `{affected_count, total_difference}` for a planned decrease |
+| GET | `/jks/:id/tariff/history` | 🛡 ЖК | `[{id, amount, changed_at}]`, newest first |
 | GET | `/jks/:id/rental-settings` | 🔑 ЖК | `{lock_duration_minutes}` |
 | PUT | `/jks/:id/rental-settings` | 🛡 ЖК | `{lock_duration_minutes: 1–60}`; 400 outside the range |
 
@@ -77,7 +78,7 @@ The texts live in `backend/internal/legal/texts/` (Russian + Kazakh). Each docum
 | POST | `/rentals/:id/renew` | 🔑 owner | `{months (1–120), phone?}` → 201 payment `{id, amount, …}`. Kaspi invoice at the **current** tariff; when paid, `ends_at += months` from the current end. 409 if the rental isn't active or a transfer is pending. In development it is applied immediately |
 | POST | `/rentals/:id/terminate` | 🔑 owner | `{comment?}` → an early_termination request |
 | GET | `/rentals/jk/:jk_id` | 🛡 ЖК | All rentals in the ЖК |
-| GET | `/rentals/storage/:storage_id` | 🛡 ЖК | The active rental of a storage room |
+| GET | `/rentals/storage/:storage_id` | 🛡 ЖК | The active rental of a storage room, with the tenant's property, `ownership_lost` and the unanswered `tariff_choice` |
 | PATCH | `/rentals/:id/cancel` | 🛡 ЖК | Cancel a rental; the room becomes free |
 | PATCH | `/rentals/:id/force-release` | 🛡 ЖК | Clear a stuck hold |
 | PATCH | `/rentals/:id/release-overdue` | 🛡 ЖК | End an overdue rental; the room becomes free |
@@ -98,7 +99,7 @@ The texts live in `backend/internal/legal/texts/` (Russian + Kazakh). Each docum
 |---|---|---|---|
 | GET | `/requests/my` | 🔑 | The caller's requests |
 | POST | `/requests/:id/choice` | 🔑 owner | `{choice: "extend" \| "refund"}` for a tariff_recalc request |
-| GET | `/requests/jk/:jk_id` | 🛡 ЖК | All requests of the ЖК |
+| GET | `/requests/jk/:jk_id` | 🛡 ЖК | All requests of the ЖК. A tariff_recalc also has `unused_value`, `carried_amount`, `ends_before`, `extend_until` |
 | GET | `/requests/open-count` | 🛡 | `{open}` for the nav badge |
 | PATCH | `/requests/:id/resolve` | 🛡 ЖК | `{action: "approve" \| "reject", comment?}` |
 
@@ -115,18 +116,19 @@ The texts live in `backend/internal/legal/texts/` (Russian + Kazakh). Each docum
 | DELETE | `/me/telegram` | 🔑 | Unlink Telegram |
 | POST | `/telegram/webhook` | Telegram | Requires `X-Telegram-Bot-Api-Secret-Token`. Handles `/start <token>` |
 
-## Residents (ОСИ approval)
+## Residents
 
-Only owners of a flat or commercial premises may rent (user agreement п. 2.1). New users are `pending`, and `/rentals/lock` and `/rentals/:id/renew` return **403** until the ОСИ approves them.
+Only owners of a flat or commercial premises may rent (user agreement п. 2.1). egov confirms ownership at registration, so new users are `active`. `pending`/`rejected` exist only on accounts from before the egov check; for them and for `blocked` users, `/rentals/lock`, payments and `/rentals/:id/renew` return **403**.
 
 | Method | Path | Who | Body / notes |
 |---|---|---|---|
 | GET | `/residents/jk/:jk_id?status=` | 🛡 ЖК | Residents of the ЖК, optionally by status |
-| GET | `/residents/pending-count` | 🛡 | `{pending}` for the nav badge |
-| PATCH | `/residents/:id/approve` | 🛡 ЖК | Approve, or unblock |
-| PATCH | `/residents/:id/reject` | 🛡 ЖК | `{comment}`, **required**: the user sees it |
-| PATCH | `/residents/:id/block` | 🛡 ЖК | `{comment?}`. Existing rentals stay; no new bookings or renewals |
-| PUT | `/me/verification` | 🔑 | `{premises_kind, premises_number, owner_type, company_bin?, company_name?}`. A pending or rejected user corrects the data and goes back to `pending`; 409 if already approved |
+| GET | `/residents/pending-count` | 🛡 | `{pending}` (legacy accounts; no longer shown in the UI) |
+| PATCH | `/residents/:id/approve` | 🛡 ЖК | Unblock: only from `blocked` (409 otherwise). It never activates an account egov hasn't confirmed |
+| PATCH | `/residents/:id/reject` | 🛡 ЖК | `{comment}`, **required**. Only from `pending` (legacy); not shown in the UI |
+| PATCH | `/residents/:id/block` | 🛡 ЖК | `{comment?}`. Only from `active` (409 otherwise). Existing rentals stay; no new bookings or renewals |
+| PUT | `/me/verification` | 🔑 | `{owner_type, company_bin?, company_name?}`. A pending or rejected user asks egov again; premises in their ЖК → `active`. 400 if not found or in another ЖК, 503 if egov is unavailable, 409 if already active |
+| PUT | `/jks/:id` | 🛡 own ЖК | `{name, address, cadastral_number}`. The ОСИ edits its ЖК. Same 400/409 rules as `/platform/jks/:id`. The cadastral number can change only while the ЖК has no residents (409 otherwise; then only the platform operator can change it) |
 
 ## ОСИ dashboard
 

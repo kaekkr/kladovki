@@ -1,10 +1,12 @@
 import { LoadError } from '../../../../../../shared/components/load-error/load-error';
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { CallButton } from '../../../../../../shared/components/call-button/call-button';
 import { DashboardService } from '../../../../../../core/services/dashboard';
 import { DashboardAttention } from '../../../../../../core/models/dashboard';
 
 @Component({
-  imports: [LoadError],
+  imports: [CallButton, LoadError, RouterLink],
   selector: 'app-admin-attention',
   standalone: true,
   templateUrl: './attention.html',

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"log"
 	"strings"
 
 	"github.com/kaekkr/kladovki/internal/models"
@@ -53,10 +54,15 @@ func (s *Service) ChooseTariffOption(ctx context.Context, requestID, userID, cho
 		}
 		return mapRepoErr(err)
 	}
+	q, err := s.repo.GetRequestByID(ctx, requestID)
+	if err != nil {
+		log.Printf("ChooseTariffOption %s: notify: %v", requestID, err) // the choice itself is saved
+		return nil
+	}
 	if choice == "refund" {
-		if q, err := s.repo.GetRequestByID(ctx, requestID); err == nil {
-			s.notifyTariffRefundRequest(ctx, q)
-		}
+		s.notifyTariffRefundRequest(ctx, q)
+	} else {
+		s.notifyTariffExtended(ctx, q)
 	}
 	return nil
 }

@@ -13,9 +13,11 @@ import (
 )
 
 // Only owners of a flat or commercial premises in the ЖК may rent (user
-// agreement п. 2.1). Until the egov.kz check exists, the ОСИ confirms it.
+// agreement п. 2.1). egov confirms it at registration (see ownership.go); the
+// ОСИ can still block a resident. "pending"/"rejected" remain only on accounts
+// created before the egov check — they re-check via ResubmitVerification.
 var (
-	ErrNotApproved      = errors.New("Аккаунт ожидает подтверждения ОСИ. Бронирование станет доступно после проверки.")
+	ErrNotApproved      = errors.New("Собственность не подтверждена. Нажмите «Проверить через egov» на главной странице — после подтверждения бронирование станет доступно.")
 	ErrPremisesRequired = errors.New("Укажите номер квартиры или помещения.")
 	ErrPremisesKind     = errors.New("Укажите тип помещения: квартира или коммерческое помещение.")
 	ErrInvalidBIN       = errors.New("БИН компании должен состоять из 12 цифр.")
@@ -72,8 +74,9 @@ func (e approvalError) Error() string        { return e.msg }
 func (e approvalError) Is(target error) bool { return target == ErrNotApproved }
 
 var (
-	ErrAccountRejected = approvalError{"ОСИ отклонил подтверждение аккаунта. Исправьте данные в профиле и отправьте их повторно — после проверки бронирование и оплата станут доступны."}
+	ErrAccountRejected = approvalError{"Собственность не подтверждена. Нажмите «Проверить через egov» на главной странице — после подтверждения бронирование и оплата станут доступны."}
 	ErrAccountBlocked  = approvalError{"Аккаунт заблокирован ОСИ. Бронирование, продление и оплата недоступны — обратитесь в ОСИ."}
+	ErrOwnershipLost   = approvalError{"По данным egov вы больше не собственник в этом ЖК. Бронирование, продление и оплата недоступны — обратитесь в ОСИ."}
 )
 
 // requireApproved blocks booking, payment and renewal for users the ОСИ has
@@ -88,6 +91,9 @@ func (s *Service) requireApproved(ctx context.Context, userID string) error {
 	}
 	switch u.Status {
 	case models.UserActive:
+		if u.OwnershipLost {
+			return ErrOwnershipLost
+		}
 		return nil
 	case models.UserRejected:
 		return ErrAccountRejected
@@ -111,31 +117,36 @@ func (s *Service) CountPendingResidents(ctx context.Context, jkID string) (int64
 	return s.repo.CountPendingResidents(ctx, jkID)
 }
 
-// ReviewResident applies an ОСИ decision: approve (also unblocks), reject (reason required) or block.
+// ErrWrongResidentStatus: the action doesn't apply to the resident's current status.
+var ErrWrongResidentStatus = errors.New("Это действие недоступно для текущего статуса жителя.")
+
+// ReviewResident applies an ОСИ decision. Ownership is confirmed by egov, so
+// the ОСИ can only block an active resident and unblock ("approve") a blocked
+// one; reject (reason required) remains for legacy pending accounts.
 func (s *Service) ReviewResident(ctx context.Context, jkID, adminID, userID, action, comment string) error {
 	comment = strings.TrimSpace(comment)
-	var status models.UserStatus
+	var from, status models.UserStatus
 	var msg notify.Message
 	switch action {
 	case "approve":
-		status, comment = models.UserActive, ""
+		from, status, comment = models.UserBlocked, models.UserActive, ""
 		msg = notify.Message{
-			Title: "Доступ подтверждён",
-			Body:  "ОСИ подтвердил ваш аккаунт. Теперь вы можете бронировать и арендовать кладовки.",
+			Title: "Доступ восстановлен",
+			Body:  "ОСИ снял ограничение. Вы снова можете бронировать и продлевать кладовки.",
 			Link:  "/app/storages",
 		}
 	case "reject":
 		if comment == "" {
 			return ErrReasonRequired
 		}
-		status = models.UserRejected
+		from, status = models.UserPending, models.UserRejected
 		msg = notify.Message{
 			Title: "Заявка на доступ отклонена",
 			Body:  "ОСИ отклонил заявку: " + comment + ". Исправьте данные в профиле и отправьте заново.",
 			Link:  "/app/profile",
 		}
 	case "block":
-		status = models.UserBlocked
+		from, status = models.UserActive, models.UserBlocked
 		body := "ОСИ ограничил доступ к бронированию кладовок."
 		if comment != "" {
 			body += " Причина: " + comment + "."
@@ -145,9 +156,12 @@ func (s *Service) ReviewResident(ctx context.Context, jkID, adminID, userID, act
 		return ErrInvalid
 	}
 
-	if err := s.repo.SetResidentStatus(ctx, userID, jkID, status, comment, adminID); err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
+	if err := s.repo.SetResidentStatus(ctx, userID, jkID, from, status, comment, adminID); err != nil {
+		switch {
+		case errors.Is(err, repository.ErrNotFound):
 			return ErrNotFound
+		case errors.Is(err, repository.ErrLocked):
+			return ErrWrongResidentStatus
 		}
 		return err
 	}
@@ -155,53 +169,32 @@ func (s *Service) ReviewResident(ctx context.Context, jkID, adminID, userID, act
 	return nil
 }
 
-// ResubmitVerification lets a pending or rejected user correct their data and ask again.
+// ResubmitVerification re-asks egov for a pending or rejected user (accounts
+// from before the egov check): when their premises in their ЖК are found the
+// account becomes active. declared only says person / company (БИН).
 func (s *Service) ResubmitVerification(ctx context.Context, userID string, declared models.Verification) error {
-	declared, cadastralJK, err := s.resolvePremises(ctx, declared)
+	u, err := s.repo.GetUserByID(ctx, userID)
 	if err != nil {
 		return err
 	}
-	if cadastralJK != "" {
-		u, err := s.repo.GetUserByID(ctx, userID)
-		if err != nil {
-			return err
-		}
-		if u.JKID == nil || *u.JKID != cadastralJK {
-			return ErrCadastralOtherJK
-		}
+	if u.Status != models.UserPending && u.Status != models.UserRejected {
+		return ErrAlreadyReviewed
 	}
-	v, err := normalizeVerification(declared)
+	if u.JKID == nil {
+		return ErrNotOwner
+	}
+	v, jkID, err := s.verifyOwnership(ctx, u.IIN, declared, *u.JKID)
 	if err != nil {
 		return err
 	}
-	if err := s.repo.ResubmitVerification(ctx, userID, v); err != nil {
+	if jkID != *u.JKID {
+		return ErrOwnerOtherJK
+	}
+	if err := s.repo.ActivateResident(ctx, userID, v); err != nil {
 		if errors.Is(err, repository.ErrLocked) {
 			return ErrAlreadyReviewed
 		}
 		return err
 	}
-	if u, err := s.repo.GetUserByID(ctx, userID); err == nil {
-		s.notifyResidentNew(ctx, u)
-	}
 	return nil
-}
-
-// notifyResidentNew tells the ЖК's ОСИ that someone is waiting for confirmation.
-func (s *Service) notifyResidentNew(ctx context.Context, u *models.User) {
-	if u.JKID == nil {
-		return
-	}
-	who := u.FullName
-	if u.OwnerType == models.OwnerCompany {
-		who = fmt.Sprintf("%s (представитель %s, БИН %s)", u.FullName, u.CompanyName, u.CompanyBIN)
-	}
-	place := "кв. " + u.PremisesNumber
-	if u.PremisesKind == models.PremisesCommercial {
-		place = "помещение " + u.PremisesNumber
-	}
-	s.notifyJKAdmins(ctx, *u.JKID, KindResidentNew, notify.Message{
-		Title: "Новый житель ждёт подтверждения",
-		Body:  fmt.Sprintf("%s, %s. Проверьте, что это собственник, и подтвердите доступ.", who, place),
-		Link:  "/admin/residents",
-	}, fmt.Sprintf("resident:%s:%d", u.ID, time.Now().UnixNano()))
 }

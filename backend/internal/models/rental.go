@@ -20,6 +20,17 @@ type Rental struct {
 	UserName  string `json:"user_name"`
 	UserPhone string `json:"user_phone"`
 
+	// The tenant's property and whether egov still lists them as its owner.
+	OwnerType      string `json:"owner_type"`
+	PremisesKind   string `json:"premises_kind"`
+	PremisesNumber string `json:"premises_number"`
+	CompanyName    string `json:"company_name"`
+	OwnershipLost  bool   `json:"ownership_lost"`
+
+	// TariffChoice: the tariff went down and the tenant hasn't chosen yet
+	// between a longer term and a refund.
+	TariffChoice *TariffChoice `json:"tariff_choice,omitempty"`
+
 	JKID string `json:"jk_id"`
 
 	Months        int   `json:"months"`
@@ -41,6 +52,15 @@ type Rental struct {
 
 	// Termination: record of a forced release for debt, if any.
 	Termination *Termination `json:"termination,omitempty"`
+}
+
+// TariffChoice is an unanswered tariff_recalc request of a rental.
+type TariffChoice struct {
+	RequestID string    `json:"request_id"`
+	OldPrice  int64     `json:"old_price"`
+	NewPrice  int64     `json:"new_price"`
+	Amount    int64     `json:"amount"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // Termination records how the ОСИ ended a rental for debt (agreement п. 5.2):

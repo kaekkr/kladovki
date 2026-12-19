@@ -30,6 +30,8 @@ export interface User {
   premises_cadastral?: string;
   company_bin?: string;
   company_name?: string;
+  /** At the last login egov no longer listed the user as an owner in their ЖК. */
+  ownership_lost?: boolean;
   created_at?: string;
   /** Set after the ОСИ reset the password: the user must choose a new one. */
   must_change_password?: boolean;
@@ -42,7 +44,14 @@ export interface LoginPayload {
   password: string;
 }
 
-export interface RegisterPayload extends Verification {
+/** What the user says about who owns the premises; egov supplies the premises. */
+export interface OwnerDeclaration {
+  owner_type: OwnerType;
+  company_bin?: string;
+  company_name?: string;
+}
+
+export interface RegisterPayload extends OwnerDeclaration {
   /** Version of the resident agreement the user accepted on the form. */
   accepted_terms_version: string;
   full_name: string;

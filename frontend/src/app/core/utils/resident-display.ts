@@ -11,11 +11,11 @@ export interface PropertyInfo {
 export function residentStatusLabel(status: UserStatus): string {
   switch (status) {
     case 'pending':
-      return 'На проверке';
-    case 'active':
-      return 'Подтверждён';
     case 'rejected':
-      return 'Отклонён';
+      // Accounts from before the egov check; the resident re-checks it themselves.
+      return 'Не подтверждён egov';
+    case 'active':
+      return 'Собственник';
     case 'blocked':
       return 'Заблокирован';
   }
@@ -27,18 +27,36 @@ export function propertyLabel(p: PropertyInfo): string {
   return p.owner_type === 'company' ? `${place} · ${p.company_name} (БИН ${p.company_bin})` : place;
 }
 
-/** Only owners confirmed by the ОСИ may book or renew (user agreement п. 2.1). */
-export function canBook(user: { role: string; status?: UserStatus } | null): boolean {
-  if (!user) return false;
-  return user.role !== 'resident' || (user.status ?? 'active') === 'active';
+/** The same for a rental in the ОСИ panel; '' when the premises are unknown (old accounts). */
+export function rentalProperty(
+  r: Partial<Pick<PropertyInfo, 'owner_type' | 'premises_kind' | 'premises_number' | 'company_name'>>,
+): string {
+  const place = r.premises_number
+    ? (r.premises_kind === 'commercial' ? 'Помещение ' : 'Кв. ') + r.premises_number
+    : '';
+  const company = r.owner_type === 'company' ? (r.company_name ?? '') : '';
+  return [place, company].filter(Boolean).join(' · ');
 }
 
-/** Same rules as the server; returns a message or null. */
-export function verificationProblem(p: PropertyInfo): string | null {
-  if (!p.premises_number.trim()) return 'Укажите номер квартиры или помещения';
-  if (p.owner_type === 'company') {
-    if (!/^\d{12}$/.test((p.company_bin ?? '').trim())) return 'БИН компании должен состоять из 12 цифр';
-    if (!(p.company_name ?? '').trim()) return 'Укажите название компании';
-  }
+/** Only current owners confirmed by egov may book or renew (user agreement п. 2.1). */
+export function canBook(
+  user: { role: string; status?: UserStatus; ownership_lost?: boolean } | null,
+): boolean {
+  if (!user) return false;
+  return (
+    user.role !== 'resident' || ((user.status ?? 'active') === 'active' && !user.ownership_lost)
+  );
+}
+
+/** Who owns the premises: a person, or a company (БИН + name). egov finds the premises itself. */
+export function ownerProblem(o: {
+  owner_type: OwnerType;
+  company_bin?: string;
+  company_name?: string;
+}): string | null {
+  if (o.owner_type !== 'company') return null;
+  if (!/^\d{12}$/.test((o.company_bin ?? '').trim()))
+    return 'БИН компании должен состоять из 12 цифр';
+  if (!(o.company_name ?? '').trim()) return 'Укажите название компании';
   return null;
 }

@@ -50,6 +50,9 @@ type User struct {
 	// PremisesCadastral: full cadastral number of the owned premises (may be empty for old accounts).
 	PremisesCadastral string `json:"premises_cadastral"`
 
+	// OwnershipLost: at the last login egov no longer listed them as an owner in their ЖК.
+	OwnershipLost bool `json:"ownership_lost"`
+
 	MustChangePassword bool `json:"must_change_password"`
 	// TokenVersion is copied into every JWT; bumping it revokes all sessions.
 	TokenVersion int `json:"-"`

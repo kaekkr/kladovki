@@ -207,7 +207,11 @@ func (h *Handler) SetStorageTransfer(c *gin.Context) {
 		req.IIN,
 	)
 	if err != nil {
-		if errors.Is(err, service.ErrSelfTransfer) {
+		if errors.Is(err, service.ErrRegistryUnavailable) {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.Is(err, service.ErrSelfTransfer) || errors.Is(err, service.ErrSuccessorNotOwner) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}

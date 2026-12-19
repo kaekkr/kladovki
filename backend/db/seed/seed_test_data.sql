@@ -21,9 +21,10 @@
 --   Тимур  — waiting for ОСИ approval ..... ИИН 990101300088
 --   Сауле  — rejected by ОСИ .............. ИИН 990101400099
 --   Нурлан — blocked by ОСИ ............... ИИН 990101300100
+--   Ерлан  — sold the flat, still rents Т-8  ИИН 990101300000 (restricted at login)
 --
--- New residents: log in with any unused ИИН and enter a premises cadastral number
--- under the test ЖК, e.g. 99:999:999:999:1:25 (ЖК 99:999:999:999:1).
+-- New residents: log in with any unused ИИН; the egov stub makes them owners of a
+-- flat in the test ЖК (99:999:999:999:1). An ИИН ending in 0000 owns nothing.
 -- Note: the ИИН values are test numbers in an unused range (no real checksum).
 -- =============================================================================
 
@@ -42,8 +43,8 @@ ON CONFLICT DO NOTHING;
 
 UPDATE users SET jk_id = 'seed-jk' WHERE id = 'seed-osi';
 
--- Cadastral number of the test ЖК (fake range). A new resident registers with
--- a premises number under it, e.g. 99:999:999:999:1:25 (flat 25) or 99:999:999:999:1:ВП-2.
+-- Cadastral number of the test ЖК (fake range). The egov stub registers every new
+-- ИИН as the owner of a flat under it, e.g. 99:999:999:999:1:25.
 UPDATE jks SET cadastral_number = '99:999:999:999:1' WHERE id = 'seed-jk' AND cadastral_number = '';
 
 -- Tariff: 1 500 ₸ per m² per month (a 5 m² room costs 7 500 ₸/month).
@@ -64,7 +65,8 @@ VALUES
   ('seed-u07', 'resident', 'Марат Выселенный', '+77009990007', '$2a$10$fPWXhsJX.7CU7ne5.vWnkO88XSRculAj2OMok.HGnCmEXAvb/0/gq', 'seed-jk', '990101300077', 'active',   '', 'person',  'flat',       '84',  '', ''),
   ('seed-u08', 'resident', 'Тимур Новичок',    '+77009990008', '$2a$10$fPWXhsJX.7CU7ne5.vWnkO88XSRculAj2OMok.HGnCmEXAvb/0/gq', 'seed-jk', '990101300088', 'pending',  '', 'person',  'flat',       '96',  '', ''),
   ('seed-u09', 'resident', 'Сауле Отклонённая','+77009990009', '$2a$10$fPWXhsJX.7CU7ne5.vWnkO88XSRculAj2OMok.HGnCmEXAvb/0/gq', 'seed-jk', '990101400099', 'rejected', 'В доме нет квартиры 999 — проверьте номер', 'person', 'flat', '999', '', ''),
-  ('seed-u10', 'resident', 'Нурлан Заблокир.', '+77009990010', '$2a$10$fPWXhsJX.7CU7ne5.vWnkO88XSRculAj2OMok.HGnCmEXAvb/0/gq', 'seed-jk', '990101300100', 'blocked',  'Квартира продана', 'person', 'flat', '101', '', '')
+  ('seed-u10', 'resident', 'Нурлан Заблокир.', '+77009990010', '$2a$10$fPWXhsJX.7CU7ne5.vWnkO88XSRculAj2OMok.HGnCmEXAvb/0/gq', 'seed-jk', '990101300100', 'blocked',  'Квартира продана', 'person', 'flat', '101', '', ''),
+  ('seed-u11', 'resident', 'Ерлан Продавший',  '+77009990011', '$2a$10$fPWXhsJX.7CU7ne5.vWnkO88XSRculAj2OMok.HGnCmEXAvb/0/gq', 'seed-jk', '990101300000', 'active',   '', 'person',  'flat',       '110', '', '')
 ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------- Storages
@@ -77,7 +79,7 @@ INSERT INTO storages (id, jk_id, number, area, floor, entrance, status) VALUES
   ('seed-s05', 'seed-jk', 'Т-5',  8.0, -1, 2, 'occupied'),  -- ТОО «Тест Аптека»
   ('seed-s06', 'seed-jk', 'Т-6',  4.5, -1, 2, 'occupied'),  -- Самат (termination requested)
   ('seed-s07', 'seed-jk', 'Т-7',  3.0, -2, 1, 'free'),      -- Марат's old room, released
-  ('seed-s08', 'seed-jk', 'Т-8',  2.5, -2, 1, 'free'),
+  ('seed-s08', 'seed-jk', 'Т-8',  2.5, -2, 1, 'occupied'),  -- Ерлан (former owner)
   ('seed-s09', 'seed-jk', 'Т-9',  4.0, -2, 2, 'free'),
   ('seed-s10', 'seed-jk', 'Т-10', 5.5, -2, 2, 'free'),
   ('seed-s11', 'seed-jk', 'Т-11', 3.0,  0, 3, 'free'),
@@ -100,7 +102,9 @@ INSERT INTO rentals (id, storage_id, user_id, jk_id, months, price_per_month, to
   -- Самат: 3 months, asked to end early
   ('seed-r06', 'seed-s06', 'seed-u06', 'seed-jk', 3,  6750, 20250, now() - interval '30 days',  now() + interval '61 days',  'active', now() - interval '30 days'),
   -- Марат: overdue and released by the ОСИ for debt (see terminations)
-  ('seed-r07', 'seed-s07', 'seed-u07', 'seed-jk', 1,  4500,  4500, now() - interval '150 days', now() - interval '80 days',  'expired', now() - interval '150 days')
+  ('seed-r07', 'seed-s07', 'seed-u07', 'seed-jk', 1,  4500,  4500, now() - interval '150 days', now() - interval '80 days',  'expired', now() - interval '150 days'),
+  -- Ерлан: 2 months, sold the flat in between
+  ('seed-r08', 'seed-s08', 'seed-u11', 'seed-jk', 2,  3750,  7500, now() - interval '20 days',  now() + interval '41 days',  'active', now() - interval '20 days')
 ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------- Payments (Kaspi)
@@ -113,6 +117,7 @@ INSERT INTO payments (id, rental_id, user_id, amount, provider, status, kind, mo
   ('seed-p05',  'seed-r05', 'seed-u05', 144000, 'apipay', 'success', 'booking', 0, now() - interval '100 days'),
   ('seed-p06',  'seed-r06', 'seed-u06', 20250,  'apipay', 'success', 'booking', 0, now() - interval '30 days'),
   ('seed-p07',  'seed-r07', 'seed-u07', 4500,   'apipay', 'success', 'booking', 0, now() - interval '150 days'),
+  ('seed-p09',  'seed-r08', 'seed-u11', 7500,   'apipay', 'success', 'booking', 0, now() - interval '20 days'),
   -- a declined Kaspi invoice (shows as «Ошибка» in Платежи)
   ('seed-p08',  'seed-r02', 'seed-u02', 6000,   'apipay', 'failed',  'renewal', 1, now() - interval '1 day')
 ON CONFLICT DO NOTHING;

@@ -196,6 +196,14 @@ func (s *Service) SetStorageTransfer(
 	if tenant.IIN == iin {
 		return ErrSelfTransfer
 	}
+	// Only an owner in this ЖК may take the storage over (agreement п. 2.1).
+	owns, err := s.ownsInJK(ctx, iin, storage.JKID)
+	if err != nil {
+		return err
+	}
+	if !owns {
+		return ErrSuccessorNotOwner
+	}
 
 	if err := s.repo.SetStorageTransfer(ctx, storageID, iin); err != nil {
 		return fmt.Errorf("service.SetStorageTransfer: %w", err)

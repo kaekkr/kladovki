@@ -5,6 +5,8 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { TenantRequest } from '../../../../core/models/request';
 import { RequestService } from '../../../../core/services/request';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
+import { CallButton } from '../../../../shared/components/call-button/call-button';
+import { TariffCalculation } from './tariff-calculation';
 import { AdminBadges } from '../../layout/admin-badges';
 import {
   isTenantQuery,
@@ -19,7 +21,7 @@ type Filter = 'open' | 'closed' | 'all';
 @Component({
   selector: 'app-admin-requests',
   standalone: true,
-  imports: [DatePipe, LoadError],
+  imports: [CallButton, DatePipe, LoadError, TariffCalculation],
   templateUrl: './requests.html',
 })
 export class AdminRequests {

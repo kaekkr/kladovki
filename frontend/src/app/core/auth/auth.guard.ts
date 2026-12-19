@@ -8,7 +8,9 @@ import { homeFor } from './return-url';
 export const authGuard: CanActivateFn = (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  const toLogin = () => router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+  const toLogin = () => router.createUrlTree(['/login'], {
+      queryParams: { returnUrl: state.url, ...(auth.unreachable() ? { offline: 1 } : {}) },
+    });
 
   const checkRole = (userRole: string) => {
     const requiredRole = route.data['role'];

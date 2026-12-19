@@ -59,6 +59,27 @@ func (s *Service) UpdateJKDetails(ctx context.Context, id string, details JKDeta
 	return s.repo.GetJKSummary(ctx, id)
 }
 
+// ErrCadastralLocked: the ЖК has residents matched by its cadastral number.
+var ErrCadastralLocked = errors.New("Кадастровый номер ЖК нельзя изменить: в ЖК уже есть жители. Обратитесь к администратору платформы.")
+
+// UpdateJKByOSI is UpdateJKDetails for the ОСИ of the ЖК. The cadastral number
+// decides which egov-confirmed owners belong to the ЖК, so the ОСИ may set or
+// change it only while nobody is registered; afterwards only the operator can.
+func (s *Service) UpdateJKByOSI(ctx context.Context, id string, details JKDetails) (*models.JKSummary, error) {
+	d, err := normalizeJKDetails(details)
+	if err != nil {
+		return nil, err
+	}
+	current, err := s.repo.GetJKSummary(ctx, id)
+	if err != nil {
+		return nil, mapPlatformErr(err)
+	}
+	if d.CadastralNumber != current.CadastralNumber && current.ResidentsCount > 0 {
+		return nil, ErrCadastralLocked
+	}
+	return s.UpdateJKDetails(ctx, id, d)
+}
+
 // ListJKAdmins lists the ОСИ accounts of a ЖК (404 when the ЖК doesn't exist).
 func (s *Service) ListJKAdmins(ctx context.Context, jkID string) ([]*models.User, error) {
 	if _, err := s.repo.GetJKByID(ctx, jkID); err != nil {

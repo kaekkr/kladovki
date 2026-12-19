@@ -53,6 +53,8 @@ func (h *Handler) RegisterResident(c *gin.Context) {
 	})
 	if err != nil {
 		switch {
+		case errors.Is(err, service.ErrRegistryUnavailable):
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": err.Error()})
 		case errors.Is(err, service.ErrIINTaken), errors.Is(err, service.ErrPhoneTaken):
 			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 		case isRegistrationInputError(err), isVerificationError(err):
@@ -260,6 +262,7 @@ func userJSON(user *models.User) gin.H {
 		"company_name":    user.CompanyName,
 
 		"premises_cadastral":   user.PremisesCadastral,
+		"ownership_lost":       user.OwnershipLost,
 		"must_change_password": user.MustChangePassword,
 	}
 }
@@ -276,7 +279,7 @@ func isRegistrationInputError(err error) bool {
 
 func isVerificationError(err error) bool {
 	for _, e := range []error{service.ErrInvalidText, service.ErrPremisesRequired, service.ErrPremisesKind, service.ErrInvalidBIN, service.ErrCompanyName,
-		service.ErrCadastralInvalid, service.ErrCadastralUnknownJK, service.ErrCadastralOtherJK} {
+		service.ErrNotOwner, service.ErrOwnerOtherJK, service.ErrNotRepresentative} {
 		if errors.Is(err, e) {
 			return true
 		}

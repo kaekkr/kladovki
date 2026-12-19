@@ -14,8 +14,8 @@ import (
 func TestPaymentRequiresApprovedAccount(t *testing.T) {
 	cases := []struct{ status, want string }{
 		{"blocked", "заблокирован"},
-		{"rejected", "отклонил"},
-		{"pending", "ожидает подтверждения"},
+		{"rejected", "Собственность не подтверждена"},
+		{"pending", "Собственность не подтверждена"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.status, func(t *testing.T) {

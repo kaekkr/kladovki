@@ -16,6 +16,7 @@ export function notificationTone(kind: NotificationKind): NotificationTone {
     case 'refund_pending':
     case 'resident_new':
     case 'transfer_new':
+    case 'ownership_lost':
       return 'warning';
     default:
       return 'neutral';
@@ -49,6 +50,8 @@ export function notificationIcon(kind: NotificationKind): string {
       return 'fa-ban';
     case 'transfer_new':
       return 'fa-right-left';
+    case 'ownership_lost':
+      return 'fa-user-slash';
   }
 }
 

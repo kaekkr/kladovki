@@ -39,6 +39,17 @@ type Request struct {
 	NewPrice      int64         `json:"new_price"`
 	Comment       string        `json:"comment"`
 	Resolution    string        `json:"resolution"`
-	CreatedAt     time.Time     `json:"created_at"`
-	ResolvedAt    *time.Time    `json:"resolved_at"`
+	// CreatedAt of a tariff_recalc is the day the tariff was reduced.
+	CreatedAt  time.Time  `json:"created_at"`
+	ResolvedAt *time.Time `json:"resolved_at"`
+
+	// tariff_recalc only, so the sum can be checked:
+	// Amount = UnusedValue × (1 − NewPrice/OldPrice) + CarriedAmount, as of CreatedAt.
+	// UnusedValue is 0 for requests from before 2026-12-19.
+	UnusedValue int64 `json:"unused_value,omitempty"`
+	// CarriedAmount: the difference of an earlier reduction the tenant hadn't answered.
+	CarriedAmount int64      `json:"carried_amount,omitempty"`
+	EndsBefore    *time.Time `json:"ends_before,omitempty"` // paid until, on the day of the reduction
+	// ExtendUntil: the end date the free extension gives (offered or applied).
+	ExtendUntil *time.Time `json:"extend_until,omitempty"`
 }

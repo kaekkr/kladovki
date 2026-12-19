@@ -17,6 +17,15 @@ export interface TenantRequest {
   new_price: number;
   comment: string;
   resolution: string;
+  /** For tariff_recalc: the day the tariff was reduced. */
   created_at: string;
   resolved_at: string | null;
+  /** tariff_recalc: amount = unused_value × (1 − new_price/old_price) + carried_amount, as of created_at. */
+  unused_value?: number;
+  /** tariff_recalc: part of amount left from an earlier reduction the tenant hadn't answered. */
+  carried_amount?: number;
+  /** tariff_recalc: paid until, on the day of the reduction. */
+  ends_before?: string;
+  /** tariff_recalc: end date with the free extension — offered, or applied. */
+  extend_until?: string;
 }

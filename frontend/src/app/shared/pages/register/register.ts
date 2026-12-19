@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
@@ -6,15 +6,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { OwnerType, RegisterPayload } from '../../../core/auth/auth.models';
 import { passwordsProblem } from '../../../core/utils/login-input';
 import { normalizePhone, phoneProblem } from '../../../core/utils/phone';
-import { verificationProblem } from '../../../core/utils/resident-display';
-import {
-  CADASTRAL_EXAMPLE,
-  CADASTRAL_HINT,
-  CADASTRAL_PROBLEM,
-  parsePremisesCadastral,
-  premisesFields,
-  premisesPlaceLabel,
-} from '../../../core/utils/cadastral';
+import { ownerProblem } from '../../../core/utils/resident-display';
 import { LegalService } from '../../../core/services/legal';
 import { ConsentCheckbox } from '../../components/consent-checkbox/consent-checkbox';
 
@@ -37,14 +29,9 @@ export class Register {
   showPassword = signal(false);
   acceptedRules = signal(false);
 
-  // Property in this ЖК — only owners may rent; the ОСИ checks it.
+  // Only owners may rent: the server asks egov which premises the ИИН (or the
+  // company's БИН) owns and finds the ЖК from it — nothing to type here.
   ownerType = signal<OwnerType>('person');
-  /** Premises cadastral number: the server finds the ЖК from it (no QR needed). */
-  cadastral = signal('');
-  premises = computed(() => parsePremisesCadastral(this.cadastral()));
-  readonly cadastralExample = CADASTRAL_EXAMPLE;
-  readonly cadastralHint = CADASTRAL_HINT;
-  placeLabel = premisesPlaceLabel;
   companyBin = signal('');
   companyName = signal('');
   iin = signal(this.route.snapshot.queryParamMap.get('iin') ?? '');
@@ -74,12 +61,10 @@ export class Register {
     this.ownerType.set(t);
   }
 
-  private property() {
+  private owner() {
     const company = this.ownerType() === 'company';
-    const premises = this.premises();
     return {
       owner_type: this.ownerType(),
-      ...(premises ? premisesFields(premises) : { premises_kind: 'flat' as const, premises_number: '' }),
       company_bin: company ? this.companyBin().trim() : undefined,
       company_name: company ? this.companyName().trim() : undefined,
     };
@@ -108,14 +93,10 @@ export class Register {
       return;
     }
 
-    if (!this.premises()) {
-      this.errorMessage.set(CADASTRAL_PROBLEM);
-      return;
-    }
-    const property = this.property();
-    const propertyProblem = verificationProblem(property);
-    if (propertyProblem) {
-      this.errorMessage.set(propertyProblem);
+    const owner = this.owner();
+    const problem = ownerProblem(owner);
+    if (problem) {
+      this.errorMessage.set(problem);
       return;
     }
 
@@ -133,14 +114,14 @@ export class Register {
       password: this.password(),
       jk_id: this.jkId() || undefined,
       iin: this.iin(),
-      ...property,
+      ...owner,
       accepted_terms_version: this.termsVersion(),
     };
 
     this.authService.register(payload).subscribe({
       next: () => {
         this.loading.set(false);
-        // New accounts wait for the ОСИ; the app shows the status banner.
+        // egov confirmed the ownership — the account is active right away.
         this.router.navigate(['/app']);
       },
       error: (err) => {

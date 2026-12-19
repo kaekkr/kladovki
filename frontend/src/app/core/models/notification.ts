@@ -11,7 +11,8 @@ export type NotificationKind =
   | 'resident_new'
   | 'account_status'
   | 'rental_cancelled'
-  | 'transfer_new';
+  | 'transfer_new'
+  | 'ownership_lost';
 
 export interface AppNotification {
   id: string;

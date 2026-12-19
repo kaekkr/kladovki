@@ -3,6 +3,7 @@ package service
 import (
 	"errors"
 
+	"github.com/kaekkr/kladovki/internal/egov"
 	"github.com/kaekkr/kladovki/internal/notify"
 	"github.com/kaekkr/kladovki/internal/repository"
 )
@@ -40,10 +41,14 @@ type Service struct {
 	repo      *repository.Repo
 	notifyCfg notify.Config
 	channels  map[string]notify.Channel
+	// registry answers who owns premises in a ЖК (egov; the stub until Smart Bridge).
+	registry egov.Registry
 }
 
+// New uses the egov stub with the oldest ЖК that has a cadastral number as the
+// test ЖК; main swaps in another registry via SetPropertyRegistry.
 func New(repo *repository.Repo) *Service {
-	return &Service{repo: repo}
+	return &Service{repo: repo, registry: egov.Stub{Complex: repo.TestJKCadastral}}
 }
 
 func (s *Service) Repo() *repository.Repo { return s.repo }

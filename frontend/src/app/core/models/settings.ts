@@ -19,3 +19,11 @@ export interface AdminSettings {
   tariff: TariffSettings;
   rental: RentalSettings;
 }
+
+/** One row of the tariff log, newest first. */
+export interface TariffHistoryEntry {
+  id: string;
+  jk_id: string;
+  amount: number;
+  changed_at: string;
+}

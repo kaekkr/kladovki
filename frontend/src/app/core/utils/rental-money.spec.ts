@@ -5,7 +5,6 @@ import {
   pendingTariffRefund,
   rentalDebt,
   rentalPeriodLabel,
-  tariffExtendEndsAt,
 } from './rental-money';
 
 describe('pendingTariffRefund', () => {
@@ -62,26 +61,5 @@ describe('overdueDays / rentalDebt', () => {
         now,
       ),
     ).toBe(0);
-  });
-});
-
-describe('tariffExtendEndsAt', () => {
-  it('stretches the remaining time by old/new − 1', () => {
-    // 30 days left, price 10 000 → 5 000: 30 more days.
-    expect(tariffExtendEndsAt('2026-12-22T12:00:00Z', 10000, 5000, now)).toBe(
-      '2027-01-21T12:00:00.000Z',
-    );
-  });
-
-  it('keeps the end date when nothing is left or the price did not drop', () => {
-    expect(tariffExtendEndsAt('2026-11-01T00:00:00Z', 10000, 5000, now)).toBe(
-      '2026-11-01T00:00:00.000Z',
-    );
-    expect(tariffExtendEndsAt('2026-12-22T12:00:00Z', 5000, 5000, now)).toBe(
-      '2026-12-22T12:00:00.000Z',
-    );
-    expect(tariffExtendEndsAt('2026-12-22T12:00:00Z', 5000, 0, now)).toBe(
-      '2026-12-22T12:00:00.000Z',
-    );
   });
 });

@@ -43,6 +43,7 @@ func TestIINStatusTellsFirstLoginApart(t *testing.T) {
 
 func TestFirstLoginRegistersIntoQRJK(t *testing.T) {
 	e := newTestEnv(t)
+	e.owns("010101500009", jkACadastral+":1", jkBCadastral+":45")
 	r := e.do(http.MethodPost, "/auth/register", "", map[string]any{
 		"accepted_terms_version": termsV, "iin": "010101500009", "full_name": "Асель", "phone": "+77019998877", "password": "secret1", "jk_id": e.jkB, "premises_number": "45",
 	})
@@ -59,28 +60,6 @@ func TestFirstLoginRegistersIntoQRJK(t *testing.T) {
 	}
 }
 
-func TestRegisterWithoutQRUsesTheOnlyJK(t *testing.T) {
-	e := newTestEnv(t)
-	body := map[string]any{"accepted_terms_version": termsV, "iin": "010101500009", "full_name": "Асель", "phone": "+77019998877", "password": "secret1", "premises_number": "45"}
-
-	// Two JKs exist → must come through the OSI's QR link.
-	if r := e.do(http.MethodPost, "/auth/register", "", body); r.Code != http.StatusBadRequest {
-		t.Fatalf("two JKs, no jk_id: want 400, got %d %s", r.Code, r.Body)
-	}
-
-	// Single JK in the system (dad: "при возврате одного ЖК выбора не должно быть").
-	e.exec(`UPDATE users SET jk_id = NULL WHERE jk_id = $1`, e.jkB)
-	e.exec(`DELETE FROM jks WHERE id = $1`, e.jkB)
-	if r := e.do(http.MethodPost, "/auth/register", "", body); r.Code != http.StatusOK {
-		t.Fatalf("single JK: %d %s", r.Code, r.Body)
-	}
-	var jk string
-	_ = e.db.QueryRow(`SELECT jk_id FROM users WHERE iin='010101500009'`).Scan(&jk)
-	if jk != e.jkA {
-		t.Fatalf("jk = %s, want the only JK %s", jk, e.jkA)
-	}
-}
-
 func TestRegisterValidation(t *testing.T) {
 	e := newTestEnv(t)
 	base := func() map[string]any {
@@ -94,9 +73,6 @@ func TestRegisterValidation(t *testing.T) {
 		{"IIN taken", func(m map[string]any) { m["iin"] = "900101300001" }, http.StatusConflict},
 		{"phone taken", func(m map[string]any) { m["phone"] = "+77000000003" }, http.StatusConflict},
 		{"short password", func(m map[string]any) { m["password"] = "123" }, http.StatusBadRequest},
-		{"unknown JK", func(m map[string]any) { m["jk_id"] = "nope" }, http.StatusBadRequest},
-		{"no flat/premises number", func(m map[string]any) { delete(m, "premises_number") }, http.StatusBadRequest},
-		{"bad premises kind", func(m map[string]any) { m["premises_kind"] = "garage" }, http.StatusBadRequest},
 		{"company without BIN", func(m map[string]any) { m["owner_type"] = "company"; m["company_name"] = "ТОО Аптека" }, http.StatusBadRequest},
 		{"company BIN not 12 digits", func(m map[string]any) {
 			m["owner_type"] = "company"

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -27,6 +28,12 @@ const remainingValueRoundedSQL = `ROUND(` + remainingValueSQL + `)::bigint`
 
 // newPriceSQL: monthly price of the storage at tariff $2 (alias "s").
 const newPriceSQL = `ROUND(s.area * $2)::bigint`
+
+// tariffExtensionSQL: how long the difference of a tariff_recalc request
+// (alias "rq") lasts at the new price: amount ÷ (new price / 30), the same
+// daily price as for debts. So «extend» and «refund» are worth the same money,
+// fixed on the day of the reduction, however late the tenant answers.
+const tariffExtensionSQL = `make_interval(secs => (rq.amount * 30 * 86400.0 / NULLIF(rq.new_price, 0))::float8)`
 
 // affectedByDecreaseSQL selects active rentals of JK $1 that get cheaper at tariff $2
 // (to at least 1 ₸/month: a price that rounds to 0 can't stretch the term).
@@ -52,66 +59,91 @@ func (r *Repo) TariffDecreasePreview(ctx context.Context, jkID string, newTariff
 	return out, nil
 }
 
-// CreateTariffRecalcRequests asks every affected tenant to choose extend/refund.
-// An unanswered request from an earlier change is superseded by the new one
-// (its amount is recomputed against the latest tariff).
-func (r *Repo) CreateTariffRecalcRequests(ctx context.Context, jkID string, newTariff int64) (int64, error) {
-	tx, err := r.db.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, err
-	}
-	defer tx.Rollback()
-	n, err := createTariffRecalcRequestsTx(ctx, tx, jkID, newTariff)
-	if err != nil {
-		return 0, err
-	}
-	return n, tx.Commit()
+// tariffCut is one rental that gets cheaper. amount is the difference for the
+// unused time; carried is an earlier difference the tenant hasn't answered yet.
+type tariffCut struct {
+	rentalID, userID   string
+	oldPrice, newPrice int64
+	unused, amount     int64
+	carried            int64
+	endsAt             time.Time
 }
 
+// createTariffRecalcRequestsTx reprices every rental that gets cheaper and asks
+// its tenant what to do with the difference (extend/refund). The rental moves to
+// the new price at once and the difference is kept on the request, so nothing
+// that happens before the answer (renewal, another tariff change) can alter it.
+// A tenant with an unanswered question gets one new question for both
+// differences; tenants this change doesn't affect keep theirs as it is.
 func createTariffRecalcRequestsTx(ctx context.Context, tx *sql.Tx, jkID string, newTariff int64) (int64, error) {
-	if _, err := tx.ExecContext(ctx, `
-		UPDATE requests SET status = 'superseded', resolved_at = now()
-		WHERE jk_id = $1 AND type = 'tariff_recalc' AND status = 'awaiting_choice'`, jkID); err != nil {
-		return 0, fmt.Errorf("supersede: %w", err)
-	}
-
-	rows, err := tx.QueryContext(ctx, `
-		SELECT r.id, r.user_id, r.price_per_month, `+newPriceSQL+`,
-		       ROUND(`+remainingValueSQL+` * (1 - `+newPriceSQL+`::numeric / r.price_per_month))::bigint
-		`+affectedByDecreaseSQL, jkID, newTariff)
+	cuts, err := listTariffCuts(ctx, tx, jkID, newTariff)
 	if err != nil {
-		return 0, fmt.Errorf("select affected: %w", err)
+		return 0, err
 	}
-	type row struct {
-		rentalID, userID   string
-		oldPrice, newPrice int64
-		amount             int64
-	}
-	var affected []row
-	for rows.Next() {
-		var x row
-		if err := rows.Scan(&x.rentalID, &x.userID, &x.oldPrice, &x.newPrice, &x.amount); err != nil {
-			rows.Close()
+	for _, x := range cuts {
+		if err := applyTariffCut(ctx, tx, jkID, x); err != nil {
 			return 0, err
 		}
-		affected = append(affected, x)
 	}
-	rows.Close()
+	return int64(len(cuts)), nil
+}
 
-	for _, x := range affected {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO requests (id, jk_id, user_id, rental_id, type, status, amount, old_price, new_price)
-			VALUES ($1,$2,$3,$4,'tariff_recalc','awaiting_choice',$5,$6,$7)`,
-			uuid.NewString(), jkID, x.userID, x.rentalID, x.amount, x.oldPrice, x.newPrice); err != nil {
-			return 0, fmt.Errorf("insert request: %w", err)
-		}
+// listTariffCuts locks the affected rentals, then reads what their tenants have
+// not answered yet (a separate statement, so an answer given meanwhile is seen).
+func listTariffCuts(ctx context.Context, tx *sql.Tx, jkID string, newTariff int64) ([]tariffCut, error) {
+	rows, err := tx.QueryContext(ctx, `
+		SELECT r.id, r.user_id, r.price_per_month, `+newPriceSQL+`, `+remainingValueRoundedSQL+`, r.ends_at,
+		       ROUND(`+remainingValueSQL+` * (1 - `+newPriceSQL+`::numeric / r.price_per_month))::bigint
+		`+affectedByDecreaseSQL+`
+		ORDER BY r.id FOR UPDATE OF r`, jkID, newTariff)
+	if err != nil {
+		return nil, fmt.Errorf("select affected: %w", err)
 	}
-	return int64(len(affected)), nil
+	defer rows.Close()
+	var cuts []tariffCut
+	for rows.Next() {
+		var x tariffCut
+		if err := rows.Scan(&x.rentalID, &x.userID, &x.oldPrice, &x.newPrice, &x.unused, &x.endsAt, &x.amount); err != nil {
+			return nil, err
+		}
+		cuts = append(cuts, x)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read affected: %w", err)
+	}
+	return cuts, nil
+}
+
+func applyTariffCut(ctx context.Context, tx *sql.Tx, jkID string, x tariffCut) error {
+	err := tx.QueryRowContext(ctx, `
+		WITH old AS (
+			UPDATE requests SET status = 'superseded', resolved_at = now()
+			WHERE rental_id = $1 AND type = 'tariff_recalc' AND status = 'awaiting_choice'
+			RETURNING amount)
+		SELECT COALESCE(SUM(amount), 0)::bigint FROM old`, x.rentalID).Scan(&x.carried)
+	if err != nil {
+		return fmt.Errorf("carry unanswered difference: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE rentals SET price_per_month = $2, value_left = $3, value_at = now() WHERE id = $1`,
+		x.rentalID, x.newPrice, x.unused-x.amount); err != nil {
+		return fmt.Errorf("reprice rental: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO requests (id, jk_id, user_id, rental_id, type, status, amount, old_price, new_price,
+		                      unused_value, ends_before, carried_amount, repriced)
+		VALUES ($1,$2,$3,$4,'tariff_recalc','awaiting_choice',$5,$6,$7,$8,$9,$10,true)`,
+		uuid.NewString(), jkID, x.userID, x.rentalID, x.amount+x.carried, x.oldPrice, x.newPrice,
+		x.unused, x.endsAt, x.carried); err != nil {
+		return fmt.Errorf("insert request: %w", err)
+	}
+	return nil
 }
 
 // ApplyTariffChoice records the tenant's answer to a tariff_recalc request.
-//   - extend: remaining time is stretched by old/new price; applied at once.
-//   - refund: the difference (computed now) goes to the OSI as an open request.
+// Both options are worth the request's amount, fixed on the day of the reduction:
+//   - extend: the paid period grows by amount ÷ new daily price; applied at once.
+//   - refund: the amount goes to the OSI as an open request.
 //     total_paid is lowered only when the ОСИ confirms the money was returned.
 func (r *Repo) ApplyTariffChoice(ctx context.Context, requestID, userID, choice string) error {
 	tx, err := r.db.BeginTx(ctx, nil)
@@ -120,16 +152,27 @@ func (r *Repo) ApplyTariffChoice(ctx context.Context, requestID, userID, choice 
 	}
 	defer tx.Rollback()
 
-	var rentalID, status string
-	var amount, newPrice int64
+	// Lock order: rental, then request — the same as a tariff change or a cancel,
+	// so an answer given at that moment can't deadlock with them.
+	var rentalID, rentalStatus string
 	err = tx.QueryRowContext(ctx, `
-		SELECT COALESCE(rental_id, ''), status, amount, new_price FROM requests
-		WHERE id = $1 AND user_id = $2 AND type = 'tariff_recalc'
-		FOR UPDATE`, requestID, userID).Scan(&rentalID, &status, &amount, &newPrice)
+		SELECT COALESCE(rental_id, '') FROM requests
+		WHERE id = $1 AND user_id = $2 AND type = 'tariff_recalc'`, requestID, userID).Scan(&rentalID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
 	if err != nil {
+		return err
+	}
+	err = tx.QueryRowContext(ctx, `SELECT status FROM rentals WHERE id = $1 FOR UPDATE`, rentalID).Scan(&rentalStatus)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+
+	var status string
+	var newPrice int64
+	if err := tx.QueryRowContext(ctx, `SELECT status, new_price FROM requests WHERE id = $1 FOR UPDATE`, requestID).
+		Scan(&status, &newPrice); err != nil {
 		return err
 	}
 	if status != string(models.RequestAwaitingChoice) {
@@ -144,11 +187,6 @@ func (r *Repo) ApplyTariffChoice(ctx context.Context, requestID, userID, choice 
 
 	// The rental may have ended since the request was created (early termination,
 	// release, cancel): then there is nothing to extend or refund.
-	var rentalStatus string
-	err = tx.QueryRowContext(ctx, `SELECT status FROM rentals WHERE id = $1 FOR UPDATE`, rentalID).Scan(&rentalStatus)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return err
-	}
 	if rentalStatus != string(models.RentalStatusActive) {
 		_, _ = tx.ExecContext(ctx, `UPDATE requests SET status = 'superseded', resolved_at = now() WHERE id = $1`, requestID)
 		_ = tx.Commit()
@@ -165,32 +203,9 @@ func (r *Repo) ApplyTariffChoice(ctx context.Context, requestID, userID, choice 
 
 	switch choice {
 	case "extend":
-		_, err = tx.ExecContext(ctx, `
-			UPDATE rentals r
-			SET ends_at = r.ends_at + GREATEST(interval '0', r.ends_at - now()) * ((r.price_per_month::numeric / $2) - 1),
-			    price_per_month = $2,
-			    value_left = `+remainingValueRoundedSQL+`, value_at = now()
-			WHERE r.id = $1 AND r.status = 'active'`, rentalID, newPrice)
-		if err == nil {
-			_, err = tx.ExecContext(ctx, `
-				UPDATE requests SET status = 'done', choice = 'extend', resolved_at = now() WHERE id = $1`, requestID)
-		}
+		err = applyTariffExtension(ctx, tx, requestID, rentalID)
 	case "refund":
-		// The difference for the time still left now, not when the tariff changed.
-		err = tx.QueryRowContext(ctx, `
-			SELECT GREATEST(0, ROUND(`+remainingValueSQL+` * (1 - $2::numeric / r.price_per_month)))::bigint
-			FROM rentals r WHERE r.id = $1`, rentalID, newPrice).Scan(&amount)
-		if err == nil {
-			_, err = tx.ExecContext(ctx, `
-				UPDATE rentals r SET price_per_month = $2,
-				    value_left = GREATEST(0, `+remainingValueRoundedSQL+` - $3), value_at = now()
-				WHERE r.id = $1 AND r.status = 'active'`, rentalID, newPrice, amount)
-		}
-		if err == nil {
-			_, err = tx.ExecContext(ctx, `
-				UPDATE requests SET status = 'open', choice = 'refund', amount = $2, refund_deducted = false
-				WHERE id = $1`, requestID, amount)
-		}
+		err = applyTariffRefund(ctx, tx, requestID)
 	default:
 		return ErrInvalid
 	}
@@ -198,6 +213,52 @@ func (r *Repo) ApplyTariffChoice(ctx context.Context, requestID, userID, choice 
 		return fmt.Errorf("repository.ApplyTariffChoice: %w", err)
 	}
 	return tx.Commit()
+}
+
+// applyTariffExtension turns the request's amount into time at the new price.
+// The rental itself was repriced on the day of the reduction.
+func applyTariffExtension(ctx context.Context, tx *sql.Tx, requestID, rentalID string) error {
+	var endsAt time.Time
+	err := tx.QueryRowContext(ctx, `
+		UPDATE rentals r
+		SET ends_at = r.ends_at + `+tariffExtensionSQL+`,
+		    value_left = `+remainingValueRoundedSQL+` + rq.amount, value_at = LEAST(now(), r.ends_at)
+		FROM requests rq
+		WHERE r.id = $1 AND r.status = 'active' AND rq.id = $2
+		RETURNING r.ends_at`, rentalID, requestID).Scan(&endsAt)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `
+		UPDATE requests SET status = 'done', choice = 'extend', resolved_at = now(), ends_after = $2
+		WHERE id = $1`, requestID, endsAt)
+	return err
+}
+
+// applyTariffRefund hands the request's amount to the ОСИ to pay back.
+func applyTariffRefund(ctx context.Context, tx *sql.Tx, requestID string) error {
+	_, err := tx.ExecContext(ctx, `
+		UPDATE requests SET status = 'open', choice = 'refund', refund_deducted = false
+		WHERE id = $1`, requestID)
+	return err
+}
+
+// oweUnansweredDifference is for a rental that ends before its tenant answered:
+// there is nothing left to extend, so the difference becomes a refund the ОСИ
+// owes. Returns its amount (0 = nothing was unanswered).
+func oweUnansweredDifference(ctx context.Context, tx *sql.Tx, rentalID string) (int64, error) {
+	var amount int64
+	err := tx.QueryRowContext(ctx, `
+		WITH owed AS (
+			UPDATE requests SET status = 'open', choice = 'refund', refund_deducted = false,
+			       comment = 'Аренда завершилась до ответа арендатора'
+			WHERE rental_id = $1 AND type = 'tariff_recalc' AND status = 'awaiting_choice' AND amount > 0
+			RETURNING amount)
+		SELECT COALESCE(SUM(amount), 0)::bigint FROM owed`, rentalID).Scan(&amount)
+	if err != nil {
+		return 0, fmt.Errorf("repository.oweUnansweredDifference: %w", err)
+	}
+	return amount, nil
 }
 
 // CreateEarlyTermination files a tenant's request to end an active rental early.
@@ -351,7 +412,9 @@ func insertPaymentRefundRequest(ctx context.Context, tx *sql.Tx, paymentID, reas
 const requestSelect = `
 	SELECT rq.id, rq.jk_id, rq.user_id, u.full_name, u.phone, COALESCE(rq.rental_id, ''),
 	       COALESCE(s.number, ''), rq.type, rq.status, rq.amount, rq.choice,
-	       rq.old_price, rq.new_price, rq.comment, rq.resolution, rq.created_at, rq.resolved_at
+	       rq.old_price, rq.new_price, rq.comment, rq.resolution, rq.created_at, rq.resolved_at,
+	       rq.unused_value, rq.carried_amount, rq.ends_before,
+	       CASE WHEN rq.status = 'awaiting_choice' THEN r.ends_at + ` + tariffExtensionSQL + ` ELSE rq.ends_after END
 	FROM requests rq
 	JOIN users u ON u.id = rq.user_id
 	LEFT JOIN rentals r ON r.id = rq.rental_id
@@ -359,18 +422,25 @@ const requestSelect = `
 
 func scanRequest(s rowScanner) (*models.Request, error) {
 	var q models.Request
-	var resolved sql.NullTime
+	var resolved, endsBefore, extendUntil sql.NullTime
 	err := s.Scan(&q.ID, &q.JKID, &q.UserID, &q.UserName, &q.UserPhone, &q.RentalID,
 		&q.StorageNumber, &q.Type, &q.Status, &q.Amount, &q.Choice,
-		&q.OldPrice, &q.NewPrice, &q.Comment, &q.Resolution, &q.CreatedAt, &resolved)
+		&q.OldPrice, &q.NewPrice, &q.Comment, &q.Resolution, &q.CreatedAt, &resolved,
+		&q.UnusedValue, &q.CarriedAmount, &endsBefore, &extendUntil)
 	if err != nil {
 		return nil, err
 	}
-	if resolved.Valid {
-		t := resolved.Time
-		q.ResolvedAt = &t
-	}
+	q.ResolvedAt = timePtr(resolved)
+	q.EndsBefore = timePtr(endsBefore)
+	q.ExtendUntil = timePtr(extendUntil)
 	return &q, nil
+}
+
+func timePtr(t sql.NullTime) *time.Time {
+	if !t.Valid {
+		return nil
+	}
+	return &t.Time
 }
 
 func (r *Repo) getRequest(ctx context.Context, where string, args ...any) (*models.Request, error) {

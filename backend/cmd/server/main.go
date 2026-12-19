@@ -6,19 +6,20 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
-	"strings"
 	"syscall"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/kaekkr/kladovki/internal/cadastral"
 	"github.com/kaekkr/kladovki/internal/config"
 	"github.com/kaekkr/kladovki/internal/database"
+	"github.com/kaekkr/kladovki/internal/egov"
 	"github.com/kaekkr/kladovki/internal/handlers"
 	"github.com/kaekkr/kladovki/internal/middleware"
 	"github.com/kaekkr/kladovki/internal/notify"
 	"github.com/kaekkr/kladovki/internal/repository"
 	"github.com/kaekkr/kladovki/internal/service"
+	"github.com/kaekkr/kladovki/internal/web"
 )
 
 func main() {
@@ -37,6 +38,7 @@ func main() {
 
 	repo := repository.New(db)
 	svc := service.New(repo)
+	configureEgov(svc, repo, cfg)
 
 	notifyCfg := notify.ConfigFromEnv()
 	svc.SetNotifier(notifyCfg)
@@ -68,25 +70,7 @@ func main() {
 	h := handlers.New(svc, tokens, cfg, mw)
 	h.Register(r)
 
-	staticPath := "./frontend/dist/frontend/browser"
-
-	r.NoRoute(func(c *gin.Context) {
-		// Pass through API 404s cleanly
-		if strings.HasPrefix(c.Request.URL.Path, "/api/") {
-			c.JSON(http.StatusNotFound, gin.H{"error": "route not found"})
-			return
-		}
-
-		// Check if requested file exists (js, css, images, etc.)
-		filePath := filepath.Join(staticPath, filepath.Clean(c.Request.URL.Path))
-		if _, err := os.Stat(filePath); err == nil {
-			c.File(filePath)
-			return
-		}
-
-		// Fallback to index.html for Single Page Application (SPA) client-side routing
-		c.File(filepath.Join(staticPath, "index.html"))
-	})
+	r.NoRoute(web.SPA("./frontend/dist/frontend/browser"))
 
 	// 4. HTTP Server
 	srv := &http.Server{
@@ -169,4 +153,23 @@ func main() {
 	}
 
 	log.Println("Server exiting")
+}
+
+// configureEgov picks the property register. Only the stub exists until the
+// Smart Bridge access (service GbdrnRealtyInfoByPerson) is approved.
+func configureEgov(svc *service.Service, repo *repository.Repo, cfg config.Config) {
+	switch cfg.EgovRegistry {
+	case "stub":
+		complexNo := repo.TestJKCadastral
+		if cfg.EgovStubJKCadastral != "" {
+			complexNo = egov.StaticComplex(cadastral.Normalize(cfg.EgovStubJKCadastral))
+		}
+		svc.SetPropertyRegistry(egov.Stub{Complex: complexNo})
+		log.Printf("WARNING: egov STUB registry — every ИИН owns a flat in the test ЖК. Testing only.")
+	case "none":
+		svc.SetPropertyRegistry(egov.None{})
+		log.Printf("WARNING: no egov registry is connected — new residents can't register")
+	default:
+		log.Fatalf("CRITICAL: EGOV_REGISTRY=%q is not supported (\"stub\" for test deployments, \"none\")", cfg.EgovRegistry)
+	}
 }

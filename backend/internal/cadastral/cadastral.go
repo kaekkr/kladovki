@@ -5,8 +5,8 @@
 //	premises:  21:319:021:848:8:ВП-2   (last facet = flat or non-residential unit)
 //
 // A premises belongs to a ЖК when its number without the last facet equals
-// the ЖК's number. This is how the app finds a resident's ЖК; the ownership
-// itself is still confirmed by the ОСИ (later: egov via Smart Bridge).
+// the ЖК's number. This is how the app matches the premises egov reports for
+// an owner (package egov) to a connected ЖК.
 package cadastral
 
 import (

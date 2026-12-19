@@ -57,6 +57,22 @@ func (h *Handler) GetTariffPreview(c *gin.Context) {
 	c.JSON(http.StatusOK, preview)
 }
 
+// GetTariffHistory: the log of tariff changes, newest first.
+func (h *Handler) GetTariffHistory(c *gin.Context) {
+	jkID := c.Param("id")
+	if !middleware.SameJK(c, jkID) {
+		middleware.Forbidden(c)
+		return
+	}
+	list, err := h.svc.TariffHistory(c.Request.Context(), jkID)
+	if err != nil {
+		log.Printf("GetTariffHistory: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Не удалось загрузить историю тарифа"})
+		return
+	}
+	c.JSON(http.StatusOK, list)
+}
+
 func (h *Handler) SetTariff(c *gin.Context) {
 	jkID := c.Param("id")
 	if !middleware.SameJK(c, jkID) {

@@ -18,7 +18,8 @@ export const nativeStartGuard: CanActivateFn = () => {
 
   const auth = inject(AuthService);
   const router = inject(Router);
-  const home = (role: string | undefined) => router.parseUrl(role ? homeFor(role) : '/login');
+  const login = () => (auth.unreachable() ? '/login?offline=1' : '/login');
+  const home = (role: string | undefined) => router.parseUrl(role ? homeFor(role) : login());
 
   const user = auth.currentUser();
   if (user) return home(user.role);

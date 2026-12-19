@@ -14,7 +14,7 @@ import (
 
 const userColumns = `id, full_name, phone, email, password_hash, role, jk_id, created_at, iin,
 	status, review_comment, owner_type, premises_kind, premises_number, company_bin, company_name, must_change_password,
-	premises_cadastral, token_version`
+	premises_cadastral, token_version, ownership_lost_at IS NOT NULL`
 
 func (r *Repo) CreateUser(ctx context.Context, u *models.User) error {
 	if u.ID == "" {
@@ -132,6 +132,7 @@ func (r *Repo) scanUser(s rowScanner) (*models.User, error) {
 		&u.MustChangePassword,
 		&u.PremisesCadastral,
 		&u.TokenVersion,
+		&u.OwnershipLost,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -152,6 +153,19 @@ func (r *Repo) scanUser(s rowScanner) (*models.User, error) {
 	}
 
 	return &u, nil
+}
+
+// SetOwnershipLost records egov's answer at login. changed is false when
+// nothing is new, so the ОСИ is told only once.
+func (r *Repo) SetOwnershipLost(ctx context.Context, userID string, lost bool) (changed bool, err error) {
+	res, err := r.db.ExecContext(ctx, `
+		UPDATE users SET ownership_lost_at = CASE WHEN $2 THEN now() END
+		WHERE id = $1 AND role = 'resident' AND (ownership_lost_at IS NOT NULL) <> $2`, userID, lost)
+	if err != nil {
+		return false, fmt.Errorf("repository.SetOwnershipLost: %w", err)
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 func (r *Repo) IINRegistered(ctx context.Context, iin string) (bool, error) {
@@ -194,18 +208,29 @@ func (r *Repo) CountPendingResidents(ctx context.Context, jkID string) (int64, e
 	return n, err
 }
 
-// SetResidentStatus is the ОСИ decision on a resident of their own ЖК.
-func (r *Repo) SetResidentStatus(ctx context.Context, userID, jkID string, status models.UserStatus, comment, adminID string) error {
+// SetResidentStatus is the ОСИ decision on a resident of their own ЖК. It
+// applies only while the resident is in status from: ErrNotFound when there is
+// no such resident in the ЖК, ErrLocked when the status is different.
+func (r *Repo) SetResidentStatus(ctx context.Context, userID, jkID string, from, status models.UserStatus, comment, adminID string) error {
 	res, err := r.db.ExecContext(ctx, `
 		UPDATE users SET status = $3, review_comment = $4, reviewed_by = $5, reviewed_at = now()
-		WHERE id = $1 AND jk_id = $2 AND role = 'resident'`, userID, jkID, status, comment, adminID)
+		WHERE id = $1 AND jk_id = $2 AND role = 'resident' AND status = $6`, userID, jkID, status, comment, adminID, from)
 	if err != nil {
 		return fmt.Errorf("repository.SetResidentStatus: %w", err)
 	}
-	if n, _ := res.RowsAffected(); n == 0 {
+	if n, _ := res.RowsAffected(); n > 0 {
+		return nil
+	}
+	var exists bool
+	if err := r.db.QueryRowContext(ctx, `
+		SELECT EXISTS (SELECT 1 FROM users WHERE id = $1 AND jk_id = $2 AND role = 'resident')`,
+		userID, jkID).Scan(&exists); err != nil {
+		return fmt.Errorf("repository.SetResidentStatus exists: %w", err)
+	}
+	if !exists {
 		return ErrNotFound
 	}
-	return nil
+	return ErrLocked
 }
 
 // ResubmitVerification updates what a pending/rejected user declares and puts them back in the queue.
