@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { switchMap } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { Rental, RentalStatus } from '../../../../../core/models/rental';
@@ -51,7 +51,8 @@ export class ClientRentalDetails implements OnDestroy {
   private paymentService = inject(PaymentService);
 
   // Ticking "I accept the agreement" next to the pay button is the rental contract.
-  private termsVersion = toSignal(inject(LegalService).version('resident_terms'), { initialValue: '' });
+  /** Asked for at submit (cached), so a slow connection can't send an empty version. */
+  private termsVersion = inject(LegalService).version('resident_terms');
   payConsent = signal(false);
   renewConsent = signal(false);
 
@@ -185,12 +186,16 @@ export class ClientRentalDetails implements OnDestroy {
     this.paying.set(true);
     this.paymentError.set(null);
 
-    this.rentalService
-      .createPayment({
-        rental_id: currentRental.id,
-        phone,
-        accepted_terms_version: this.termsVersion(),
-      })
+    this.termsVersion
+      .pipe(
+        switchMap((version) =>
+          this.rentalService.createPayment({
+            rental_id: currentRental.id,
+            phone,
+            accepted_terms_version: version,
+          }),
+        ),
+      )
       .subscribe({
         next: () => {
           // Счет успешно отправлен в Kaspi, запускаем опрос (поллинг) статуса
@@ -411,7 +416,10 @@ export class ClientRentalDetails implements OnDestroy {
     this.renewError.set(null);
     this.renewMessage.set(null);
 
-    this.rentalService.renew(rental.id, this.renewMonths(), this.termsVersion(), phone).subscribe({
+    const months = this.renewMonths();
+    this.termsVersion.pipe(
+      switchMap((version) => this.rentalService.renew(rental.id, months, version, phone)),
+    ).subscribe({
       next: () => this.pollRenewal(rental.id, previousEnd),
       error: (err) => {
         this.renewing.set(false);
