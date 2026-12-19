@@ -16,6 +16,7 @@ import {
   requestTitle,
 } from '../../../../core/utils/request-display';
 import { ResultCount } from '../../../../shared/components/result-count/result-count';
+import { Money } from '../../../../shared/components/money/money';
 
 type Filter = 'open' | 'closed' | 'all';
 
@@ -23,7 +24,7 @@ type Filter = 'open' | 'closed' | 'all';
 @Component({
   selector: 'app-admin-requests',
   standalone: true,
-  imports: [ResultCount, CallButton, DatePipe, FocusTrap, LoadError, TariffCalculation],
+  imports: [Money, ResultCount, CallButton, DatePipe, FocusTrap, LoadError, TariffCalculation],
   templateUrl: './requests.html',
 })
 export class AdminRequests {
@@ -121,7 +122,7 @@ export class AdminRequests {
   }
 
   formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value) + ' ₸';
+    return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value) + '\u00a0₸';
   }
 
   statusClass(r: TenantRequest): string {

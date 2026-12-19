@@ -91,7 +91,7 @@
                     </span>
                     @if (tariff() > 0) {
                       <span class="block">
-                        <b class="num">{{ formatMoney(pricePerMonth(storage)) }}</b> в месяц
+                        <b class="num"><app-money [value]="pricePerMonth(storage)" /></b> в месяц
                       </span>
                     } @else {
                       <span class="block text-brand-muted">Стоимость уточняется</span>

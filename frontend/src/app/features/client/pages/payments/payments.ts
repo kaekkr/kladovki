@@ -8,15 +8,15 @@ import { downloadFile, inPeriod, toCsv } from '../../../../core/utils/csv';
 import {
   formatRuDate,
   formatRuTime,
-  formatTenge,
   paymentProviderLabel,
 } from '../../../../core/utils/date-format';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
+import { Money } from '../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-client-payments',
   standalone: true,
-  imports: [RouterLink, LoadError],
+  imports: [Money, RouterLink, LoadError],
   templateUrl: './payments.html',
 })
 export class ClientPayments {
@@ -110,7 +110,6 @@ export class ClientPayments {
   }
 
   providerLabel = paymentProviderLabel;
-  formatMoney = formatTenge;
   formatDate = formatRuDate;
   formatTime = formatRuTime;
 

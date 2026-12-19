@@ -8,11 +8,12 @@ import { Rental } from '../../../../../../core/models/rental';
 import { FieldError } from '../../../../../../shared/components/field-error/field-error';
 import { focusInvalidField } from '../../../../../../shared/components/field-error/focus-invalid';
 import { FieldProblem, fieldMessage } from '../../../../../../core/utils/field-problem';
+import { Money } from '../../../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-admin-rental-details',
   standalone: true,
-  imports: [FieldError, DatePipe, FormsModule, TenantCard, FocusTrap],
+  imports: [Money, FieldError, DatePipe, FormsModule, TenantCard, FocusTrap],
   templateUrl: './rental_details.html',
 })
 export class AdminRentalDetails implements OnDestroy {
@@ -88,10 +89,6 @@ export class AdminRentalDetails implements OnDestroy {
       default:
         return 'tag-occupied';
     }
-  }
-
-  formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
   }
 
   remainingDays(): number {

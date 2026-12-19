@@ -51,7 +51,7 @@
             <div class="min-w-0">
               @if (item.type === 'rental_overdue') {
                 <p>
-                  <b class="num text-status-overdue">Долг {{ formatMoney(item.debt ?? 0) }}</b>
+                  <b class="num text-status-overdue">Долг <app-money [value]="item.debt ?? 0" /></b>
                 </p>
                 <p>Оплачено до {{ formatDate(item.ends_at) }}</p>
               } @else if (item.type === 'rental_expiring') {

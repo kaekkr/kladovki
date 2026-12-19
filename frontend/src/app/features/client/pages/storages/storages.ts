@@ -7,17 +7,17 @@ import { StorageService } from '../../../../core/services/storage';
 import { SettingsService } from '../../../../core/services/settings';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { formatArea } from '../../../../core/utils/area';
-import { formatTenge } from '../../../../core/utils/date-format';
 import { renewalPrice } from '../../../../core/utils/rental-display';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
 import { ResultCount } from '../../../../shared/components/result-count/result-count';
+import { Money } from '../../../../shared/components/money/money';
 
 type StorageFilter = 'all' | 'free';
 
 @Component({
   selector: 'app-client-storages',
   standalone: true,
-  imports: [ResultCount, RouterLink, LoadError],
+  imports: [Money, ResultCount, RouterLink, LoadError],
   templateUrl: './storages.html',
 })
 export class ClientStorages {
@@ -91,7 +91,6 @@ export class ClientStorages {
     return renewalPrice(storage.area, this.tariff(), 1);
   }
 
-  formatMoney = formatTenge;
   area = formatArea;
 
   statusLabel = storageStatusLabel;

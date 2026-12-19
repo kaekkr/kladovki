@@ -106,7 +106,7 @@
 
         <p class="mt-4 text-brand-muted">{{ rental()!.status === 'locked' ? 'К оплате' : 'Оплачено' }}</p>
         <p class="figure text-2xl">
-          {{ formatMoney(rental()!.status === 'locked' ? totalCost(rental()!) : paidTotal()) }}
+          <app-money [value]="rental()!.status === 'locked' ? totalCost(rental()!) : paidTotal()" />
         </p>
 
         @if (rental()!.status === 'active' && !isOverdue(rental()!.ends_at)) {
@@ -134,7 +134,7 @@
           <section class="note note-danger">
             <h2 class="text-base text-status-overdue">
               Просрочено с {{ formatDate(rental()!.ends_at) }}, долг ≈
-              <span class="num">{{ formatMoney(debt()) }}</span>
+              <span class="num"><app-money [value]="debt()" /></span>
             </h2>
             <p class="mt-1">
               Кладовка пока закреплена за вами, но ОСИ может её освободить.
@@ -168,7 +168,7 @@
               } @else {
                 <span>
                   Запросить оплату в Kaspi
-                  <span class="num">{{ formatMoney(rental()!.price_per_month * rental()!.months) }}</span>
+                  <span class="num"><app-money [value]="rental()!.price_per_month * rental()!.months" /></span>
                 </span>
               }
             </button>
@@ -211,7 +211,7 @@
             }
             @if (t.costs > 0) {
               <p>
-                Расходы на вскрытие и хранение: <b class="num">{{ formatMoney(t.costs) }}</b> (по п. 5.2 соглашения —
+                Расходы на вскрытие и хранение: <b class="num"><app-money [value]="t.costs" /></b> (по п. 5.2 соглашения —
                 за счёт арендатора)
               </p>
             }
@@ -271,7 +271,7 @@
                   @if (renewPriceValue() !== null) {
                     <div class="items-baseline">
                       <dt>К оплате</dt>
-                      <dd class="figure num">{{ formatMoney(renewPriceValue()!) }}</dd>
+                      <dd class="figure num"><app-money [value]="renewPriceValue()!" /></dd>
                     </div>
                   }
                 </dl>
@@ -279,7 +279,7 @@
                   @if (debtAfterRenewal() > 0) {
                     <p class="note note-warn mt-3">
                       <b>Это закроет только часть долга.</b> Аренда останется просроченной, долг будет ≈
-                      <span class="num">{{ formatMoney(debtAfterRenewal()) }}</span>.
+                      <span class="num"><app-money [value]="debtAfterRenewal()" /></span>.
                     </p>
                   } @else {
                     <p class="note mt-3">Эта оплата закроет весь долг.</p>
@@ -375,16 +375,16 @@
             </div>
             <div>
               <dt>Цена в месяц (сейчас)</dt>
-              <dd class="num">{{ formatMoney(rental()!.price_per_month) }}</dd>
+              <dd class="num"><app-money [value]="rental()!.price_per_month" /></dd>
             </div>
             <div>
               <dt>Оплачено</dt>
-              <dd class="num">{{ formatMoney(paidTotal()) }}</dd>
+              <dd class="num"><app-money [value]="paidTotal()" /></dd>
             </div>
             @if (refundDue() > 0) {
               <div>
                 <dt>К возврату (вернёт ОСИ)</dt>
-                <dd class="num text-status-locked">{{ formatMoney(refundDue()) }}</dd>
+                <dd class="num text-status-locked"><app-money [value]="refundDue()" /></dd>
               </div>
             }
           </dl>
@@ -398,7 +398,7 @@
                 <li class="px-5 py-4">
                   <p class="flex flex-wrap justify-between gap-x-4">
                     <b>{{ requestTitle(req) }}</b>
-                    <b class="num">{{ formatMoney(req.amount) }}</b>
+                    <b class="num"><app-money [value]="req.amount" /></b>
                   </p>
                   <p>{{ requestStatusLabel(req) }}</p>
                   @if (req.resolution) {

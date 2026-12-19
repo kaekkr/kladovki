@@ -37,11 +37,12 @@ import {
   rentalStatusLabel,
   rentalTotalCost,
 } from '../../../../../core/utils/rental-display';
+import { Money } from '../../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-client-rental-details',
   standalone: true,
-  imports: [RouterLink, FocusTrap, ConsentCheckbox, KaspiPhone, LoadError, TariffChoice, TransferSuccessor],
+  imports: [Money, RouterLink, FocusTrap, ConsentCheckbox, KaspiPhone, LoadError, TariffChoice, TransferSuccessor],
   templateUrl: './rental-details.html',
 })
 export class ClientRentalDetails implements OnDestroy {

@@ -17,11 +17,12 @@ import {
 import { FieldError } from '../../../../shared/components/field-error/field-error';
 import { focusInvalidField } from '../../../../shared/components/field-error/focus-invalid';
 import { FieldProblem, fieldMessage, formMessage } from '../../../../core/utils/field-problem';
+import { Money } from '../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-admin-settings',
   standalone: true,
-  imports: [FieldError, LoadError, FocusTrap, FormsModule, RouterLink, ChangePassword, TariffHistory],
+  imports: [Money, FieldError, LoadError, FocusTrap, FormsModule, RouterLink, ChangePassword, TariffHistory],
   templateUrl: './settings.html',
 })
 export class AdminSettingsPage {
@@ -213,9 +214,5 @@ export class AdminSettingsPage {
         this.problem.set({ field: err?.status === 400 ? 'tariff' : null, message: 'Не удалось сохранить тариф' });
       },
     });
-  }
-
-  formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
   }
 }

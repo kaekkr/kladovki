@@ -9,11 +9,12 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { ReportService } from '../../../../core/services/report';
 import { Charge, ChargeStatus } from '../../../../core/models/charge';
 import { ResultCount } from '../../../../shared/components/result-count/result-count';
+import { Money } from '../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-admin-debts',
   standalone: true,
-  imports: [ResultCount, CallButton, LoadError, DatePipe, RouterLink],
+  imports: [Money, ResultCount, CallButton, LoadError, DatePipe, RouterLink],
   templateUrl: './debts.html',
 })
 export class AdminDebts {
@@ -99,6 +100,6 @@ export class AdminDebts {
   statusLabel = chargeStatusLabel;
 
   formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
+    return new Intl.NumberFormat('ru-RU').format(value) + '\u00a0₸';
   }
 }

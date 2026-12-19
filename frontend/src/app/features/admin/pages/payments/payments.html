@@ -33,7 +33,7 @@
       } @else if (error()) {
         <p class="figure" aria-label="Нет данных">—</p>
       } @else {
-        <p class="figure">{{ formatMoney(totalRevenue()) }}</p>
+        <p class="figure"><app-money [value]="totalRevenue()" /></p>
       }
     </div>
   </section>

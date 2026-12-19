@@ -61,7 +61,7 @@
           @if (pricePerMonth() > 0) {
             <div>
               <dt>Аренда в месяц</dt>
-              <dd class="num">{{ formatMoney(pricePerMonth()) }}</dd>
+              <dd class="num"><app-money [value]="pricePerMonth()" /></dd>
             </div>
           }
         </dl>
@@ -132,10 +132,10 @@
             </div>
 
             <div class="border-t-2 border-brand-text pt-3" aria-live="polite" aria-atomic="true">
-              <p class="num text-brand-muted">{{ formatMoney(pricePerMonth()) }} × {{ selectedPeriod() }} мес.</p>
+              <p class="num text-brand-muted"><app-money [value]="pricePerMonth()" /> × {{ selectedPeriod() }} мес.</p>
               <p class="flex flex-wrap items-baseline justify-between gap-x-3">
                 <b>Итого</b>
-                <span class="figure">{{ formatMoney(totalPrice()) }}</span>
+                <span class="figure"><app-money [value]="totalPrice()" /></span>
               </p>
             </div>
 

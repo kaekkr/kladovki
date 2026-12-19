@@ -69,7 +69,7 @@
             <li class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
               <span class="plate">{{ r.storage_number }}</span>
               <p class="min-w-0 flex-1">
-                <b class="num block">{{ formatMoney(r.price_per_month * r.months) }}</b>
+                <b class="num block"><app-money [value]="r.price_per_month * r.months" /></b>
                 за {{ r.months }} мес.
               </p>
               <a
@@ -122,7 +122,7 @@
                 <div class="note note-danger mt-4">
                   <p class="font-bold text-status-overdue">
                     Просрочено с {{ rental.ends_at | date: 'd MMMM y' }}, долг ≈
-                    <span class="num">{{ formatMoney(debt(rental)) }}</span>
+                    <span class="num"><app-money [value]="debt(rental)" /></span>
                   </p>
                   <p class="mt-1">
                     Кладовка пока закреплена за вами. {{ overdueAdvice(rental, bookable()) }}
@@ -137,7 +137,7 @@
                 </div>
                 <div>
                   <dt>Цена в месяц</dt>
-                  <dd class="num">{{ formatMoney(rental.price_per_month) }}</dd>
+                  <dd class="num"><app-money [value]="rental.price_per_month" /></dd>
                 </div>
               </dl>
 
@@ -201,7 +201,7 @@
                 <div class="min-w-0 flex-1 basis-48">
                   <p class="font-bold text-status-overdue">
                     Просрочено с {{ rental.ends_at | date: 'd MMMM y' }}, долг ≈
-                    <span class="num">{{ formatMoney(debt(rental)) }}</span>
+                    <span class="num"><app-money [value]="debt(rental)" /></span>
                   </p>
                   <p class="text-brand-muted">Кладовка №{{ rental.storage_number }}</p>
                 </div>

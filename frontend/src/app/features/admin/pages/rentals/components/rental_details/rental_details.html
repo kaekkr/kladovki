@@ -63,11 +63,11 @@
         </div>
         <div>
           <dt>Цена / месяц</dt>
-          <dd class="num">{{ formatMoney(rental().price_per_month) }}</dd>
+          <dd class="num"><app-money [value]="rental().price_per_month" /></dd>
         </div>
         <div>
           <dt>Всего оплачено</dt>
-          <dd class="num">{{ formatMoney(rental().total_paid) }}</dd>
+          <dd class="num"><app-money [value]="rental().total_paid" /></dd>
         </div>
         <div>
           <dt>Начало</dt>

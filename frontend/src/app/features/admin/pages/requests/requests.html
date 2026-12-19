@@ -70,7 +70,7 @@
                 <span class="plate"><span class="sr-only">Кладовка №</span>{{ r.storage_number || '—' }}</span>
                 <div class="min-w-0">
                   <p class="font-bold">{{ r.user_name }}</p>
-                  <p class="num">{{ r.user_phone }}</p>
+                  <p class="wrap-anywhere">{{ r.user_phone }}</p>
                 </div>
               </div>
               @if (r.type === 'tariff_recalc') {
@@ -87,7 +87,7 @@
 
             <div class="md:text-right">
               <p class="text-brand-muted">{{ r.choice === 'extend' ? 'Продлено вместо возврата' : 'К возврату' }}</p>
-              <p class="figure">{{ formatMoney(r.amount) }}</p>
+              <p class="figure"><app-money [value]="r.amount" /></p>
             </div>
           </div>
 

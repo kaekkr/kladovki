@@ -91,14 +91,18 @@ select.input {
 
 /* Label on the left, value on the right. Use on a <dl> with <div> rows. */
 .kv { display: grid; }
-.kv > div { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; gap: 4px 16px; padding: 11px 0; border-bottom: 1px solid var(--color-brand-line); }
+/* Flex, not grid: Safari keeps a grid cell at the width of the previous amount when the amount changes. */
+.kv > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; padding: 11px 0; border-bottom: 1px solid var(--color-brand-line); }
 .kv > div:last-child { border-bottom: 0; }
-.kv dt { color: var(--color-brand-muted); font-size: 1rem; }
-.kv dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.kv dt { flex: 1 1 auto; width: min-content; color: var(--color-brand-muted); font-size: 1rem; }
+.kv dd { max-width: 100%; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 /* Stays on one line, except next to a label that needs the room. */
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kv .num { white-space: normal; }
 .figure { font: 700 1.5rem/1.2 var(--font-cap); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+/* Moves to the next line as a whole; wraps inside only when wider than the line. */
+app-money { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: normal; }
+.num:has(app-money) { white-space: normal; }
 .figure-lg { font: 700 2.75rem/1 var(--font-cap); letter-spacing: -0.04em; }
 
 /* ---------- door plate: the one place a room number lives ---------- */

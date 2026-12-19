@@ -14,11 +14,12 @@ import { canBook } from '../../../../core/utils/resident-display';
 import { overdueAdvice } from '../../../../core/utils/rental-display';
 import { rentalDebt } from '../../../../core/utils/rental-money';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
+import { Money } from '../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-client-dashboard',
   standalone: true,
-  imports: [RouterLink, DatePipe, LoadError],
+  imports: [Money, RouterLink, DatePipe, LoadError],
   templateUrl: './dashboard.html',
 })
 export class ClientDashboard {
@@ -144,10 +145,6 @@ export class ClientDashboard {
       default:
         return status;
     }
-  }
-
-  formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
   }
 
   reload(): void {

@@ -51,7 +51,7 @@
 
             <div class="sm:text-right">
               @if (activity.amount) {
-                <p class="num font-bold">{{ formatMoney(activity.amount) }} ₸</p>
+                <p class="num font-bold"><app-money [value]="activity.amount" /></p>
               }
               <p class="text-xs text-brand-muted">{{ formatTime(activity.created_at) }}</p>
             </div>

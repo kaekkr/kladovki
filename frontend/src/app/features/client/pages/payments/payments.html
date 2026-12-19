@@ -13,7 +13,7 @@
       @if (!loading() && !error()) {
         <section class="card card-pad">
           <h2 class="text-sm">Оплачено всего</h2>
-          <p class="figure mt-1 text-2xl">{{ formatMoney(totalPaid()) }}</p>
+          <p class="figure mt-1 text-2xl"><app-money [value]="totalPaid()" /></p>
           <dl class="kv mt-2">
             <div>
               <dt>Платежей</dt>
@@ -85,7 +85,7 @@
                 <p class="text-brand-muted">{{ providerLabel(payment.provider) }}</p>
               </div>
               <div class="grid justify-items-end gap-1.5 max-[359px]:justify-items-start">
-                <b class="num text-base">{{ formatMoney(payment.amount) }}</b>
+                <b class="num text-base"><app-money [value]="payment.amount" /></b>
                 <span class="tag" [class]="statusClass(payment.status)">
                   <i class="fas" [class]="statusIcon(payment.status)" aria-hidden="true"></i>
                   {{ statusLabel(payment.status) }}

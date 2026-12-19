@@ -18,11 +18,11 @@
       </div>
       <div>
         <dt class="text-brand-muted">Сумма долга</dt>
-        <dd class="figure" [class.text-status-overdue]="totals().balance > 0">{{ formatMoney(totals().balance) }}</dd>
+        <dd class="figure" [class.text-status-overdue]="totals().balance > 0"><app-money [value]="totals().balance" /></dd>
       </div>
       <div>
         <dt class="text-brand-muted">Уже оплачено</dt>
-        <dd class="figure">{{ formatMoney(totals().paid) }}</dd>
+        <dd class="figure"><app-money [value]="totals().paid" /></dd>
       </div>
     </dl>
   }

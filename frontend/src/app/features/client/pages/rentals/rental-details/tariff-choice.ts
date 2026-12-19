@@ -3,6 +3,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 
 import { TenantRequest } from '../../../../../core/models/request';
 import { ConfirmDialog } from '../../../../../shared/components/confirm-dialog/confirm-dialog';
+import { Money } from '../../../../../shared/components/money/money';
 
 type Choice = 'extend' | 'refund';
 
@@ -13,22 +14,22 @@ type Choice = 'extend' | 'refund';
 @Component({
   selector: 'app-tariff-choice',
   standalone: true,
-  imports: [ConfirmDialog, DatePipe, DecimalPipe],
+  imports: [Money, ConfirmDialog, DatePipe, DecimalPipe],
   template: `
     <section class="card overflow-hidden border-2 border-status-locked">
       <div class="bg-warn-soft px-5 py-4">
         <h2 class="section-title">Тариф снижен — выберите, что вам удобнее</h2>
         <p class="mt-2">
           @if (request().late_invoice) {
-            Счёт был выставлен до снижения тарифа: {{ request().old_price | number: '1.0-0' }} ₸ в
-            месяц вместо {{ request().new_price | number: '1.0-0' }} ₸. Разница — ваша.
+            Счёт был выставлен до снижения тарифа: {{ request().old_price | number: '1.0-0' }}&nbsp;₸ в
+            месяц вместо {{ request().new_price | number: '1.0-0' }}&nbsp;₸. Разница — ваша.
           } @else {
             {{ request().created_at | date: 'd MMMM y' }} цена кладовки снизилась с
-            {{ request().old_price | number: '1.0-0' }} ₸ до
-            {{ request().new_price | number: '1.0-0' }} ₸ в месяц.
+            {{ request().old_price | number: '1.0-0' }}&nbsp;₸ до
+            {{ request().new_price | number: '1.0-0' }}&nbsp;₸ в месяц.
           }
           @if (request().carried_amount; as carried) {
-            Сумма включает {{ carried | number: '1.0-0' }} ₸{{
+            Сумма включает {{ carried | number: '1.0-0' }}&nbsp;₸{{
               request().late_invoice ? ', по которым вы ещё не ответили' : ' с прошлого снижения'
             }}.
           }
@@ -37,7 +38,7 @@ type Choice = 'extend' | 'refund';
       </div>
       <div class="grid gap-3 p-5">
         <p>
-          Разница: <b class="figure num">{{ request().amount | number: '1.0-0' }} ₸</b>
+          Разница: <b class="figure num"><app-money [value]="request().amount" /></b>
         </p>
         <button type="button" [disabled]="busy()" (click)="pending.set('extend')" class="btn btn-outline min-h-16">
           <span>
@@ -49,7 +50,7 @@ type Choice = 'extend' | 'refund';
         </button>
         <button type="button" [disabled]="busy()" (click)="pending.set('refund')" class="btn btn-outline min-h-16">
           <span>
-            Вернуть <span class="num">{{ request().amount | number: '1.0-0' }} ₸</span>
+            Вернуть <span class="num"><app-money [value]="request().amount" /></span>
             <span class="block font-normal">деньги вернёт ОСИ</span>
           </span>
         </button>
@@ -76,7 +77,7 @@ type Choice = 'extend' | 'refund';
           }
           без оплаты. Деньги при этом не возвращаются.
         } @else {
-          ОСИ вернёт вам <b class="text-brand-text">{{ request().amount | number: '1.0-0' }} ₸</b>.
+          ОСИ вернёт вам <b class="text-brand-text"><app-money [value]="request().amount" /></b>.
           Срок аренды не изменится — до {{ endsAt() | date: 'd MMMM y' }}.
         }
       </app-confirm-dialog>

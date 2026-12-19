@@ -2,9 +2,10 @@ import { LoadError } from '../../../../../../shared/components/load-error/load-e
 import { Component, inject, signal } from '@angular/core';
 import { DashboardActivity } from '../../../../../../core/models/dashboard';
 import { DashboardService } from '../../../../../../core/services/dashboard';
+import { Money } from '../../../../../../shared/components/money/money';
 
 @Component({
-  imports: [LoadError],
+  imports: [Money, LoadError],
   selector: 'app-admin-recent-activity',
   standalone: true,
   templateUrl: './recent_activity.html',
@@ -35,10 +36,6 @@ export class AdminRecentActivity {
         this.loading.set(false);
       },
     });
-  }
-
-  formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value);
   }
 
   formatTime(value: string): string {

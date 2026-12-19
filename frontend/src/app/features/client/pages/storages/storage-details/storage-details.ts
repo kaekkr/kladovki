@@ -11,14 +11,14 @@ import { Storage } from '../../../../../core/models/storage';
 import { RentalService } from '../../../../../core/services/rental';
 import { canBook } from '../../../../../core/utils/resident-display';
 import { formatArea } from '../../../../../core/utils/area';
-import { formatTenge } from '../../../../../core/utils/date-format';
 import { renewalPrice } from '../../../../../core/utils/rental-display';
 import { LoadError } from '../../../../../shared/components/load-error/load-error';
+import { Money } from '../../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-client-storage-details',
   standalone: true,
-  imports: [RouterLink, DatePipe, LoadError],
+  imports: [Money, RouterLink, DatePipe, LoadError],
   templateUrl: './storage-details.html',
 })
 export class ClientStorageDetails {
@@ -99,7 +99,6 @@ export class ClientStorageDetails {
     this.load();
   }
 
-  formatMoney = formatTenge;
   area = formatArea;
 
   floorLabel = floorLabel;

@@ -54,7 +54,7 @@
                 </div>
                 <div>
                   <dt>Цена в месяц</dt>
-                  <dd class="num">{{ formatMoney(rental.price_per_month) }}</dd>
+                  <dd class="num"><app-money [value]="rental.price_per_month" /></dd>
                 </div>
               </dl>
               <a
@@ -87,7 +87,7 @@
                 <span class="grow max-sm:basis-full">
                   {{ formatDate(rental.starts_at) }} — {{ formatDate(displayEndsAt(rental)) }}
                 </span>
-                <b class="num">{{ formatMoney(totalCost(rental)) }}</b>
+                <b class="num"><app-money [value]="totalCost(rental)" /></b>
                 <i class="fas fa-chevron-right max-sm:ml-auto" aria-hidden="true"></i>
               </a>
             </li>

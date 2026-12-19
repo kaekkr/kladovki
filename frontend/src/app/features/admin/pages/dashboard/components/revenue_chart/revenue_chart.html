@@ -3,7 +3,7 @@
     <div>
       <h2 id="revenue-title" class="section-title">Поступления</h2>
       @if (!loading() && !error()) {
-        <p class="figure num mt-1">{{ formatMoney(total()) }} ₸</p>
+        <p class="figure num mt-1"><app-money [value]="total()" /></p>
       }
     </div>
 
@@ -77,7 +77,7 @@
 
       <ul class="sr-only" aria-label="Поступления по датам">
         @for (point of points(); track point.date) {
-          <li>{{ formatDate(point.date) }}: {{ formatMoney(point.amount) }} ₸</li>
+          <li>{{ formatDate(point.date) }}: {{ formatMoney(point.amount) }}&nbsp;₸</li>
         }
       </ul>
 

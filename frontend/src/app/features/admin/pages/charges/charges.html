@@ -14,15 +14,15 @@
     <dl class="card card-pad grid gap-x-8 gap-y-4 sm:grid-cols-3">
       <div>
         <dt class="text-brand-muted">Начислено</dt>
-        <dd class="figure">{{ formatMoney(totals().accrued) }}</dd>
+        <dd class="figure"><app-money [value]="totals().accrued" /></dd>
       </div>
       <div>
         <dt class="text-brand-muted">Оплачено</dt>
-        <dd class="figure">{{ formatMoney(totals().paid) }}</dd>
+        <dd class="figure"><app-money [value]="totals().paid" /></dd>
       </div>
       <div>
         <dt class="text-brand-muted">Долг</dt>
-        <dd class="figure" [class.text-status-overdue]="totals().balance > 0">{{ formatMoney(totals().balance) }}</dd>
+        <dd class="figure" [class.text-status-overdue]="totals().balance > 0"><app-money [value]="totals().balance" /></dd>
       </div>
     </dl>
   }

@@ -7,11 +7,12 @@ import { Charge, ChargeStatus } from '../../../../core/models/charge';
 import { ChargeService } from '../../../../core/services/charge';
 import { chargeStatusLabel } from '../../../../core/utils/charge-display';
 import { ResultCount } from '../../../../shared/components/result-count/result-count';
+import { Money } from '../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-admin-charges',
   standalone: true,
-  imports: [ResultCount, LoadError, DatePipe],
+  imports: [Money, ResultCount, LoadError, DatePipe],
   templateUrl: './charges.html',
 })
 export class AdminCharges {
@@ -96,6 +97,6 @@ export class AdminCharges {
   statusLabel = chargeStatusLabel;
 
   formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
+    return new Intl.NumberFormat('ru-RU').format(value) + '\u00a0₸';
   }
 }

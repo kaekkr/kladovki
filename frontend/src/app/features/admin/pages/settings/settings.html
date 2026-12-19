@@ -213,7 +213,7 @@
           </div>
           <div>
             <dt>Сумма разницы за неиспользованный период</dt>
-            <dd class="num">{{ formatMoney(totalDifferenceAmount()) }}</dd>
+            <dd class="num"><app-money [value]="totalDifferenceAmount()" /></dd>
           </div>
         </dl>
         <p>

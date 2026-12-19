@@ -6,11 +6,12 @@ import { Payment, PaymentStatus } from '../../../../core/models/payment';
 import { PaymentService } from '../../../../core/services/payment';
 import { ReportService } from '../../../../core/services/report';
 import { ResultCount } from '../../../../shared/components/result-count/result-count';
+import { Money } from '../../../../shared/components/money/money';
 
 @Component({
   selector: 'app-admin-payments',
   standalone: true,
-  imports: [ResultCount, LoadError, DatePipe, UpperCasePipe],
+  imports: [Money, ResultCount, LoadError, DatePipe, UpperCasePipe],
   templateUrl: './payments.html',
 })
 export class AdminPayments {
@@ -90,7 +91,7 @@ export class AdminPayments {
 
   formatMoney(value: number): string {
     // If your backend stores in Tiyn (cents), use value / 100
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
+    return new Intl.NumberFormat('ru-RU').format(value) + '\u00a0₸';
   }
 
   statusLabel(status: PaymentStatus): string {

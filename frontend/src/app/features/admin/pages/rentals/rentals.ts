@@ -239,6 +239,6 @@ export class AdminRentals {
   }
 
   formatMoney(value: number): string {
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₸';
+    return new Intl.NumberFormat('ru-RU').format(value) + '\u00a0₸';
   }
 }

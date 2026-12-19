@@ -24,8 +24,8 @@ import { BackdropClose } from '../../directives/backdrop-close';
         (change)="checked.set($any($event.target).checked)"
         class="my-2.5 h-6 w-6 shrink-0 cursor-pointer accent-brand-accent"
       />
-      <div>
-        <label [for]="inputId" class="block pt-2">{{ prefix() }} {{ linkText() }}</label>
+      <div class="min-w-0">
+        <label [for]="inputId" class="block pt-2 wrap-break-word">{{ prefix() }} {{ linkText() }}</label>
         <button type="button" (click)="open.set(true)" class="text-link" aria-haspopup="dialog">Прочитать текст</button>
       </div>
     </div>

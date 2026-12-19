@@ -51,7 +51,7 @@ import { extensionDays } from '../../../../core/utils/request-display';
       @if (request().choice !== 'refund' && request().extend_until) {
         <p>
           Продление: {{ money(request().amount) }} ÷
-          {{ request().new_price / 30 | number: '1.0-2' }} ₸ в день =
+          {{ request().new_price / 30 | number: '1.0-2' }}&nbsp;₸ в день =
           {{ days() | number: '1.0-1' }} дн.,
           {{ request().choice === 'extend' ? 'аренда продлена до' : 'аренда будет до' }}
           <b class="text-brand-text">{{ request().extend_until | date: 'dd.MM.yyyy' }}</b>
