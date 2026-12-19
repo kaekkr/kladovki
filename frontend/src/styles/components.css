@@ -31,7 +31,7 @@
 /* A link or icon that acts alone gets a full 44 px target. */
 .text-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; color: var(--color-brand-accent); text-decoration: underline; text-underline-offset: 3px; }
 .text-link:hover { color: var(--color-brand-accent-hover); text-decoration-thickness: 2px; }
-.icon-btn { position: relative; display: inline-flex; flex: none; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 8px; color: inherit; }
+.icon-btn { position: relative; display: inline-flex; flex: none; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; border-radius: 8px; color: inherit; }
 .icon-btn:hover { background: var(--color-brand-elevated); }
 .on-paint .icon-btn:hover { background: #17564f; }
 

@@ -1,5 +1,7 @@
 import { Directive, ElementRef, OnDestroy, booleanAttribute, effect, inject, input } from '@angular/core';
 
+import { focusMain } from '../../core/utils/focus-main';
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex="0"]';
 
@@ -81,7 +83,7 @@ export class FocusTrap implements OnDestroy {
   private retry(next: HTMLElement): void {
     if (document.activeElement !== document.body) return;
     next.focus({ preventScroll: true });
-    if (document.activeElement !== next) document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true });
+    if (document.activeElement !== next) focusMain(document);
   }
 
   private restore(): void {
@@ -90,9 +92,17 @@ export class FocusTrap implements OnDestroy {
     const target = this.before;
     this.before = null;
     if (covered || !target) return; // a dialog above keeps the focus
+    const current = document.activeElement;
+    // The user is already somewhere else (the dialog closed after a slow request): leave them there.
+    // A mere container does not count: Safari focuses <main> after a click on the dimmed page.
+    if (current?.matches(FOCUSABLE) && !this.host.contains(current)) return;
     // No opener (the forced password change) or it is gone (a deleted room): go to the page, not to nowhere.
-    const next = target.isConnected && target !== document.body ? target : (FocusTrap.open.at(-1)?.host ?? document.querySelector<HTMLElement>('main'));
-    next?.focus({ preventScroll: true });
-    if (next && document.activeElement !== next) setTimeout(() => this.retry(next));
+    const next = target.isConnected && target !== document.body ? target : FocusTrap.open.at(-1)?.host;
+    if (!next) {
+      focusMain(document);
+      return;
+    }
+    next.focus({ preventScroll: true });
+    if (document.activeElement !== next) setTimeout(() => this.retry(next));
   }
 }

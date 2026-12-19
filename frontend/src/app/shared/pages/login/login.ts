@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -25,8 +25,12 @@ export class Login {
   private auth = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private injector = inject(Injector);
 
   errorMessage = signal<string | null>(null);
+  /** A refused sign-in can be either field's fault, so then both are marked. */
+  wrong = signal<'login' | 'password' | 'both' | null>(null);
   isLoading = signal<boolean>(false);
   showPassword = signal<boolean>(false);
   step = signal<'identify' | 'password'>('identify');
@@ -86,11 +90,34 @@ export class Login {
     if (this.step() !== 'password') return;
     this.step.set('identify');
     this.form.controls.password.setValue('');
+    this.clearError();
+  }
+
+  private clearError(): void {
     this.errorMessage.set(null);
+    this.wrong.set(null);
+  }
+
+  /** The field is named aloud when it gets focus, so a screen reader hears that the password is asked for. */
+  private focusField(id: 'login' | 'password'): void {
+    const focus = () => {
+      // The answer can be slow: do not pull the user back from a link they have moved to.
+      // Safari does not focus a clicked button but the container around it: that is not moving away.
+      const form = this.host.querySelector('form');
+      const current = document.activeElement;
+      if (current && !form?.contains(current) && !current.contains(form)) return;
+      this.host.querySelector<HTMLInputElement>(`#${id}`)?.focus();
+    };
+    afterNextRender(focus, { injector: this.injector });
+  }
+
+  private askPassword(): void {
+    this.step.set('password');
+    this.focusField('password');
   }
 
   onSubmit(): void {
-    this.errorMessage.set(null);
+    this.clearError();
     if (this.step() === 'identify') {
       this.identify();
     } else {
@@ -103,10 +130,12 @@ export class Login {
     const kind = classifyLogin(login);
     if (kind === 'invalid') {
       this.errorMessage.set('Введите ИИН (12 цифр), телефон или email');
+      this.wrong.set('login');
+      this.focusField('login');
       return;
     }
     if (kind !== 'iin') {
-      this.step.set('password');
+      this.askPassword();
       return;
     }
 
@@ -115,7 +144,7 @@ export class Login {
       next: ({ registered }) => {
         this.isLoading.set(false);
         if (registered) {
-          this.step.set('password');
+          this.askPassword();
           return;
         }
         this.router.navigate(['/auth/register'], {
@@ -125,6 +154,7 @@ export class Login {
       error: (err) => {
         this.isLoading.set(false);
         this.errorMessage.set(err.error?.error || 'Сервер временно недоступен. Попробуйте позже.');
+        this.focusField('login');
       },
     });
   }
@@ -133,6 +163,8 @@ export class Login {
     const { login, password } = this.form.getRawValue();
     if (password.length < 6) {
       this.errorMessage.set('Введите пароль (минимум 6 символов)');
+      this.wrong.set('password');
+      this.focusField('password');
       return;
     }
 
@@ -147,6 +179,8 @@ export class Login {
       error: (err) => {
         this.isLoading.set(false);
         this.errorMessage.set(err.error?.error || 'Неверный логин или пароль.');
+        this.wrong.set(err.status === 401 ? 'both' : null);
+        this.focusField('password');
       },
     });
   }

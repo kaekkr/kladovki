@@ -77,9 +77,8 @@ describe('FocusTrap', () => {
     main.remove();
   });
 
-  it('goes to the page content when the dialog opened by itself', async () => {
+  it('goes to the page content when the dialog opened by itself, also without a tabindex on <main>', async () => {
     const main = document.createElement('main');
-    main.tabIndex = -1;
     main.id = 'page';
     document.body.append(main);
     fixture.componentInstance.open.set(false);
@@ -92,6 +91,27 @@ describe('FocusTrap', () => {
     fixture.detectChanges();
     expect(active()).toBe('page');
     main.remove();
+  });
+
+  it('does not pull focus away from a field the user has moved to', () => {
+    const field = document.createElement('input');
+    field.id = 'field';
+    document.body.append(field);
+    field.focus();
+    fixture.componentInstance.open.set(false);
+    fixture.detectChanges();
+    expect(active()).toBe('field');
+    field.remove();
+  });
+
+  it('gives focus back when a click in Safari moved it to the container around the dialog', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    page.tabIndex = -1;
+    page.focus();
+    expect(document.activeElement).toBe(page);
+    fixture.componentInstance.open.set(false);
+    fixture.detectChanges();
+    expect(active()).toBe('opener');
   });
 
   it('gives focus back to the button that opened it', () => {

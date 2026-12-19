@@ -43,7 +43,7 @@
             (input)="onLoginEdited()"
             placeholder="ИИН, телефон или email"
             aria-describedby="login-hint login-error"
-            [attr.aria-invalid]="!!errorMessage()"
+            [attr.aria-invalid]="wrong() === 'login' || wrong() === 'both'"
             class="input"
           />
           <p id="login-hint" class="field-hint">Жители входят по ИИН, сотрудники ОСИ — по телефону или email.</p>
@@ -58,8 +58,8 @@
                 [type]="showPassword() ? 'text' : 'password'"
                 formControlName="password"
                 autocomplete="current-password"
-                aria-describedby="login-error"
-                [attr.aria-invalid]="!!errorMessage()"
+                [attr.aria-describedby]="isResidentLogin() ? 'password-hint login-error' : 'login-error'"
+                [attr.aria-invalid]="wrong() === 'password' || wrong() === 'both'"
                 class="input pr-14"
               />
               <button
@@ -72,7 +72,7 @@
               </button>
             </div>
             @if (isResidentLogin()) {
-              <p class="field-hint">Забыли пароль? Обратитесь в ОСИ.</p>
+              <p id="password-hint" class="field-hint">Забыли пароль? Обратитесь в ОСИ.</p>
             }
           </div>
         }

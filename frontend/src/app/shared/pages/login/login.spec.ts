@@ -1,9 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Login } from './login';
 
@@ -20,5 +20,133 @@ describe('Login offline notice', () => {
     harness.detectChanges();
     expect(again).toBe(page); // the same component instance is reused
     expect(harness.routeNativeElement?.textContent).not.toContain('Нет связи с сервером');
+  });
+});
+
+describe('Login steps for keyboard and screen reader users', () => {
+  let el: HTMLElement;
+  let http: HttpTestingController;
+  let settle: () => Promise<void>;
+
+  const open = async (url: string) => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: 'login', component: Login }])],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url, Login);
+    http = TestBed.inject(HttpTestingController);
+    el = harness.routeNativeElement as HTMLElement;
+    document.body.append(harness.fixture.nativeElement);
+    settle = async () => {
+      harness.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve));
+      harness.detectChanges();
+    };
+    await settle();
+  };
+  const type = async (id: string, value: string) => {
+    const input = el.querySelector<HTMLInputElement>(`#${id}`)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await settle();
+  };
+  const submit = async () => {
+    el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await settle();
+  };
+  const invalid = () => [...el.querySelectorAll('[aria-invalid="true"]')].map((e) => e.id);
+  const focused = () => document.activeElement?.id;
+  const described = () =>
+    document
+      .activeElement!.getAttribute('aria-describedby')!
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent?.trim())
+      .join(' ');
+
+  beforeEach(() => document.body.focus());
+  afterEach(() => el.remove());
+
+  it('moves focus to the password once the ИИН is known, and names it', async () => {
+    await open('/login');
+    await type('login', '990101300011');
+    await submit();
+    expect(el.querySelector('#password')).toBeNull();
+    http.expectOne((r) => r.url.includes('iin')).flush({ registered: true });
+    await settle();
+    expect(focused()).toBe('password');
+    expect((document.activeElement as HTMLInputElement).labels![0].textContent).toBe('Пароль');
+    expect(described()).toContain('Забыли пароль');
+  });
+
+  it('leaves focus on a link the user has moved to while the ИИН was checked', async () => {
+    await open('/login');
+    await type('login', '990101300011');
+    await submit();
+    const link = el.querySelector<HTMLAnchorElement>('main a')!;
+    link.focus();
+    expect(document.activeElement).toBe(link);
+    http.expectOne((r) => r.url.includes('iin')).flush({ registered: true });
+    await settle();
+    expect(el.querySelector('#password')).not.toBeNull();
+    expect(document.activeElement).toBe(link);
+  });
+
+  it('moves focus to the password when a click in Safari left it on <main>', async () => {
+    await open('/login');
+    await type('login', '990101300011');
+    const main = el.querySelector('main')!;
+    main.tabIndex = -1;
+    main.focus();
+    expect(document.activeElement).toBe(main);
+    await submit();
+    http.expectOne((r) => r.url.includes('iin')).flush({ registered: true });
+    await settle();
+    expect(focused()).toBe('password');
+  });
+
+  it('moves focus to the password after a phone or email', async () => {
+    await open('/login');
+    await type('login', 'osi@example.kz');
+    await submit();
+    expect(focused()).toBe('password');
+    expect(invalid()).toEqual([]);
+  });
+
+  it('does not take focus when the page opens with the login already filled', async () => {
+    await open('/login?login=990101300011');
+    expect(el.querySelector('#password')).not.toBeNull();
+    expect(focused()).not.toBe('password');
+  });
+
+  it('marks and focuses the field the error is about', async () => {
+    await open('/login');
+    await type('login', 'abc');
+    await submit();
+    expect([focused(), invalid()]).toEqual(['login', ['login']]);
+    expect(described()).toContain('Введите ИИН');
+
+    await type('login', 'osi@example.kz');
+    await submit();
+    await type('password', '123');
+    await submit();
+    expect([focused(), invalid()]).toEqual(['password', ['password']]);
+    expect(described()).toContain('минимум 6');
+
+    await type('password', '123456');
+    await submit();
+    http.expectOne((r) => r.method === 'POST').flush({ error: 'Неверный логин или пароль' }, { status: 401, statusText: 'x' });
+    await settle();
+    expect([focused(), invalid()]).toEqual(['password', ['login', 'password']]);
+  });
+
+  it('a server failure is announced but blames no field', async () => {
+    await open('/login');
+    await type('login', '990101300011');
+    await submit();
+    http.expectOne((r) => r.url.includes('iin')).flush({}, { status: 500, statusText: 'x' });
+    await settle();
+    expect(invalid()).toEqual([]);
+    expect(el.querySelector('#login-error')!.textContent).toContain('недоступен');
+    expect(focused()).toBe('login');
   });
 });

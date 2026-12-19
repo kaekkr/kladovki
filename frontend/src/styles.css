@@ -1,4 +1,5 @@
-@import 'tailwindcss';
+/* Only src/ is scanned for class names, so every checkout builds the same CSS. */
+@import 'tailwindcss' source('.');
 @import './styles/fonts.css';
 @import './styles/icons.css';
 @import './styles/components.css' layer(components);

@@ -3,6 +3,8 @@ import { Injectable, Injector, afterNextRender, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterStateSnapshot, TitleStrategy } from '@angular/router';
 
+import { focusMain } from './utils/focus-main';
+
 const APP_NAME = 'Кладовки';
 
 /** «Аренды — Кладовки» in the tab; the landing page keeps the title from index.html. */
@@ -44,7 +46,6 @@ export class PageFocus {
     const main = this.document.querySelector('main');
     if (!main || main.contains(this.document.activeElement)) return;
     if (this.document.querySelector('[aria-modal="true"]')) return;
-    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
-    main.focus({ preventScroll: true });
+    focusMain(this.document);
   }
 }
