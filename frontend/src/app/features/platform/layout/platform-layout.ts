@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
@@ -29,7 +29,10 @@ import { ForcePasswordChange } from '../../../shared/components/change-password/
     <main
       class="mx-auto w-full max-w-[1240px] pb-[calc(40px+var(--sab))] pl-[calc(16px+var(--sal))] pr-[calc(16px+var(--sar))] pt-6 lg:px-8"
     >
-      <router-outlet />
+      <!-- The server refuses page data until a temporary password is replaced. -->
+      @if (!passwordPending()) {
+        <router-outlet />
+      }
     </main>
 
     <app-force-password-change />
@@ -41,6 +44,7 @@ export class PlatformLayout {
 
   user = this.auth.currentUser;
   leaving = signal(false);
+  passwordPending = computed(() => !!this.auth.currentUser()?.must_change_password);
 
   logout(): void {
     this.leaving.set(true);

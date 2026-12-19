@@ -11,6 +11,7 @@ import { StorageService } from '../../../../core/services/storage';
 import { RequestService } from '../../../../core/services/request';
 import { TenantRequest } from '../../../../core/models/request';
 import { canBook } from '../../../../core/utils/resident-display';
+import { overdueAdvice } from '../../../../core/utils/rental-display';
 import { rentalDebt } from '../../../../core/utils/rental-money';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
 
@@ -61,6 +62,7 @@ export class ClientDashboard {
 
   /** ≈ debt of an overdue rental, same formula as the ОСИ ledger. */
   debt = (rental: Rental) => rentalDebt(rental);
+  overdueAdvice = (rental: Rental, mayPay: boolean) => overdueAdvice(rental, mayPay);
 
   greeting = computed(() => {
     const hour = new Date().getHours();

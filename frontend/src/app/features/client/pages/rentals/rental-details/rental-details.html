@@ -138,11 +138,7 @@
             </h2>
             <p class="mt-1">
               Кладовка пока закреплена за вами, но ОСИ может её освободить.
-              {{
-                mayPay()
-                  ? 'Оплатите продление ниже, чтобы закрыть задолженность.'
-                  : 'Чтобы закрыть задолженность, обратитесь в ОСИ.'
-              }}
+              {{ overdueAdvice() }}
             </p>
           </section>
         } @else if (rental()!.status === 'active') {
@@ -266,18 +262,30 @@
                 }
               </div>
 
-              <dl class="kv" aria-live="polite">
-                <div>
-                  <dt>Новая дата окончания</dt>
-                  <dd>{{ formatDate(renewEnds()) }}</dd>
-                </div>
-                @if (renewPriceValue() !== null) {
-                  <div class="items-baseline">
-                    <dt>К оплате</dt>
-                    <dd class="figure num">{{ formatMoney(renewPriceValue()!) }}</dd>
+              <div aria-live="polite">
+                <dl class="kv">
+                  <div>
+                    <dt>Новая дата окончания</dt>
+                    <dd>{{ formatDate(renewEnds()) }}</dd>
                   </div>
+                  @if (renewPriceValue() !== null) {
+                    <div class="items-baseline">
+                      <dt>К оплате</dt>
+                      <dd class="figure num">{{ formatMoney(renewPriceValue()!) }}</dd>
+                    </div>
+                  }
+                </dl>
+                @if (isOverdue(rental()!.ends_at)) {
+                  @if (debtAfterRenewal() > 0) {
+                    <p class="note note-warn mt-3">
+                      <b>Это закроет только часть долга.</b> Аренда останется просроченной, долг будет ≈
+                      <span class="num">{{ formatMoney(debtAfterRenewal()) }}</span>.
+                    </p>
+                  } @else {
+                    <p class="note mt-3">Эта оплата закроет весь долг.</p>
+                  }
                 }
-              </dl>
+              </div>
 
               <app-kaspi-phone inputId="renew-kaspi-phone" [(phone)]="kaspiPhone" [error]="kaspiError()" />
               <app-consent-checkbox [checked]="renewConsent()" (checkedChange)="renewConsent.set($event)" />

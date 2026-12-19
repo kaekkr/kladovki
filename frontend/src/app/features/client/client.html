@@ -1,12 +1,15 @@
-<div class="shell">
-  <a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus(); main.scrollIntoView()">К содержанию</a>
-  <app-client-footer />
-  <app-client-header />
+<!-- The server refuses page data until a temporary password is replaced, so the pages open after that. -->
+@if (!passwordPending()) {
+  <div class="shell">
+    <a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus(); main.scrollIntoView()">К содержанию</a>
+    <app-client-footer />
+    <app-client-header />
 
-  <main #main id="main" tabindex="-1" class="shell-main">
-    <app-account-status class="empty:hidden" />
-    <router-outlet />
-  </main>
-</div>
+    <main #main id="main" tabindex="-1" class="shell-main">
+      <app-account-status class="empty:hidden" />
+      <router-outlet />
+    </main>
+  </div>
+}
 
 <app-force-password-change />

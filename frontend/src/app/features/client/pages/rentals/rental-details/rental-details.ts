@@ -29,6 +29,8 @@ import { requestStatusLabel, requestTitle } from '../../../../../core/utils/requ
 import {
   canRenew,
   isUnpaidExpired,
+  overdueAdvice,
+  RENEW_OPTIONS,
   renewalEndsAt,
   renewalPrice,
   rentalDisplayEndsAt,
@@ -65,7 +67,7 @@ export class ClientRentalDetails implements OnDestroy {
   canRenew = canRenew;
   /** Blocked residents and former owners can't pay a further period (the server refuses too). */
   mayPay = computed(() => canBook(this.auth.currentUser()));
-  renewOptions = [1, 3, 6, 12];
+  renewOptions = RENEW_OPTIONS;
   renewMonths = signal(1);
   renewing = signal(false);
   renewError = signal<string | null>(null);
@@ -84,6 +86,23 @@ export class ClientRentalDetails implements OnDestroy {
     const area = this.storageArea();
     const tariff = this.tariff();
     return area === null || tariff === null ? null : renewalPrice(area, tariff, this.renewMonths());
+  });
+
+  /**
+   * ≈ debt that stays after the chosen renewal; 0 when it covers the overdue time.
+   * The server moves the rental to the current tariff on payment, so the rest is counted at that price.
+   */
+  debtAfterRenewal = computed(() => {
+    const r = this.rental();
+    if (!r) return 0;
+    const area = this.storageArea();
+    const tariff = this.tariff();
+    const price = area === null || tariff === null ? r.price_per_month : renewalPrice(area, tariff, 1);
+    return rentalDebt({ status: r.status, ends_at: this.renewEnds(), price_per_month: price });
+  });
+  overdueAdvice = computed(() => {
+    const r = this.rental();
+    return r ? overdueAdvice(r, this.mayPay()) : '';
   });
 
   requests = signal<TenantRequest[]>([]);
@@ -465,7 +484,11 @@ export class ClientRentalDetails implements OnDestroy {
             this.renewConsent.set(false);
             this.renewMonths.set(1);
             this.loadRequests(rentalId); // the offered extension counts from the new end
-            this.renewMessage.set(`Аренда продлена до ${this.formatDate(r.ends_at)}.`);
+            this.renewMessage.set(
+              this.isOverdue(r.ends_at)
+                ? `Оплачено до ${this.formatDate(r.ends_at)}. Долг закрыт частично: осталось ≈ ${this.formatMoney(this.debt())}.`
+                : `Аренда продлена до ${this.formatDate(r.ends_at)}.`,
+            );
           } else {
             giveUpWhenLate();
           }

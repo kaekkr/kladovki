@@ -4,6 +4,8 @@ import { Rental } from '../models/rental';
 import {
   canRenew,
   isUnpaidExpired,
+  monthsToClearDebt,
+  overdueAdvice,
   rentalDisplayEndsAt,
   rentalStatusLabel,
   rentalTotalCost,
@@ -99,5 +101,38 @@ describe('renewal', () => {
   it('prices by area × tariff per month', () => {
     expect(renewalPrice(5, 1000, 3)).toBe(15_000);
     expect(renewalPrice(2.5, 999, 1)).toBe(2498); // rounded per month like the server
+  });
+});
+
+describe('overdue advice', () => {
+  const now = new Date('2026-12-19T12:00:00.000Z');
+  const overdueSince = (ends_at: string) => rental({ status: 'active', ends_at });
+
+  it('names the shortest offered period that clears everything', () => {
+    expect(monthsToClearDebt(overdueSince('2026-12-09T12:00:00.000Z'), now)).toBe(1);
+    expect(monthsToClearDebt(overdueSince('2026-11-05T12:00:00.000Z'), now)).toBe(3); // 2 is not offered
+    expect(monthsToClearDebt(overdueSince('2026-10-05T12:00:00.000Z'), now)).toBe(3);
+    expect(monthsToClearDebt(overdueSince('2026-09-19T12:00:00.000Z'), now)).toBe(6); // ends this very moment
+    expect(monthsToClearDebt(overdueSince('2025-10-05T12:00:00.000Z'), now)).toBeNull();
+  });
+
+  it('rolls a missing day into the next month, like the server', () => {
+    const r = overdueSince('2026-08-31T12:00:00.000Z');
+    expect(renewalEndsAt(r, 1)).toBe('2026-10-01T12:00:00.000Z');
+    expect(monthsToClearDebt(r, new Date('2026-10-01T11:00:00.000Z'))).toBe(1);
+  });
+
+  it('promises to clear the debt only when any payment does', () => {
+    const anyPayment = 'Оплатите продление, чтобы закрыть задолженность.';
+    expect(overdueAdvice(overdueSince('2026-12-09T12:00:00.000Z'), true, now)).toBe(anyPayment);
+
+    const partial = overdueAdvice(overdueSince('2026-10-05T12:00:00.000Z'), true, now);
+    expect(partial).toContain('сначала покрывает просроченное время');
+    expect(partial).toContain('не меньше чем на 3 мес.');
+    expect(overdueAdvice(overdueSince('2025-10-05T12:00:00.000Z'), true, now)).toContain('несколько оплат');
+  });
+
+  it('sends a resident who may not pay to the ОСИ', () => {
+    expect(overdueAdvice(overdueSince('2026-10-05T12:00:00.000Z'), false, now)).toContain('обратитесь в ОСИ');
   });
 });

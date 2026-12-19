@@ -53,6 +53,28 @@ export function renewalEndsAt(rental: Rental, months: number): string {
   return end.toISOString();
 }
 
+/** Periods the resident can choose when renewing. */
+export const RENEW_OPTIONS: readonly number[] = [1, 3, 6, 12];
+
+/**
+ * The shortest offered renewal that ends in the future, so nothing is overdue after it.
+ * null: even the longest one leaves a debt.
+ */
+export function monthsToClearDebt(rental: Rental, now: Date = new Date()): number | null {
+  return RENEW_OPTIONS.find((m) => new Date(renewalEndsAt(rental, m)).getTime() > now.getTime()) ?? null;
+}
+
+/** What to do about an overdue rental. Must not promise that any payment clears the whole debt. */
+export function overdueAdvice(rental: Rental, mayPay: boolean, now: Date = new Date()): string {
+  if (!mayPay) return 'Чтобы закрыть задолженность, обратитесь в ОСИ.';
+  const months = monthsToClearDebt(rental, now);
+  if (months === RENEW_OPTIONS[0]) return 'Оплатите продление, чтобы закрыть задолженность.';
+  const rule = 'Оплата продления сначала покрывает просроченное время.';
+  return months === null
+    ? `${rule} Чтобы закрыть весь долг, понадобится несколько оплат.`
+    : `${rule} Чтобы закрыть весь долг, продлите не меньше чем на ${months} мес.`;
+}
+
 /** Same formula as the server: round(area × tariff) per month. */
 export function renewalPrice(area: number, tariff: number, months: number): number {
   return Math.round(area * tariff) * months;

@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { AdminHeader } from './layout/header/header';
 import { AdminSidebar } from './layout/sidebar/sidebar';
 import { AdminTabs } from './layout/tabs/tabs';
@@ -14,4 +15,7 @@ import { ForcePasswordChange } from '../../shared/components/change-password/for
   imports: [RouterOutlet, AdminHeader, AdminSidebar, AdminTabs, AdminFooter, OsiRulesPrompt, ForcePasswordChange, AdminConfirmDialog],
   templateUrl: './admin.html',
 })
-export class Admin { }
+export class Admin {
+  private auth = inject(AuthService);
+  passwordPending = computed(() => !!this.auth.currentUser()?.must_change_password);
+}

@@ -1,14 +1,17 @@
-<div class="shell">
-  <a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus(); main.scrollIntoView()">К содержанию</a>
-  <app-admin-sidebar />
-  <app-admin-tabs />
-  <app-admin-header />
+<!-- The server refuses page data until a temporary password is replaced, so the pages open after that. -->
+@if (!passwordPending()) {
+  <div class="shell">
+    <a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus(); main.scrollIntoView()">К содержанию</a>
+    <app-admin-sidebar />
+    <app-admin-tabs />
+    <app-admin-header />
 
-  <main #main id="main" tabindex="-1" class="shell-main">
-    <router-outlet />
-    <app-admin-footer />
-  </main>
-</div>
+    <main #main id="main" tabindex="-1" class="shell-main">
+      <router-outlet />
+      <app-admin-footer />
+    </main>
+  </div>
+}
 
 <app-osi-rules-prompt />
 <app-admin-confirm-dialog />

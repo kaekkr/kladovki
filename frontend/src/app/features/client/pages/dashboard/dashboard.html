@@ -125,7 +125,7 @@
                     <span class="num">{{ formatMoney(debt(rental)) }}</span>
                   </p>
                   <p class="mt-1">
-                    Кладовка пока закреплена за вами. Оплатите продление, чтобы закрыть задолженность.
+                    Кладовка пока закреплена за вами. {{ overdueAdvice(rental, bookable()) }}
                   </p>
                 </div>
               }
