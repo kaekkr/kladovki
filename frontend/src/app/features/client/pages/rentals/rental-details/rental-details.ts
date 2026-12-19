@@ -11,6 +11,7 @@ import { LegalService } from '../../../../../core/services/legal';
 import { PaymentService } from '../../../../../core/services/payment';
 import { ConsentCheckbox } from '../../../../../shared/components/consent-checkbox/consent-checkbox';
 import { KaspiPhone } from '../../../../../shared/components/kaspi-phone/kaspi-phone';
+import { FocusTrap } from '../../../../../shared/directives/focus-trap';
 import { LoadError } from '../../../../../shared/components/load-error/load-error';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { formatPhone, normalizePhone, phoneProblem } from '../../../../../core/utils/phone';
@@ -38,7 +39,7 @@ import {
 @Component({
   selector: 'app-client-rental-details',
   standalone: true,
-  imports: [RouterLink, ConsentCheckbox, KaspiPhone, LoadError, TariffChoice, TransferSuccessor],
+  imports: [RouterLink, FocusTrap, ConsentCheckbox, KaspiPhone, LoadError, TariffChoice, TransferSuccessor],
   templateUrl: './rental-details.html',
 })
 export class ClientRentalDetails implements OnDestroy {
@@ -94,6 +95,8 @@ export class ClientRentalDetails implements OnDestroy {
   terminateComment = signal('');
 
   pendingChoice = computed(() => this.requests().find((r) => r.status === 'awaiting_choice') ?? null);
+  /** The choice stays open after the paid term ends, but not once the rental itself is closed. */
+  choiceShown = computed(() => this.rental()?.status === 'active' && !!this.pendingChoice());
   openTermination = computed(
     () =>
       this.requests().find((r) => r.type === 'early_termination' && r.status === 'open') ?? null,
@@ -116,6 +119,14 @@ export class ClientRentalDetails implements OnDestroy {
   periodLabel = computed(() => {
     const r = this.rental();
     return r ? rentalPeriodLabel(r.starts_at, this.displayEndsAt(r)) : '—';
+  });
+  /** How much of the paid period has passed, for the bar under the number plate. */
+  periodUsed = computed(() => {
+    const r = this.rental();
+    if (!r) return 0;
+    const start = new Date(r.starts_at).getTime();
+    const end = new Date(r.ends_at).getTime();
+    return end > start ? Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100)) : 0;
   });
   debt = computed(() => {
     const r = this.rental();
@@ -142,14 +153,14 @@ export class ClientRentalDetails implements OnDestroy {
   statusClass(status: RentalStatus): string {
     switch (status) {
       case 'active':
-        return 'bg-brand-accent/10 text-brand-accent';
+        return 'tag-ok';
       case 'locked':
-        return 'bg-status-locked/10 text-status-locked';
+        return 'tag-held';
       case 'expired':
       case 'cancelled':
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
       default:
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
     }
   }
 
@@ -365,6 +376,11 @@ export class ClientRentalDetails implements OnDestroy {
   canTerminate(): boolean {
     const r = this.rental();
     return !!r && r.status === 'active' && !this.isOverdue(r.ends_at) && !this.openTermination();
+  }
+
+  /** The termination form shows its own error; otherwise it goes next to the tariff choice. */
+  terminateFormShown(): boolean {
+    return this.canTerminate() && this.terminateOpen();
   }
 
   terminate(): void {

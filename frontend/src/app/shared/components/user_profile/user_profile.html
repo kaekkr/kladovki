@@ -1,22 +1,23 @@
-<div class="relative p-3 border-t border-brand-line">
+<div class="relative mt-4 border-t border-[#2f5d56] pt-3" (keydown.escape)="onEscape($event)">
   @if (menuOpen()) {
-    <div class="fixed inset-0 z-40" (click)="menuOpen.set(false)"></div>
+    <div class="fixed inset-0 z-40" (click)="menuOpen.set(false)" aria-hidden="true"></div>
     <div
-      class="absolute bottom-full left-3 right-3 z-50 mb-1 overflow-hidden rounded-md border border-brand-line bg-brand-surface shadow-lg"
+      id="profile-menu"
+      class="absolute inset-x-0 bottom-full z-50 mb-1 overflow-hidden rounded-md border border-brand-line bg-brand-surface text-brand-text shadow-lg"
     >
       <a
         routerLink="/admin/settings"
         (click)="menuOpen.set(false)"
-        class="flex items-center gap-2 px-3 py-2 text-[13px] text-brand-muted hover:bg-brand-elevated hover:text-brand-text"
+        class="flex min-h-12 items-center gap-3 px-3 hover:bg-brand-elevated focus-visible:outline-offset-[-4px] focus-visible:outline-brand-text"
       >
-        <i class="fas fa-gear w-4 text-center text-xs"></i> Настройки
+        <i class="fas fa-gear" aria-hidden="true"></i> Настройки
       </a>
       <button
         type="button"
         (click)="logout()"
-        class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-status-overdue hover:bg-brand-elevated"
+        class="flex min-h-12 w-full items-center gap-3 px-3 text-left font-bold text-status-overdue hover:bg-danger-soft focus-visible:outline-offset-[-4px] focus-visible:outline-brand-text"
       >
-        <i class="fas fa-right-from-bracket w-4 text-center text-xs"></i> Выйти
+        <i class="fas fa-right-from-bracket" aria-hidden="true"></i> Выйти
       </button>
     </div>
   }
@@ -24,23 +25,16 @@
   <button
     type="button"
     (click)="menuOpen.set(!menuOpen())"
-    aria-label="Меню профиля"
-    class="w-full flex items-center gap-3 p-2 rounded-md hover:bg-brand-elevated transition-colors text-left"
+    #trigger
+    [attr.aria-label]="'Меню профиля: ' + (currentUser()?.full_name ?? '')"
+    aria-controls="profile-menu"
+    [attr.aria-expanded]="menuOpen()"
+    class="flex min-h-14 w-full items-center gap-3 rounded-md px-2 text-left hover:bg-[#17564f]"
   >
-    <div
-      class="w-8 h-8 rounded-md bg-brand-elevated border border-brand-line flex items-center justify-center text-xs font-semibold text-brand-accent shrink-0"
-    >
-      {{ initials }}
-    </div>
-
-    <div class="min-w-0 flex-1">
-      <p class="text-[13px] font-medium text-brand-text truncate">
-        {{ currentUser()?.full_name ?? 'Загрузка...' }}
-      </p>
-
-      <p class="text-xs text-brand-subtle truncate">{{ roleLabel }}</p>
-    </div>
-
-    <i class="fas fa-ellipsis text-brand-subtle text-xs"></i>
+    <span class="min-w-0 flex-1">
+      <span class="block text-xs leading-tight">{{ roleLabel }}</span>
+      <span class="block truncate font-bold text-white">{{ currentUser()?.full_name ?? 'Загрузка...' }}</span>
+    </span>
+    <i class="fas fa-ellipsis" aria-hidden="true"></i>
   </button>
 </div>

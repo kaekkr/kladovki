@@ -48,17 +48,17 @@ export class ClientRentals {
   statusClass(status: RentalStatus): string {
     switch (status) {
       case 'active':
-        return 'bg-brand-accent/10 text-brand-accent';
+        return 'tag-ok';
 
       case 'locked':
-        return 'bg-status-locked/10 text-status-locked';
+        return 'tag-held';
 
       case 'expired':
       case 'cancelled':
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
 
       default:
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
     }
   }
 

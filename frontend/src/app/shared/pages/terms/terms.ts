@@ -13,16 +13,17 @@ import { AgreementView } from '../../components/agreement/agreement';
   standalone: true,
   imports: [AgreementView],
   template: `
-    <div class="min-h-screen bg-brand-bg px-4 py-6">
-      <div class="mx-auto w-full max-w-2xl">
-        <button type="button" (click)="back()" class="mb-4 inline-flex items-center gap-2 text-xs text-brand-muted hover:text-brand-text">
-          <i class="fas fa-arrow-left text-[10px]"></i> Назад
-        </button>
-        <div class="rounded-xl border border-brand-line bg-brand-surface p-5">
-          <app-agreement [doc]="doc()" />
-        </div>
+    <main
+      class="mx-auto min-h-dvh w-full max-w-3xl pb-[calc(32px+var(--sab))] pl-[calc(16px+var(--sal))] pr-[calc(16px+var(--sar))] pt-[calc(12px+var(--sat))]"
+    >
+      <h1 class="sr-only">{{ doc() === 'osi_rules' ? 'Регламент для ОСИ' : 'Пользовательское соглашение' }}</h1>
+      <button type="button" (click)="back()" class="text-link mb-2">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i> Назад
+      </button>
+      <div class="card card-pad">
+        <app-agreement [doc]="doc()" />
       </div>
-    </div>
+    </main>
   `,
 })
 export class Terms {

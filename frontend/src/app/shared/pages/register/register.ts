@@ -2,6 +2,7 @@ import { Component, ElementRef, effect, inject, signal, viewChild } from '@angul
 import { switchMap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
+import { Logo } from '../../components/logo/logo';
 import { AuthService } from '../../../core/auth/auth.service';
 import { OwnerType, RegisterPayload } from '../../../core/auth/auth.models';
 import { passwordsProblem } from '../../../core/utils/login-input';
@@ -13,7 +14,7 @@ import { ConsentCheckbox } from '../../components/consent-checkbox/consent-check
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [FormsModule, RouterLink, ConsentCheckbox],
+  imports: [FormsModule, RouterLink, ConsentCheckbox, Logo],
   templateUrl: './register.html',
 })
 export class Register {
@@ -41,6 +42,8 @@ export class Register {
   // State
   loading = signal(false);
   errorMessage = signal('');
+  /** The field the message is about. */
+  wrong = signal('');
 
   /** The error sits next to the submit button; bring it into view on a phone. */
   private errorBox = viewChild<ElementRef<HTMLElement>>('errorBox');
@@ -72,25 +75,30 @@ export class Register {
   }
 
   register(): void {
+    this.wrong.set('');
     if (!this.fullName().trim()) {
       this.errorMessage.set('Заполните ФИО');
+      this.wrong.set('fullName');
       return;
     }
 
     const phoneIssue = phoneProblem(this.phone());
     if (phoneIssue) {
       this.errorMessage.set(phoneIssue);
+      this.wrong.set('phone');
       return;
     }
 
     const pwProblem = passwordsProblem(this.password(), this.passwordRepeat());
     if (pwProblem) {
       this.errorMessage.set(pwProblem);
+      this.wrong.set(this.password() && /совпада/.test(pwProblem) ? 'passwordRepeat' : 'password');
       return;
     }
 
     if (!/^\d{12}$/.test(this.iin())) {
       this.errorMessage.set('ИИН должен содержать 12 цифр');
+      this.wrong.set('iin');
       return;
     }
 
@@ -98,6 +106,7 @@ export class Register {
     const problem = ownerProblem(owner);
     if (problem) {
       this.errorMessage.set(problem);
+      this.wrong.set(/БИН/.test(problem) ? 'companyBin' : 'companyName');
       return;
     }
 

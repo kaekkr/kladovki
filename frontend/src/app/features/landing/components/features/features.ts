@@ -1,11 +1,44 @@
 import { Component } from '@angular/core';
 
+/** What already works, and the rules people ask about first. */
 @Component({
   selector: 'app-features',
   standalone: true,
   templateUrl: './features.html',
+  styleUrl: '../../landing.css',
 })
 export class Features {
-  /** Decorative floor plan: true = a free storage (illustration, not live data). */
-  readonly cells = [true, false, false, true, false, false, false, true, false, false, false, true];
+  readonly features = [
+    {
+      title: 'Кладовки по этажам',
+      text: 'Жители видят свободные кладовки своего ЖК с площадью и ценой и бронируют онлайн.',
+    },
+    {
+      title: 'Оплата через Kaspi',
+      text: 'Счёт приходит в Kaspi на номер жителя. Аренда начинается сразу после оплаты.',
+    },
+    {
+      title: 'Автоматические напоминания',
+      text: 'О конце срока аренды и о долге — в приложении и в Telegram.',
+    },
+    {
+      title: 'Соглашение и согласия хранятся',
+      text: 'Житель принимает соглашение при регистрации и при каждой оплате. Сохраняются версия документа, дата, время и действие — на случай спора.',
+    },
+  ] as const;
+
+  readonly questions = [
+    {
+      q: 'Кто может арендовать?',
+      a: 'Собственники квартир и помещений в ЖК, который подключён к сервису.',
+    },
+    {
+      q: 'Что будет, если не продлить вовремя?',
+      a: 'Кладовка не освобождается автоматически, но появляется долг. Решение об освобождении принимает ОСИ.',
+    },
+    {
+      q: 'Как возвращаются деньги?',
+      a: 'Приложение рассчитает сумму и передаст заявку. Деньги возвращает ОСИ, а не приложение.',
+    },
+  ] as const;
 }

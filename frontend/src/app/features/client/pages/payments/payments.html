@@ -1,175 +1,100 @@
-<div class="space-y-5 pb-4">
-  <!-- Header -->
-  <div class="pt-2">
-    <a
-      routerLink="/app"
-      class="inline-flex items-center gap-2 text-xs font-medium text-brand-muted transition-colors hover:text-brand-text"
-    >
-      <i class="fas fa-arrow-left text-xs"></i>
+<div class="grid gap-5 *:min-w-0">
+  <div>
+    <a routerLink="/app" class="text-link">
+      <i class="fas fa-arrow-left" aria-hidden="true"></i>
       На главную
     </a>
-
-    <div class="mt-5">
-      <p class="text-xs font-medium uppercase tracking-[0.14em] text-brand-subtle">Финансы</p>
-
-      <h1 class="mt-1 text-2xl font-semibold tracking-[-0.03em] text-brand-text">Платежи</h1>
-
-      <p class="mt-1 text-xs text-brand-muted">История оплаты ваших кладовок</p>
-    </div>
+    <h1 class="page-title">Платежи</h1>
+    <p class="mt-1 text-brand-muted">История оплаты ваших кладовок</p>
   </div>
 
-  <!-- Отчёт за период (п. 7.1 соглашения) -->
-  <div class="grid grid-cols-2 gap-2">
-    <label class="text-xs text-brand-muted">
-      С
-      <input type="date" [value]="from()" (change)="from.set($any($event.target).value)"
-        class="mt-1 block w-full rounded-xl border border-brand-line bg-brand-surface px-3 py-2 text-xs text-brand-text" />
-    </label>
-    <label class="text-xs text-brand-muted">
-      По
-      <input type="date" [value]="to()" (change)="to.set($any($event.target).value)"
-        class="mt-1 block w-full rounded-xl border border-brand-line bg-brand-surface px-3 py-2 text-xs text-brand-text" />
-    </label>
-    <button type="button" (click)="downloadReport()" [disabled]="payments().length === 0"
-      class="col-span-2 h-10 rounded-xl border border-brand-line text-xs font-medium text-brand-text disabled:opacity-40">
-      <i class="fas fa-file-excel mr-1 text-brand-accent"></i> Скачать отчёт (Excel)
-    </button>
-  </div>
-
-  @if (loading()) {
-    <!-- Loading -->
-    <div class="space-y-4">
-      <div class="h-32 animate-pulse rounded-3xl bg-brand-surface"></div>
-
-      <div class="h-20 animate-pulse rounded-2xl bg-brand-surface"></div>
-      <div class="h-20 animate-pulse rounded-2xl bg-brand-surface"></div>
-      <div class="h-20 animate-pulse rounded-2xl bg-brand-surface"></div>
-    </div>
-  } @else if (error()) {
-    <app-load-error message="Не удалось загрузить платежи." (retry)="load()" />
-  } @else {
-    <!-- Summary -->
-    <section
-      class="relative overflow-hidden rounded-3xl border border-brand-line bg-brand-surface shadow-lg shadow-black/10"
-    >
-      <div
-        class="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-brand-accent/10 blur-3xl"
-      ></div>
-
-      <div class="relative p-5">
-        <p class="text-xs font-medium uppercase tracking-[0.14em] text-brand-subtle">
-          Оплачено всего
-        </p>
-
-        <p class="mt-2 text-3xl font-semibold tracking-[-0.04em] text-brand-text">
-          {{ formatMoney(totalPaid()) }}
-        </p>
-
-        <div class="mt-5 flex items-center gap-5">
-          <div>
-            <p class="text-xs text-brand-subtle">Платежей</p>
-            <p class="mt-0.5 text-sm font-semibold text-brand-text">
-              {{ successfulCount() }}
-            </p>
-          </div>
-
-          @if (pendingCount() > 0) {
+  <div class="grid gap-5 *:min-w-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:items-start">
+    <div class="grid gap-5">
+      @if (!loading() && !error()) {
+        <section class="card card-pad">
+          <h2 class="text-sm">Оплачено всего</h2>
+          <p class="figure mt-1 text-2xl">{{ formatMoney(totalPaid()) }}</p>
+          <dl class="kv mt-2">
             <div>
-              <p class="text-xs text-brand-subtle">В обработке</p>
-              <p class="mt-0.5 text-sm font-semibold text-status-locked">
-                {{ pendingCount() }}
-              </p>
+              <dt>Платежей</dt>
+              <dd class="num">{{ successfulCount() }}</dd>
             </div>
-          }
+            @if (pendingCount() > 0) {
+              <div>
+                <dt>В обработке</dt>
+                <dd class="num text-status-locked">{{ pendingCount() }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+
+      <!-- Отчёт за период (п. 7.1 соглашения) -->
+      <section class="card card-pad grid gap-4">
+        <h2 class="section-title">Период</h2>
+        <div class="grid gap-4 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
+          <label class="field">
+            <span class="field-label">С</span>
+            <input type="date" [value]="from()" (change)="from.set($any($event.target).value)" class="input" />
+          </label>
+          <label class="field">
+            <span class="field-label">По</span>
+            <input type="date" [value]="to()" (change)="to.set($any($event.target).value)" class="input" />
+          </label>
         </div>
+        <button
+          type="button"
+          (click)="downloadReport()"
+          [disabled]="payments().length === 0"
+          class="btn btn-outline"
+        >
+          <i class="fas fa-file-excel" aria-hidden="true"></i> Скачать отчёт (Excel)
+        </button>
+      </section>
+    </div>
+
+    @if (loading()) {
+      <div class="grid gap-3" role="status" aria-label="Загрузка">
+        <div class="skeleton h-20"></div>
+        <div class="skeleton h-20"></div>
+        <div class="skeleton h-20"></div>
       </div>
-    </section>
-
-    @if (payments().length === 0) {
-      <!-- Empty -->
-      <section class="rounded-2xl border border-brand-line bg-brand-surface px-5 py-8 text-center">
-        <div
-          class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-elevated text-brand-muted"
-        >
-          <i class="fas fa-receipt text-sm"></i>
-        </div>
-
-        <h2 class="mt-4 text-sm font-semibold text-brand-text">Платежей пока нет</h2>
-
-        <p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-brand-muted">
-          Здесь появится история ваших платежей после первой оплаты аренды.
-        </p>
-
-        <a
-          routerLink="/app/storages"
-          class="mt-5 inline-flex h-10 items-center justify-center rounded-xl bg-brand-accent px-5 text-xs font-semibold text-brand-bg"
-        >
-          Найти кладовку
-        </a>
+    } @else if (error()) {
+      <app-load-error message="Не удалось загрузить платежи." (retry)="load()" />
+    } @else if (payments().length === 0) {
+      <section class="card empty">
+        <i class="fas fa-receipt text-2xl" aria-hidden="true"></i>
+        <h2 class="section-title text-brand-text">Платежей пока нет</h2>
+        <p>Здесь появится история ваших платежей после первой оплаты аренды.</p>
+        <a routerLink="/app/storages" class="btn btn-primary mt-2">Найти кладовку</a>
       </section>
     } @else {
-      <!-- History -->
-      <section>
-        <div class="mb-3 flex items-center justify-between px-1">
-          <h2 class="text-sm font-semibold text-brand-text">История</h2>
-
-          <span class="text-xs text-brand-subtle">
-            {{ payments().length }}
-          </span>
+      <section class="card overflow-hidden">
+        <div class="card-head flex items-baseline justify-between gap-3">
+          <h2 class="section-title">История</h2>
+          <span class="text-brand-muted">Всего: {{ payments().length }}</span>
         </div>
-
-        <div class="overflow-hidden rounded-2xl border border-brand-line bg-brand-surface">
+        <ul class="divide-y divide-brand-line">
           @for (payment of payments(); track trackByPayment($index, payment)) {
-            <div class="border-b border-brand-line px-4 py-4 last:border-b-0">
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex min-w-0 items-start gap-3">
-                  <div
-                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                    [class]="
-                      payment.status === 'success'
-                        ? 'bg-brand-accent/10 text-brand-accent'
-                        : payment.status === 'pending'
-                          ? 'bg-status-locked/10 text-status-locked'
-                          : 'bg-status-overdue/10 text-status-overdue'
-                    "
-                  >
-                    <i class="fas text-xs" [class]="statusIcon(payment.status)"></i>
-                  </div>
-
-                  <div class="min-w-0">
-                    <p class="truncate text-xs font-semibold text-brand-text">
-                      Кладовка №{{ payment.storage_number }}
-                    </p>
-
-                    <p class="mt-1 text-xs text-brand-muted">
-                      {{ formatDate(payment.created_at) }}
-                      ·
-                      {{ formatTime(payment.created_at) }}
-                    </p>
-
-                    <p class="mt-1 text-xs text-brand-subtle">
-                      {{ providerLabel(payment.provider) }}
-                    </p>
-                  </div>
-                </div>
-
-                <div class="shrink-0 text-right">
-                  <p class="text-sm font-semibold text-brand-text">
-                    {{ formatMoney(payment.amount) }}
-                  </p>
-
-                  <span
-                    class="mt-1 inline-flex rounded-full px-2 py-1 text-xs font-medium"
-                    [class]="statusClass(payment.status)"
-                  >
-                    {{ statusLabel(payment.status) }}
-                  </span>
-                </div>
+            <li class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 py-4">
+              <div class="min-w-0">
+                <p class="font-bold">Кладовка №{{ payment.storage_number }}</p>
+                <p>
+                  {{ formatDate(payment.created_at) }} · <span class="num">{{ formatTime(payment.created_at) }}</span>
+                </p>
+                <p class="text-brand-muted">{{ providerLabel(payment.provider) }}</p>
               </div>
-            </div>
+              <div class="grid justify-items-end gap-1.5 max-[359px]:justify-items-start">
+                <b class="num text-base">{{ formatMoney(payment.amount) }}</b>
+                <span class="tag" [class]="statusClass(payment.status)">
+                  <i class="fas" [class]="statusIcon(payment.status)" aria-hidden="true"></i>
+                  {{ statusLabel(payment.status) }}
+                </span>
+              </div>
+            </li>
           }
-        </div>
+        </ul>
       </section>
     }
-  }
+  </div>
 </div>

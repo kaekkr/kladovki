@@ -15,49 +15,50 @@ type Choice = 'extend' | 'refund';
   standalone: true,
   imports: [ConfirmDialog, DatePipe, DecimalPipe],
   template: `
-    <section class="rounded-2xl border border-status-locked/30 bg-status-locked/5 px-4 py-4">
-      <p class="text-sm font-semibold text-brand-text">Тариф снижен — выберите, что вам удобнее</p>
-      <p class="mt-1 text-xs leading-5 text-brand-muted">
-        @if (request().late_invoice) {
-          Счёт был выставлен до снижения тарифа: {{ request().old_price | number: '1.0-0' }} ₸ в
-          месяц вместо {{ request().new_price | number: '1.0-0' }} ₸. Разница — ваша.
-        } @else {
-          {{ request().created_at | date: 'd MMMM y' }} цена кладовки снизилась с
-          {{ request().old_price | number: '1.0-0' }} ₸ до
-          {{ request().new_price | number: '1.0-0' }} ₸ в месяц.
-        }
-        @if (request().carried_amount; as carried) {
-          Сумма включает {{ carried | number: '1.0-0' }} ₸{{
-            request().late_invoice ? ', по которым вы ещё не ответили' : ' с прошлого снижения'
-          }}.
-        }
-        Сумма от даты ответа не зависит. Выберите один вариант — изменить выбор потом нельзя.
-      </p>
-      <div class="mt-3 grid grid-cols-1 gap-2">
-        <button
-          type="button"
-          [disabled]="busy()"
-          (click)="pending.set('extend')"
-          class="min-h-12 rounded-xl border border-brand-accent bg-brand-accent/10 px-3 py-2 text-sm font-semibold text-brand-accent disabled:opacity-40"
-        >
-          Продлить срок бесплатно
-          @if (request().extend_until; as until) {
-            — до {{ until | date: 'd MMMM y' }}
+    <section class="card overflow-hidden border-2 border-status-locked">
+      <div class="bg-warn-soft px-5 py-4">
+        <h2 class="section-title">Тариф снижен — выберите, что вам удобнее</h2>
+        <p class="mt-2">
+          @if (request().late_invoice) {
+            Счёт был выставлен до снижения тарифа: {{ request().old_price | number: '1.0-0' }} ₸ в
+            месяц вместо {{ request().new_price | number: '1.0-0' }} ₸. Разница — ваша.
+          } @else {
+            {{ request().created_at | date: 'd MMMM y' }} цена кладовки снизилась с
+            {{ request().old_price | number: '1.0-0' }} ₸ до
+            {{ request().new_price | number: '1.0-0' }} ₸ в месяц.
           }
-        </button>
-        <button
-          type="button"
-          [disabled]="busy()"
-          (click)="pending.set('refund')"
-          class="min-h-12 rounded-xl border border-brand-line px-3 py-2 text-sm font-semibold text-brand-text disabled:opacity-40"
-        >
-          Вернуть {{ request().amount | number: '1.0-0' }} ₸
-        </button>
+          @if (request().carried_amount; as carried) {
+            Сумма включает {{ carried | number: '1.0-0' }} ₸{{
+              request().late_invoice ? ', по которым вы ещё не ответили' : ' с прошлого снижения'
+            }}.
+          }
+          Сумма от даты ответа не зависит.
+        </p>
       </div>
-      <p class="mt-2 text-xs leading-5 text-brand-subtle">
-        Сейчас аренда до {{ endsAt() | date: 'd MMMM y' }}. Деньги возвращает ОСИ самостоятельно (на
-        счёт, наличными и т.д.).
-      </p>
+      <div class="grid gap-3 p-5">
+        <p>
+          Разница: <b class="figure num">{{ request().amount | number: '1.0-0' }} ₸</b>
+        </p>
+        <button type="button" [disabled]="busy()" (click)="pending.set('extend')" class="btn btn-outline min-h-16">
+          <span>
+            Продлить срок бесплатно
+            @if (request().extend_until; as until) {
+              <span class="block font-normal">до {{ until | date: 'd MMMM y' }}</span>
+            }
+          </span>
+        </button>
+        <button type="button" [disabled]="busy()" (click)="pending.set('refund')" class="btn btn-outline min-h-16">
+          <span>
+            Вернуть <span class="num">{{ request().amount | number: '1.0-0' }} ₸</span>
+            <span class="block font-normal">деньги вернёт ОСИ</span>
+          </span>
+        </button>
+        <p><b>Выберите один вариант — изменить выбор потом нельзя.</b></p>
+        <p class="text-brand-muted">
+          Сейчас аренда до {{ endsAt() | date: 'd MMMM y' }}. Деньги возвращает ОСИ самостоятельно (на
+          счёт, наличными и т.д.).
+        </p>
+      </div>
     </section>
 
     @if (pending(); as p) {

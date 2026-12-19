@@ -11,73 +11,54 @@ import { ProfilePhoneService } from './profile-phone.service';
   standalone: true,
   imports: [FormsModule],
   template: `
-    <div class="flex items-center gap-3 px-4 py-4">
-      <div
-        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-elevated text-brand-muted"
-      >
-        <i class="fas fa-phone text-xs" aria-hidden="true"></i>
-      </div>
-      <div class="min-w-0 flex-1">
-        <p class="text-xs text-brand-subtle">Телефон (на него приходит счёт Kaspi)</p>
-        <p class="mt-0.5 truncate text-sm font-medium text-brand-text">
-          {{ phone() ? display(phone()) : 'Не указан' }}
-        </p>
+    <div class="flex flex-wrap items-center justify-between gap-x-3 py-3">
+      <div class="min-w-0">
+        <p class="text-xs text-brand-muted">Телефон (на него приходит счёт Kaspi)</p>
+        <p class="num font-bold">{{ phone() ? display(phone()) : 'Не указан' }}</p>
       </div>
       @if (!editing()) {
-        <button
-          type="button"
-          (click)="open()"
-          class="shrink-0 text-sm font-semibold text-brand-accent"
-        >
-          Изменить
-        </button>
+        <button type="button" (click)="open()" aria-label="Изменить телефон" class="text-link">Изменить</button>
       }
     </div>
     @if (saved()) {
-      <p role="status" class="px-4 pb-3 text-xs text-brand-accent">Номер сохранён</p>
+      <p role="status" class="note">Номер сохранён</p>
     }
     @if (editing()) {
-      <form class="space-y-2 px-4 pb-4" (ngSubmit)="save()">
-        <label for="profile-phone" class="block text-xs text-brand-muted">Новый номер</label>
-        <input
-          id="profile-phone"
-          name="phone"
-          type="tel"
-          inputmode="tel"
-          autocomplete="tel"
-          placeholder="+7 777 000 00 00"
-          [ngModel]="draft()"
-          (ngModelChange)="draft.set($event)"
-          class="w-full rounded-md border border-brand-line bg-brand-elevated/30 px-3 py-2 text-sm text-brand-text outline-none focus:border-brand-accent"
-        />
-        <label for="profile-phone-password" class="block text-xs text-brand-muted">Текущий пароль</label>
-        <input
-          id="profile-phone-password"
-          name="current_password"
-          type="password"
-          autocomplete="current-password"
-          [ngModel]="password()"
-          (ngModelChange)="password.set($event)"
-          class="w-full rounded-md border border-brand-line bg-brand-elevated/30 px-3 py-2 text-sm text-brand-text outline-none focus:border-brand-accent"
-        />
+      <form class="grid gap-4" (ngSubmit)="save()">
+        <div class="field">
+          <label for="profile-phone" class="field-label">Новый номер</label>
+          <input
+            id="profile-phone"
+            name="phone"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="+7 777 000 00 00"
+            [ngModel]="draft()"
+            (ngModelChange)="draft.set($event)"
+            class="input num"
+          />
+        </div>
+        <div class="field">
+          <label for="profile-phone-password" class="field-label">Текущий пароль</label>
+          <input
+            id="profile-phone-password"
+            name="current_password"
+            type="password"
+            autocomplete="current-password"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+            class="input"
+          />
+        </div>
         @if (error()) {
-          <p role="alert" class="text-xs text-status-overdue">{{ error() }}</p>
+          <p role="alert" class="field-error">{{ error() }}</p>
         }
-        <div class="flex gap-2">
-          <button
-            type="button"
-            (click)="editing.set(false)"
-            class="h-10 flex-1 rounded-xl border border-brand-line text-sm text-brand-muted"
-          >
-            Отмена
-          </button>
-          <button
-            type="submit"
-            [disabled]="saving()"
-            class="h-10 flex-1 rounded-xl bg-brand-accent text-sm font-semibold text-brand-bg disabled:opacity-40"
-          >
+        <div class="flex flex-wrap gap-2.5">
+          <button type="submit" [disabled]="saving()" class="btn btn-primary flex-1">
             {{ saving() ? 'Сохранение…' : 'Сохранить' }}
           </button>
+          <button type="button" (click)="editing.set(false)" class="btn btn-outline flex-1">Отмена</button>
         </div>
       </form>
     }

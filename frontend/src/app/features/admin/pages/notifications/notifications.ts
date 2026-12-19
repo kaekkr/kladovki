@@ -7,10 +7,10 @@ import { NotificationList } from '../../../../shared/components/notification-lis
   standalone: true,
   imports: [NotificationList],
   template: `
-    <div class="max-w-2xl space-y-6">
+    <div class="grid gap-5">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-brand-text">Уведомления</h1>
-        <p class="mt-1 text-sm text-brand-muted">Просрочки, новые заявки и возвраты</p>
+        <h1 class="page-title">Уведомления</h1>
+        <p class="mt-1 text-brand-muted">Просрочки, новые заявки и возвраты</p>
       </div>
       <app-notification-list />
     </div>

@@ -1,16 +1,23 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { FocusTrap } from '../../../../../../shared/directives/focus-trap';
+import { AdminNav } from '../../../../layout/admin-nav';
 import { TenantCard } from '../../../../components/tenant-card/tenant-card';
 import { Rental } from '../../../../../../core/models/rental';
 
 @Component({
   selector: 'app-admin-rental-details',
   standalone: true,
-  imports: [DatePipe, FormsModule, TenantCard],
+  imports: [DatePipe, FormsModule, TenantCard, FocusTrap],
   templateUrl: './rental_details.html',
 })
-export class AdminRentalDetails {
+export class AdminRentalDetails implements OnDestroy {
+  /** `wide()`: the card stands beside the list; otherwise it is a modal drawer. */
+  nav = inject(AdminNav);
+  private title = viewChild.required<ElementRef<HTMLElement>>('title');
+  private opener = document.activeElement as HTMLElement | null;
+
   rental = input.required<Rental>();
 
   closed = output<void>();
@@ -26,8 +33,23 @@ export class AdminRentalDetails {
   costs = signal(0);
   formError = signal<string | null>(null);
 
+  constructor() {
+    // Keyboard and screen-reader users land on the card they have just opened.
+    afterNextRender(() => this.title().nativeElement.focus({ preventScroll: true }));
+  }
+
+  ngOnDestroy(): void {
+    if (this.nav.wide() && this.opener?.isConnected) this.opener.focus({ preventScroll: true });
+  }
+
   close(): void {
     this.closed.emit();
+  }
+
+  /** An unfinished termination act is closed only by its own buttons. */
+  onEscape(): void {
+    const writing = this.releaseFormOpen() && this.rental().status === 'active';
+    if (!writing) this.close();
   }
 
   statusLabel(status: Rental['status']): string {
@@ -46,6 +68,17 @@ export class AdminRentalDetails {
 
       default:
         return status;
+    }
+  }
+
+  statusTag(status: Rental['status']): string {
+    switch (status) {
+      case 'active':
+        return 'tag-ok';
+      case 'locked':
+        return 'tag-held';
+      default:
+        return 'tag-occupied';
     }
   }
 

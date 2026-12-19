@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { formatArea } from '../../../../core/utils/area';
 import { storageStatusLabel } from '../../../../core/utils/storage-status';
 
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -7,12 +8,14 @@ import { Storage, StorageStatus } from '../../../../core/models/storage';
 import { StorageService } from '../../../../core/services/storage';
 import { AdminStorageDetailsModal } from './components/storage_details_modal/storage_details_modal';
 import { AdminStorageCreateModal } from './components/storage_create_modal/storage_create_modal';
+import { FocusTrap } from '../../../../shared/directives/focus-trap';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
+import { BackdropClose } from '../../../../shared/directives/backdrop-close';
 
 @Component({
   selector: 'app-admin-storages',
   standalone: true,
-  imports: [AdminStorageDetailsModal, AdminStorageCreateModal, LoadError],
+  imports: [BackdropClose, AdminStorageDetailsModal, AdminStorageCreateModal, FocusTrap, LoadError],
   templateUrl: './storages.html',
 })
 export class AdminStorages {
@@ -102,6 +105,7 @@ export class AdminStorages {
   }
 
   statusLabel = storageStatusLabel;
+  formatArea = formatArea;
 
   openStorage(storage: Storage) {
     this.updateError.set(null);

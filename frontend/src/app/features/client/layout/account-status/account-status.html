@@ -1,10 +1,9 @@
 @if (ownershipLost()) {
-  <section class="mb-4 rounded-2xl border border-status-overdue/30 bg-status-overdue/5 px-4 py-3">
-    <p class="text-sm font-semibold text-status-overdue">По данным egov вы больше не собственник в этом ЖК</p>
-    <p class="mt-1 text-xs leading-5 text-brand-muted">
-      Оплатить следующий период или арендовать другую кладовку нельзя. Текущая кладовка остаётся за
-      вами, пока ОСИ её не освободит. Если это ошибка — обратитесь в ОСИ; данные проверяются при
-      каждом входе.
+  <section class="note note-danger">
+    <h2 class="text-sm">По результатам проверки вы больше не собственник в этом ЖК</h2>
+    <p class="mt-1">
+      Оплатить следующий период или арендовать другую кладовку нельзя. Текущая кладовка остаётся за вами, пока ОСИ её не
+      освободит. Если это ошибка — обратитесь в ОСИ; данные проверяются при каждом входе.
     </p>
   </section>
 }
@@ -16,9 +15,9 @@
     <ng-container *ngTemplateOutlet="recheckPanel" />
   }
   @case ('blocked') {
-    <section class="mb-4 rounded-2xl border border-status-overdue/30 bg-status-overdue/5 px-4 py-3">
-      <p class="text-xs font-semibold text-status-overdue">ОСИ ограничил доступ к бронированию</p>
-      <p class="mt-1 text-xs leading-4 text-brand-muted">
+    <section class="note note-danger">
+      <h2 class="text-sm">ОСИ ограничил доступ к бронированию</h2>
+      <p class="mt-1">
         @if (user()?.review_comment) { Причина: {{ user()?.review_comment }}. }
         Ваши текущие аренды сохраняются. По вопросам обратитесь в ОСИ.
       </p>
@@ -27,50 +26,42 @@
 }
 
 <ng-template #recheckPanel>
-  <section class="mb-4 rounded-2xl border border-status-locked/30 bg-status-locked/5 px-4 py-3">
-    <p class="text-xs font-semibold text-brand-text">
-      <i class="fas fa-user-clock mr-1 text-status-locked"></i> Подтвердите собственность
+  <section class="note note-warn">
+    <h2 class="text-sm">Подтвердите собственность</h2>
+    <p class="mt-1">
+      Арендовать кладовки могут только собственники. После проверки вашей квартиры или помещения бронирование станет
+      доступно. Пока можно смотреть кладовки.
     </p>
-    <p class="mt-1 text-xs leading-4 text-brand-muted">
-      Арендовать кладовки могут только собственники. Мы проверим вашу квартиру или помещение по
-      данным egov — после этого бронирование станет доступно. Пока можно смотреть кладовки.
-    </p>
-    <div class="mt-3 space-y-2">
-      <select
-        [ngModel]="ownerType()"
-        (ngModelChange)="ownerType.set($event)"
-        aria-label="Собственник"
-        class="w-full rounded-md border border-brand-line bg-brand-elevated/30 px-3 py-2 text-xs text-brand-text outline-none focus:border-brand-accent"
-      >
-        <option value="person">Собственник — я (физическое лицо)</option>
-        <option value="company">Собственник — компания, я представитель</option>
-      </select>
+    <div class="mt-4 grid max-w-md gap-4">
+      <label class="field">
+        <span class="field-label">Кто собственник</span>
+        <select class="input" [ngModel]="ownerType()" (ngModelChange)="ownerType.set($event)">
+          <option value="person">Я, физическое лицо</option>
+          <option value="company">Компания, я представитель</option>
+        </select>
+      </label>
       @if (ownerType() === 'company') {
-        <input
-          [ngModel]="companyName()"
-          (ngModelChange)="companyName.set($event)"
-          placeholder="Название компании"
-          class="w-full rounded-md border border-brand-line bg-brand-elevated/30 px-3 py-2 text-xs text-brand-text outline-none focus:border-brand-accent"
-        />
-        <input
-          [ngModel]="companyBin()"
-          (ngModelChange)="companyBin.set($event)"
-          inputmode="numeric"
-          maxlength="12"
-          placeholder="БИН — 12 цифр"
-          class="w-full rounded-md border border-brand-line bg-brand-elevated/30 px-3 py-2 text-xs text-brand-text outline-none focus:border-brand-accent"
-        />
+        <label class="field">
+          <span class="field-label">Название компании</span>
+          <input class="input" [ngModel]="companyName()" (ngModelChange)="companyName.set($event)" />
+        </label>
+        <label class="field">
+          <span class="field-label">БИН компании</span>
+          <input
+            class="input"
+            [ngModel]="companyBin()"
+            (ngModelChange)="companyBin.set($event)"
+            inputmode="numeric"
+            maxlength="12"
+            placeholder="12 цифр"
+          />
+        </label>
       }
       @if (error()) {
-        <p role="alert" class="text-xs text-status-overdue">{{ error() }}</p>
+        <p role="alert" class="field-error">{{ error() }}</p>
       }
-      <button
-        type="button"
-        (click)="recheck()"
-        [disabled]="saving()"
-        class="h-9 w-full rounded-xl bg-brand-accent text-xs font-semibold text-brand-bg disabled:opacity-40"
-      >
-        {{ saving() ? 'Проверяем…' : 'Проверить через egov' }}
+      <button type="button" (click)="recheck()" [disabled]="saving()" class="btn btn-primary">
+        {{ saving() ? 'Проверяем…' : 'Проверить собственность' }}
       </button>
     </div>
   </section>

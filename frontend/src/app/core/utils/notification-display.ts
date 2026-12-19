@@ -56,8 +56,8 @@ export function notificationIcon(kind: NotificationKind): string {
 }
 
 export const toneClass: Record<NotificationTone, string> = {
-  success: 'bg-brand-accent/10 text-brand-accent',
-  warning: 'bg-orange-500/10 text-orange-500',
-  danger: 'bg-red-500/10 text-red-500',
-  neutral: 'bg-brand-elevated text-brand-muted',
+  success: 'bg-brand-elevated text-brand-accent',
+  warning: 'bg-warn-soft text-status-locked',
+  danger: 'bg-danger-soft text-status-overdue',
+  neutral: 'bg-brand-bg text-brand-muted',
 };

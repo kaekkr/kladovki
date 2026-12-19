@@ -11,14 +11,17 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    title: 'Вход',
     loadComponent: () => import('./shared/pages/login/login').then((m) => m.Login),
   },
   {
     path: 'auth/register',
+    title: 'Первый вход',
     loadComponent: () => import('./shared/pages/register/register').then((m) => m.Register),
   },
   {
     path: 'terms/:doc',
+    title: 'Соглашение',
     loadComponent: () => import('./shared/pages/terms/terms').then((m) => m.Terms),
   },
   {

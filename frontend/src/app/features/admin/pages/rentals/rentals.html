@@ -1,182 +1,137 @@
-<div class="space-y-6">
-  <!-- Header -->
-  <div class="flex items-end justify-between">
+<div class="grid items-start gap-5" [class.min-[1200px]:grid-cols-[minmax(0,1fr)_420px]]="opened().length">
+  <div class="grid min-w-0 gap-5">
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-brand-text">Аренды</h1>
-
-      <p class="mt-1 text-sm text-brand-muted">Управление арендой кладовых вашего ЖК</p>
-    </div>
-  </div>
-
-  <!-- Filters -->
-  <div class="flex flex-col gap-3 sm:flex-row">
-    <div class="flex-1">
-      <input
-        type="text"
-        placeholder="Поиск по аренде, кладовке или пользователю..."
-        [value]="search()"
-        (input)="setSearch($any($event.target).value)"
-        class="w-full px-3 py-2 bg-brand-surface border border-brand-line rounded-md text-sm text-brand-text placeholder:text-brand-muted outline-none focus:border-brand-accent"
-      />
+      <h1 class="page-title">Аренды</h1>
+      <p class="mt-1 text-brand-muted">Управление арендой кладовых вашего ЖК</p>
     </div>
 
-    <select
-      [value]="statusFilter()"
-      (change)="setStatusFilter($any($event.target).value)"
-      class="px-3 py-2 bg-brand-surface border border-brand-line rounded-md text-sm text-brand-text outline-none"
-    >
-      <option value="all">Все статусы</option>
-      <option value="active">Активные</option>
-      <option value="overdue">Просроченные</option>
-      <option value="locked">Ожидают оплаты</option>
-      <option value="expired">Истекшие</option>
-      <option value="cancelled">Отменённые</option>
-    </select>
-  </div>
+    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,240px)]">
+      <label class="field">
+        <span class="field-label">Поиск</span>
+        <input
+          type="text"
+          placeholder="Кладовка, имя или телефон"
+          [value]="search()"
+          (input)="setSearch($any($event.target).value)"
+          class="input"
+        />
+      </label>
 
-  @if (actionError()) {
-    <div
-      class="px-4 py-3 rounded-lg border border-brand-line bg-brand-surface text-sm text-status-overdue"
-    >
-      {{ actionError() }}
+      <label class="field">
+        <span class="field-label">Статус</span>
+        <select [value]="statusFilter()" (change)="setStatusFilter($any($event.target).value)" class="input">
+          <option value="all">Все статусы</option>
+          <option value="active">Активные</option>
+          <option value="overdue">Просроченные</option>
+          <option value="locked">Ожидают оплаты</option>
+          <option value="expired">Истекшие</option>
+          <option value="cancelled">Отменённые</option>
+        </select>
+      </label>
     </div>
-  }
 
-  <!-- Loading -->
-  @if (loading()) {
-    <div class="bg-brand-surface border border-brand-line rounded-lg overflow-hidden">
-      <div class="h-12 animate-pulse border-b border-brand-line"></div>
+    @if (actionError()) {
+      <p class="note note-danger font-bold" role="alert">{{ actionError() }}</p>
+    }
 
-      @for (item of [1, 2, 3, 4, 5]; track item) {
-        <div class="h-14 animate-pulse border-b border-brand-line"></div>
-      }
-    </div>
-  }
-
-  <!-- Error -->
-  @else if (error()) {
-    <app-load-error message="Не удалось загрузить список аренд." (retry)="loadRentals()" />
-  }
-
-  <!-- Table -->
-  @else {
-    <div class="bg-brand-surface border border-brand-line rounded-lg overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b border-brand-line text-left">
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Кладовка</th>
-
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Пользователь</th>
-
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Срок</th>
-
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Цена / месяц</th>
-
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Период</th>
-
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Статус</th>
-
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted text-right">Действия</th>
+    @if (loading()) {
+      <div class="grid gap-3" role="status" aria-label="Загрузка">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="skeleton h-16"></div>
+        }
+      </div>
+    } @else if (error()) {
+      <app-load-error message="Не удалось загрузить список аренд." (retry)="loadRentals()" />
+    } @else if (!filteredRentals().length) {
+      <p class="card empty" role="status">Аренды не найдены.</p>
+    } @else {
+      <div class="card table-wrap overflow-hidden">
+        <table class="table" role="table" aria-label="Аренды">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Кладовка</th>
+              <th role="columnheader" scope="col">Пользователь</th>
+              <th role="columnheader" scope="col">Статус</th>
+              <th role="columnheader" scope="col">Срок</th>
+              <th role="columnheader" scope="col">Цена / месяц</th>
+              <th role="columnheader" scope="col">Период</th>
+              <th role="columnheader" scope="col"><span class="sr-only">Действия</span></th>
             </tr>
           </thead>
 
-          <tbody>
+          <tbody role="rowgroup">
             @for (rental of filteredRentals(); track rental.id) {
               <tr
-                class="border-b border-brand-line last:border-b-0 hover:bg-brand-elevated/40 transition-colors"
-                [class.bg-orange-500/5]="overdueDays(rental) > 0 && overdueDays(rental) <= 14"
-                [class.bg-red-500/10]="overdueDays(rental) > 14"
+                role="row"
+                [class.row-bad]="overdueDays(rental) > 14"
+                [class.bg-warn-soft]="overdueDays(rental) > 0 && overdueDays(rental) <= 14"
+                [class.row-selected]="selectedRental()?.id === rental.id"
               >
-                <td class="px-5 py-4">
-                  <span class="font-medium text-brand-text"> № {{ rental.storage_number }} </span>
-                </td>
+                <td role="cell"><span class="plate">{{ rental.storage_number }}</span></td>
 
-                <td class="px-5 py-4">
-                  <div class="text-brand-text">
-                    {{ rental.user_name }}
-                  </div>
-
-                  <div class="mt-0.5 text-xs text-brand-muted">
-                    {{ rental.user_phone }}
-                  </div>
+                <td role="cell" class="main">
+                  <span class="font-bold">{{ rental.user_name }}</span>
+                  <small class="num">{{ rental.user_phone }}</small>
                   @if (rental.status === 'active' && rental.tariff_choice) {
-                    <div class="mt-1 text-xs font-medium text-status-locked">Ждем ответа арендатора</div>
+                    <span class="font-bold text-status-locked">Ждем ответа арендатора</span>
                   }
                 </td>
 
-                <td class="px-5 py-4 text-brand-muted">{{ rental.months }} мес.</td>
-
-                <td class="px-5 py-4">
-                  <div class="text-brand-text">
-                    {{ formatMoney(rental.price_per_month) }}
-                  </div>
-
-                  <div class="mt-0.5 text-xs text-brand-muted">
-                    {{ formatMoney(rental.total_paid) }} всего
-                  </div>
-                </td>
-
-                <td class="px-5 py-4 text-brand-muted whitespace-nowrap">
-                  {{ rental.starts_at | date: 'dd.MM.yy' }}
-                  —
-                  {{ rental.ends_at | date: 'dd.MM.yy' }}
-                </td>
-
-                <td class="px-5 py-4">
-                  <span
-                    class="inline-flex items-center px-2 py-1 rounded text-xs font-medium"
-                    [class.bg-brand-accent]="rental.status === 'active'"
-                    [class.text-brand-bg]="rental.status === 'active'"
-                    [class.bg-brand-elevated]="rental.status !== 'active'"
-                    [class.text-brand-muted]="rental.status !== 'active'"
-                  >
-                    @if (overdueDays(rental) > 0) {
-                      <i class="fas fa-triangle-exclamation mr-1"
-                        [class.text-orange-500]="overdueDays(rental) <= 14"
-                        [class.text-red-500]="overdueDays(rental) > 14"></i>
-                    }
-                    {{ statusLabel(rental.status) }}
-                  </span>
+                <td role="cell">
                   @if (overdueDays(rental) > 0) {
-                    <div class="mt-1 text-xs font-medium"
-                      [class.text-orange-500]="overdueDays(rental) <= 14"
-                      [class.text-red-500]="overdueDays(rental) > 14">
-                      Просрочка {{ overdueDays(rental) }} дн.
-                    </div>
+                    <span
+                      class="tag"
+                      [class.tag-held]="overdueDays(rental) <= 14"
+                      [class.tag-danger]="overdueDays(rental) > 14"
+                    >
+                      <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                      {{ statusLabel(rental.status) }}, просрочка {{ overdueDays(rental) }} дн.
+                    </span>
+                  } @else {
+                    <span class="tag" [class]="statusTag(rental.status)">{{ statusLabel(rental.status) }}</span>
                   }
                 </td>
 
-                <td class="px-5 py-4 text-right">
+                <td role="cell" data-label="Срок"><span class="num">{{ rental.months }} мес.</span></td>
+
+                <td role="cell" data-label="Цена / месяц">
+                  <span>
+                    <span class="num">{{ formatMoney(rental.price_per_month) }}</span>
+                    <small class="num">{{ formatMoney(rental.total_paid) }} всего</small>
+                  </span>
+                </td>
+
+                <td role="cell" data-label="Период">
+                  <span class="num">{{ rental.starts_at | date: 'dd.MM.yy' }} — {{ rental.ends_at | date: 'dd.MM.yy' }}</span>
+                </td>
+
+                <td role="cell" class="actions right">
                   <button
                     type="button"
                     (click)="openRental(rental)"
-                    class="text-xs text-brand-muted hover:text-brand-text transition-colors"
+                    [attr.aria-label]="'Открыть аренду, кладовка ' + rental.storage_number"
+                    class="btn btn-sm btn-outline"
                   >
                     Открыть
                   </button>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="7" class="px-5 py-12 text-center text-sm text-brand-muted">
-                  Аренды не найдены.
                 </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-    </div>
+    }
+  </div>
+
+  <!-- A list of one, so the card (and its termination form) starts afresh for every rental. -->
+  @for (rental of opened(); track rental.id) {
+    <app-admin-rental-details
+      class="contents"
+      [rental]="rental"
+      (closed)="closeRental()"
+      (cancelled)="cancelRental($event)"
+      (forceReleased)="forceReleaseRental($event)"
+      (overdueReleased)="releaseOverdueRental($event)"
+    />
   }
 </div>
-
-@if (selectedRental(); as rental) {
-  <app-admin-rental-details
-    [rental]="rental"
-    (closed)="closeRental()"
-    (cancelled)="cancelRental($event)"
-    (forceReleased)="forceReleaseRental($event)"
-    (overdueReleased)="releaseOverdueRental($event)"
-  />
-}

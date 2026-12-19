@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { AccountForm, PlatformAdmin } from '../../../core/models/platform';
 import { PlatformService } from '../../../core/services/platform';
 import { apiErrorText, validateAccountForm } from '../../../core/utils/platform-form';
+import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { AccountFields } from './account-fields';
 import { TempPassword } from './temp-password';
 
@@ -19,97 +20,82 @@ interface IssuedPassword {
 @Component({
   selector: 'app-jk-admins',
   standalone: true,
-  imports: [AccountFields, TempPassword],
+  imports: [AccountFields, TempPassword, ConfirmDialog],
   template: `
-    <section class="overflow-hidden rounded-lg border border-brand-line bg-brand-surface">
-      <div
-        class="flex flex-wrap items-center justify-between gap-2 border-b border-brand-line px-5 py-4"
-      >
+    <section class="card card-pad grid gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-sm font-medium text-brand-text">Администраторы ОСИ</h2>
-          <p class="mt-0.5 text-xs text-brand-muted">Входят по email и паролю</p>
+          <h2 class="section-title">Администраторы ОСИ</h2>
+          <p class="mt-1 text-brand-muted">Входят по email и паролю</p>
         </div>
         @if (!adding()) {
-          <button
-            type="button"
-            (click)="startAdding()"
-            class="rounded-md border border-brand-line px-3 py-1.5 text-xs font-medium text-brand-text hover:border-brand-accent"
-          >
-            + Добавить ОСИ
+          <button type="button" (click)="startAdding()" class="btn btn-sm btn-outline">
+            <i class="fas fa-plus" aria-hidden="true"></i>
+            Добавить ОСИ
           </button>
         }
       </div>
 
-      <div class="space-y-4 px-5 py-4">
-        @if (issued(); as p) {
-          <app-temp-password
-            [title]="p.title"
-            [login]="p.login"
-            [password]="p.password"
-            (closed)="issued.set(null)"
-          />
-        }
-        @if (error()) {
-          <div
-            class="rounded-md border border-brand-line px-3 py-2 text-sm text-status-overdue"
-            role="alert"
-          >
-            {{ error() }}
+      @if (issued(); as p) {
+        <app-temp-password [title]="p.title" [login]="p.login" [password]="p.password" (closed)="issued.set(null)" />
+      }
+      @if (error()) {
+        <p class="note note-danger font-bold" role="alert">{{ error() }}</p>
+      }
+
+      @if (adding()) {
+        <form
+          class="grid gap-4 rounded-lg border border-brand-line p-4"
+          (submit)="$event.preventDefault(); add()"
+          novalidate
+        >
+          <app-account-fields [(form)]="draft" />
+          <div class="flex flex-wrap gap-2.5">
+            <button type="submit" [disabled]="busy()" class="btn btn-primary">
+              {{ busy() ? 'Создаём…' : 'Создать учётную запись' }}
+            </button>
+            <button type="button" (click)="adding.set(false)" class="btn btn-outline">Отмена</button>
           </div>
-        }
+        </form>
+      }
 
-        @if (adding()) {
-          <form
-            class="space-y-4 rounded-lg border border-brand-line p-4"
-            (submit)="$event.preventDefault(); add()"
-            novalidate
-          >
-            <app-account-fields [(form)]="draft" />
-            <div class="flex flex-wrap gap-2">
-              <button
-                type="submit"
-                [disabled]="busy()"
-                class="rounded-md bg-brand-accent px-4 py-2 text-xs font-semibold text-brand-bg hover:opacity-90 disabled:opacity-50"
-              >
-                {{ busy() ? 'Создаём…' : 'Создать учётную запись' }}
-              </button>
-              <button
-                type="button"
-                (click)="adding.set(false)"
-                class="rounded-md border border-brand-line px-4 py-2 text-xs text-brand-text hover:border-brand-accent"
-              >
-                Отмена
-              </button>
+      @if (admins().length === 0) {
+        <p class="text-brand-muted">У этого ЖК пока нет администраторов.</p>
+      }
+      <ul class="divide-y divide-brand-line">
+        @for (a of admins(); track a.id) {
+          <li class="flex flex-wrap items-center justify-between gap-3 py-4">
+            <div class="min-w-0">
+              <p class="font-bold">{{ a.full_name }}</p>
+              <p class="break-all">{{ a.email }} · {{ a.phone }}</p>
+              @if (a.must_change_password) {
+                <p class="text-status-locked">Ещё не сменил временный пароль</p>
+              }
             </div>
-          </form>
+            <button
+              type="button"
+              (click)="askReset(a)"
+              [disabled]="busy()"
+              [attr.aria-label]="'Сбросить пароль: ' + a.full_name"
+              class="btn btn-sm btn-outline"
+            >
+              Сбросить пароль
+            </button>
+          </li>
         }
-
-        @if (admins().length === 0) {
-          <p class="text-sm text-brand-muted">У этого ЖК пока нет администраторов.</p>
-        }
-        <ul class="divide-y divide-brand-line">
-          @for (a of admins(); track a.id) {
-            <li class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div class="min-w-0">
-                <p class="text-sm font-medium text-brand-text">{{ a.full_name }}</p>
-                <p class="text-xs text-brand-muted break-all">{{ a.email }} · {{ a.phone }}</p>
-                @if (a.must_change_password) {
-                  <p class="mt-0.5 text-xs text-orange-500">Ещё не сменил временный пароль</p>
-                }
-              </div>
-              <button
-                type="button"
-                (click)="reset(a)"
-                [disabled]="busy()"
-                class="shrink-0 self-start rounded-md border border-brand-line px-3 py-1.5 text-xs font-medium text-brand-text hover:border-brand-accent disabled:opacity-50 sm:self-auto"
-              >
-                Сбросить пароль
-              </button>
-            </li>
-          }
-        </ul>
-      </div>
+      </ul>
     </section>
+
+    @if (resetting(); as a) {
+      <app-confirm-dialog
+        title="Сбросить пароль?"
+        confirmLabel="Сбросить пароль"
+        (cancelled)="resetting.set(null)"
+        (confirmed)="reset(a)"
+      >
+        Сбросить пароль для {{ a.full_name }}? Старый пароль перестанет работать.
+      </app-confirm-dialog>
+    }
   `,
 })
 export class JKAdmins {
@@ -152,8 +138,15 @@ export class JKAdmins {
     );
   }
 
+  /** Waiting for «Сбросить» in the in-app dialog. */
+  resetting = signal<PlatformAdmin | null>(null);
+
+  askReset(a: PlatformAdmin): void {
+    this.resetting.set(a);
+  }
+
   reset(a: PlatformAdmin): void {
-    if (!confirm(`Сбросить пароль для ${a.full_name}? Старый пароль перестанет работать.`)) return;
+    this.resetting.set(null);
     this.run(this.platform.resetAdminPassword(a.id), 'Не удалось сбросить пароль.', (res) => {
       this.issued.set({
         title: `Новый временный пароль для ${a.full_name}`,

@@ -77,6 +77,7 @@ export class AdminPayments {
     this.paymentService.listByJK(jkId, { from: this.from(), to: this.to() }).subscribe({
       next: (data) => {
         this.payments.set(data);
+        this.error.set(false); // «Повторить» after a failed load
         this.loading.set(false);
       },
       error: () => {

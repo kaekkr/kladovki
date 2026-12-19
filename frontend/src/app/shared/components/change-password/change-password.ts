@@ -10,21 +10,33 @@ import { passwordsProblem } from '../../../core/utils/login-input';
   standalone: true,
   imports: [FormsModule],
   template: `
-    <form class="space-y-2" (ngSubmit)="submit()">
-      <input type="password" name="current" autocomplete="current-password" [placeholder]="currentLabel()"
-        [ngModel]="current()" (ngModelChange)="current.set($event)" [class]="inputClass" />
-      <input type="password" name="next" autocomplete="new-password" placeholder="Новый пароль (минимум 6 символов)"
-        [ngModel]="next()" (ngModelChange)="next.set($event)" [class]="inputClass" />
-      <input type="password" name="repeat" autocomplete="new-password" placeholder="Повторите новый пароль"
-        [ngModel]="repeat()" (ngModelChange)="repeat.set($event)" [class]="inputClass" />
+    <form class="grid gap-4" (ngSubmit)="submit()">
+      <label class="field">
+        <span class="field-label">{{ currentLabel() }}</span>
+        <input type="password" name="current" autocomplete="current-password" class="input"
+          aria-describedby="change-password-error" [attr.aria-invalid]="wrong() === 'current'"
+          [ngModel]="current()" (ngModelChange)="current.set($event)" />
+      </label>
+      <label class="field">
+        <span class="field-label">Новый пароль</span>
+        <input type="password" name="next" autocomplete="new-password" class="input"
+          aria-describedby="change-password-hint change-password-error" [attr.aria-invalid]="wrong() === 'next'"
+          [ngModel]="next()" (ngModelChange)="next.set($event)" />
+        <span id="change-password-hint" class="field-hint">Минимум 6 символов</span>
+      </label>
+      <label class="field">
+        <span class="field-label">Повторите новый пароль</span>
+        <input type="password" name="repeat" autocomplete="new-password" class="input"
+          aria-describedby="change-password-error" [attr.aria-invalid]="wrong() === 'repeat'"
+          [ngModel]="repeat()" (ngModelChange)="repeat.set($event)" />
+      </label>
       @if (error()) {
-        <p class="text-xs text-status-overdue">{{ error() }}</p>
+        <p id="change-password-error" role="alert" class="field-error">{{ error() }}</p>
       }
       @if (saved()) {
-        <p class="text-xs text-brand-accent">Пароль изменён</p>
+        <p role="status" class="note">Пароль изменён</p>
       }
-      <button type="submit" [disabled]="saving()"
-        class="h-10 w-full rounded-xl bg-brand-accent text-xs font-semibold text-brand-bg disabled:opacity-40">
+      <button type="submit" [disabled]="saving()" class="btn btn-primary btn-full">
         {{ saving() ? 'Сохранение…' : 'Сохранить пароль' }}
       </button>
     </form>
@@ -36,27 +48,29 @@ export class ChangePassword {
   currentLabel = input('Текущий пароль');
   done = output<void>();
 
-  inputClass =
-    'w-full rounded-md border border-brand-line bg-brand-elevated/30 px-3 py-2 text-sm text-brand-text outline-none focus:border-brand-accent';
   current = signal('');
   next = signal('');
   repeat = signal('');
   saving = signal(false);
   saved = signal(false);
   error = signal<string | null>(null);
+  wrong = signal<'current' | 'next' | 'repeat' | null>(null);
 
   submit(): void {
     this.saved.set(false);
     const problem = passwordsProblem(this.next(), this.repeat());
     if (!this.current()) {
       this.error.set('Введите текущий пароль');
+      this.wrong.set('current');
       return;
     }
     if (problem) {
       this.error.set(problem);
+      this.wrong.set(/совпада/.test(problem) ? 'repeat' : 'next');
       return;
     }
     this.error.set(null);
+    this.wrong.set(null);
     this.saving.set(true);
     this.auth.changePassword(this.current(), this.next()).subscribe({
       next: () => {

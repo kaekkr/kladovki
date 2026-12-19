@@ -1,140 +1,92 @@
-<div class="bg-brand-surface border border-brand-line rounded-lg p-5">
-  <!-- Header -->
-  <div class="flex items-start justify-between gap-4">
+<section class="card" aria-labelledby="revenue-title">
+  <div class="card-head flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
     <div>
-      <p class="text-xs text-brand-muted">Поступления</p>
-
-      <p class="mt-1 text-xl font-semibold tracking-tight text-brand-text">
-        {{ formatMoney(total()) }} ₸
-      </p>
+      <h2 id="revenue-title" class="section-title">Поступления</h2>
+      @if (!loading() && !error()) {
+        <p class="figure num mt-1">{{ formatMoney(total()) }} ₸</p>
+      }
     </div>
 
-    <div class="flex items-center gap-1 p-1 bg-brand-bg border border-brand-line rounded-md">
-      <button
-        (click)="selectPeriod('7d')"
-        [class.bg-brand-elevated]="period() === '7d'"
-        [class.text-brand-text]="period() === '7d'"
-        [class.text-brand-muted]="period() !== '7d'"
-        class="px-2.5 py-1 rounded text-xs font-medium transition-colors"
-      >
-        7д
-      </button>
-
-      <button
-        (click)="selectPeriod('30d')"
-        [class.bg-brand-elevated]="period() === '30d'"
-        [class.text-brand-text]="period() === '30d'"
-        [class.text-brand-muted]="period() !== '30d'"
-        class="px-2.5 py-1 rounded text-xs font-medium transition-colors"
-      >
-        30д
-      </button>
-
-      <button
-        (click)="selectPeriod('quarter')"
-        [class.bg-brand-elevated]="period() === 'quarter'"
-        [class.text-brand-text]="period() === 'quarter'"
-        [class.text-brand-muted]="period() !== 'quarter'"
-        class="px-2.5 py-1 rounded text-xs font-medium transition-colors"
-      >
+    <div class="seg w-full sm:w-[330px]" role="group" aria-label="Период графика">
+      <button type="button" (click)="selectPeriod('7d')" [attr.aria-pressed]="period() === '7d'">7 дней</button>
+      <button type="button" (click)="selectPeriod('30d')" [attr.aria-pressed]="period() === '30d'">30 дней</button>
+      <button type="button" (click)="selectPeriod('quarter')" [attr.aria-pressed]="period() === 'quarter'">
         Квартал
       </button>
     </div>
   </div>
 
-  <!-- Loading -->
-  @if (loading()) {
-    <div class="mt-6 h-[280px] rounded-md bg-brand-bg animate-pulse"></div>
-  }
+  <div class="card-pad">
+    @if (loading()) {
+      <div class="skeleton h-[280px]" role="status" aria-label="Загрузка"></div>
+    } @else if (error()) {
+      <app-load-error message="Не удалось загрузить данные." (retry)="loadRevenue()" />
+    } @else if (!points().length) {
+      <p class="empty">Нет данных за выбранный период.</p>
+    } @else {
+      <svg
+        viewBox="0 0 700 280"
+        preserveAspectRatio="none"
+        class="h-[240px] w-full"
+        role="img"
+        [attr.aria-label]="
+          'График поступлений с ' +
+          formatDate(points()[0].date) +
+          ' по ' +
+          formatDate(points()[points().length - 1].date) +
+          ', всего ' +
+          formatMoney(total()) +
+          ' ₸'
+        "
+      >
+        @for (y of [20, 140, 260]; track y) {
+          <line x1="20" [attr.y1]="y" x2="680" [attr.y2]="y" class="stroke-brand-line" vector-effect="non-scaling-stroke" />
+        }
 
-  <!-- Error -->
-  @else if (error()) {
-    <app-load-error message="Не удалось загрузить данные." (retry)="loadRevenue()" />
-  }
+        <polygon [attr.points]="areaPoints()" class="fill-brand-elevated" />
 
-  <!-- Empty -->
-  @else if (!points().length) {
-    <div
-      class="mt-6 h-[280px] flex items-center justify-center rounded-md border border-brand-line"
-    >
-      <p class="text-sm text-brand-muted">Нет данных за выбранный период.</p>
-    </div>
-  }
-
-  <!-- Chart -->
-  @else {
-    <div class="mt-6">
-      <svg viewBox="0 0 700 280" preserveAspectRatio="none" class="w-full h-[280px]">
-        <!-- Horizontal grid -->
-        <line
-          x1="20"
-          y1="20"
-          x2="680"
-          y2="20"
-          stroke="currentColor"
-          class="text-brand-line"
-          stroke-width="1"
-        />
-
-        <line
-          x1="20"
-          y1="140"
-          x2="680"
-          y2="140"
-          stroke="currentColor"
-          class="text-brand-line"
-          stroke-width="1"
-        />
-
-        <line
-          x1="20"
-          y1="260"
-          x2="680"
-          y2="260"
-          stroke="currentColor"
-          class="text-brand-line"
-          stroke-width="1"
-        />
-
-        <!-- Area -->
-        <polygon [attr.points]="areaPoints()" class="fill-brand-accent opacity-10" />
-
-        <!-- Line -->
         <polyline
           [attr.points]="chartPoints()"
           fill="none"
-          stroke="currentColor"
-          class="text-brand-accent"
-          stroke-width="2.5"
+          class="stroke-brand-accent"
+          stroke-width="3"
           stroke-linecap="round"
           stroke-linejoin="round"
+          vector-effect="non-scaling-stroke"
         />
 
-        <!-- Points -->
-        @for (point of points(); track point.date; let i = $index) {
-          <circle
-            [attr.cx]="points().length === 1 ? 350 : 20 + (i / (points().length - 1)) * 660"
-            [attr.cy]="260 - (point.amount / maxAmount()) * 240"
-            r="3"
-            class="fill-brand-accent"
-          />
+        <!-- Zero-length strokes: round dots that don't stretch with the chart. -->
+        @if (maxAmount() > 0) {
+          @for (point of points(); track point.date; let i = $index) {
+            <path
+              [attr.d]="
+                'M' +
+                (points().length === 1 ? 350 : 20 + (i / (points().length - 1)) * 660) +
+                ' ' +
+                (260 - (point.amount / maxAmount()) * 240) +
+                'h0'
+              "
+              class="stroke-brand-accent"
+              stroke-width="7"
+              stroke-linecap="round"
+              vector-effect="non-scaling-stroke"
+            />
+          }
         }
       </svg>
 
-      <!-- Dates -->
-      <div class="flex justify-between mt-2">
-        @if (points().length > 0) {
-          <span class="text-[11px] text-brand-subtle">
-            {{ formatDate(points()[0].date) }}
-          </span>
+      <ul class="sr-only" aria-label="Поступления по датам">
+        @for (point of points(); track point.date) {
+          <li>{{ formatDate(point.date) }}: {{ formatMoney(point.amount) }} ₸</li>
         }
+      </ul>
 
+      <div class="mt-2 flex justify-between gap-4 text-xs text-brand-muted">
+        <span>{{ formatDate(points()[0].date) }}</span>
         @if (points().length > 1) {
-          <span class="text-[11px] text-brand-subtle">
-            {{ formatDate(points()[points().length - 1].date) }}
-          </span>
+          <span>{{ formatDate(points()[points().length - 1].date) }}</span>
         }
       </div>
-    </div>
-  }
-</div>
+    }
+  </div>
+</section>

@@ -4,83 +4,57 @@ import { RouterLink } from '@angular/router';
 import { PlatformJK } from '../../../core/models/platform';
 import { PlatformService } from '../../../core/services/platform';
 import { apiErrorText } from '../../../core/utils/platform-form';
+import { LoadError } from '../../../shared/components/load-error/load-error';
 
 /** All ЖК on the platform with their counts. */
 @Component({
   selector: 'app-platform-jk-list',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, LoadError],
   template: `
-    <div class="space-y-6">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="grid gap-5">
+      <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-semibold tracking-tight text-brand-text">Жилые комплексы</h1>
-          <p class="mt-1 text-sm text-brand-muted">ЖК на платформе и их администраторы ОСИ</p>
+          <h1 class="page-title">Жилые комплексы</h1>
+          <p class="mt-1 text-brand-muted">ЖК на платформе и их администраторы ОСИ</p>
         </div>
-        <a
-          routerLink="/platform/jks/new"
-          class="rounded-md bg-brand-accent px-4 py-2 text-sm font-semibold text-brand-bg hover:opacity-90"
-        >
-          + Создать ЖК
+        <a routerLink="/platform/jks/new" class="btn btn-primary">
+          <i class="fas fa-plus" aria-hidden="true"></i>
+          Создать ЖК
         </a>
       </div>
 
       @if (loading()) {
-        <div class="space-y-3">
+        <div class="grid gap-3" role="status" aria-label="Загрузка">
           @for (i of [1, 2, 3]; track i) {
-            <div
-              class="h-20 animate-pulse rounded-lg border border-brand-line bg-brand-surface"
-            ></div>
+            <div class="skeleton h-28"></div>
           }
         </div>
-      } @else if (error()) {
-        <div
-          class="rounded-lg border border-brand-line bg-brand-surface p-5 text-sm text-status-overdue"
-        >
-          {{ error() }}
-          <button
-            type="button"
-            (click)="load()"
-            class="ml-2 rounded-md border border-brand-line px-3 py-1 text-xs font-medium text-brand-text hover:border-brand-accent"
-          >
-            Повторить
-          </button>
-        </div>
+      } @else if (error(); as message) {
+        <app-load-error [message]="message" (retry)="load()" />
       } @else if (jks().length === 0) {
-        <div
-          class="rounded-lg border border-brand-line bg-brand-surface p-6 text-center text-sm text-brand-muted"
-        >
-          Пока нет ни одного ЖК. Создайте первый — вместе с учётной записью ОСИ.
-        </div>
+        <div class="card empty">Пока нет ни одного ЖК. Создайте первый — вместе с учётной записью ОСИ.</div>
       } @else {
-        <ul class="space-y-3">
+        <ul class="card divide-y divide-brand-line overflow-hidden">
           @for (jk of jks(); track jk.id) {
             <li>
               <a
                 [routerLink]="['/platform/jks', jk.id]"
-                class="block rounded-lg border border-brand-line bg-brand-surface p-4 transition-colors hover:border-brand-accent"
+                class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 px-5 py-4 hover:bg-brand-elevated focus-visible:outline-offset-[-4px] lg:grid-cols-[minmax(0,1fr)_auto_auto]"
               >
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <p class="truncate text-sm font-medium text-brand-text">{{ jk.name }}</p>
-                    <p class="mt-0.5 text-xs text-brand-muted break-words">{{ jk.address }}</p>
-                    <p class="mt-0.5 text-xs text-brand-subtle">
-                      Кадастровый №: {{ jk.cadastral_number || 'не указан' }}
-                    </p>
-                  </div>
-                  <i class="fas fa-chevron-right mt-1 text-xs text-brand-subtle"></i>
-                </div>
-                <div class="mt-3 flex flex-wrap gap-2 text-xs">
-                  <span class="rounded-md bg-brand-elevated px-2 py-1 text-brand-muted">
-                    Кладовок: <b class="text-brand-text">{{ jk.storages_count }}</b>
+                <span class="min-w-0">
+                  <span class="block break-words text-base font-bold">{{ jk.name }}</span>
+                  <span class="block break-words">{{ jk.address }}</span>
+                  <span class="block break-words text-xs text-brand-muted">
+                    Кадастровый №: {{ jk.cadastral_number || 'не указан' }}
                   </span>
-                  <span class="rounded-md bg-brand-elevated px-2 py-1 text-brand-muted">
-                    ОСИ: <b class="text-brand-text">{{ jk.admins_count }}</b>
-                  </span>
-                  <span class="rounded-md bg-brand-elevated px-2 py-1 text-brand-muted">
-                    Жителей: <b class="text-brand-text">{{ jk.residents_count }}</b>
-                  </span>
-                </div>
+                </span>
+                <span class="col-span-2 row-start-2 flex flex-wrap gap-x-6 gap-y-1 text-xs lg:col-span-1 lg:row-start-1">
+                  <span>Кладовок: <b class="num">{{ jk.storages_count }}</b></span>
+                  <span>ОСИ: <b class="num">{{ jk.admins_count }}</b></span>
+                  <span>Жителей: <b class="num">{{ jk.residents_count }}</b></span>
+                </span>
+                <i class="fas fa-chevron-right" aria-hidden="true"></i>
               </a>
             </li>
           }

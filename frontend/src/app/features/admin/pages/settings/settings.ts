@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ChangePassword } from '../../../../shared/components/change-password/change-password';
+import { FocusTrap } from '../../../../shared/directives/focus-trap';
 import { TariffHistory } from './tariff-history/tariff-history';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SettingsService } from '../../../../core/services/settings';
@@ -16,7 +17,7 @@ import {
 @Component({
   selector: 'app-admin-settings',
   standalone: true,
-  imports: [LoadError, FormsModule, RouterLink, ChangePassword, TariffHistory],
+  imports: [LoadError, FocusTrap, FormsModule, RouterLink, ChangePassword, TariffHistory],
   templateUrl: './settings.html',
 })
 export class AdminSettingsPage {

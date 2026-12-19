@@ -1,12 +1,14 @@
 import { Component, EventEmitter, Output, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { FocusTrap } from '../../../../../../shared/directives/focus-trap';
 import { Storage } from '../../../../../../core/models/storage';
 import { storageFormError } from '../../../../../../core/utils/storage-form';
+import { BackdropClose } from '../../../../../../shared/directives/backdrop-close';
 
 @Component({
   selector: 'app-admin-storage-create-modal',
   standalone: true,
-  imports: [FormsModule],
+  imports: [BackdropClose, FormsModule, FocusTrap],
   templateUrl: './storage_create_modal.html',
 })
 export class AdminStorageCreateModal {

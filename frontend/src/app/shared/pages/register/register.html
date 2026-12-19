@@ -1,152 +1,167 @@
-<div class="min-h-screen flex items-center justify-center bg-brand-bg px-4 py-12 relative">
-  <div class="max-w-md w-full space-y-6 bg-brand-surface p-8 rounded-xl border border-brand-line">
+<div
+  class="mx-auto grid min-h-dvh w-full max-w-[560px] content-start gap-5 pb-[calc(40px+var(--sab))] pl-[calc(20px+var(--sal))] pr-[calc(20px+var(--sar))] pt-[calc(10px+var(--sat))]"
+>
+  <app-logo link="/login" />
+  <main class="grid gap-5">
     <!-- Заголовок -->
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-brand-text">Первый вход</h1>
-      <p class="mt-1 text-sm text-brand-muted">
+      <h1 class="page-title">Первый вход</h1>
+      <p class="mt-1 text-brand-muted">
         Вы впервые входите в систему. Придумайте пароль.
       </p>
     </div>
 
-    <form (submit)="$event.preventDefault(); register()" class="space-y-4">
+    <form (submit)="$event.preventDefault(); register()" class="grid gap-5" novalidate>
       <!-- ФИО -->
-      <div>
-        <label for="reg-fullName" class="block text-xs text-brand-muted mb-1.5">ФИО</label>
+      <div class="field">
+        <label for="reg-fullName" class="field-label">ФИО</label>
         <input
           type="text"
           [ngModel]="fullName()"
           (ngModelChange)="fullName.set($event)"
           name="fullName"
-            id="reg-fullName"
+          id="reg-fullName"
+          [attr.aria-invalid]="wrong() === 'fullName'"
+          aria-describedby="reg-error"
           placeholder="Иванов Иван Иванович"
           required
-          class="w-full px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
+          class="input"
         />
       </div>
 
-      <div>
-        <label for="reg-iin" class="block text-xs text-brand-muted mb-1.5">ИИН</label>
+      <div class="field">
+        <label for="reg-iin" class="field-label">ИИН</label>
         <input
           type="text"
           [ngModel]="iin()"
           (ngModelChange)="iin.set($event)"
           name="iin"
-            id="reg-iin"
+          id="reg-iin"
+          [attr.aria-invalid]="wrong() === 'iin'"
+          aria-describedby="reg-iin-hint reg-error"
           [readOnly]="iinLocked"
           inputmode="numeric"
           maxlength="12"
-          placeholder="Введите 12 цифр"
           required
-          class="w-full px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
+          class="input"
         />
+        <p id="reg-iin-hint" class="field-hint">12 цифр</p>
       </div>
       <!-- Телефон -->
-      <div>
-        <label for="reg-phone" class="block text-xs text-brand-muted mb-1.5">Номер телефона</label>
+      <div class="field">
+        <label for="reg-phone" class="field-label">Номер телефона</label>
         <input
           type="tel"
           [ngModel]="phone()"
           (ngModelChange)="phone.set($event)"
           name="phone"
-            id="reg-phone"
+          id="reg-phone"
+          [attr.aria-invalid]="wrong() === 'phone'"
+          aria-describedby="reg-error"
           inputmode="tel"
           autocomplete="tel"
           placeholder="+7 777 000 00 00"
           required
-          class="w-full px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
+          class="input"
         />
       </div>
 
       <!-- Собственность в ЖК (арендовать могут только собственники) -->
-      <div>
-        <label class="block text-xs text-brand-muted mb-1.5">Я собственник как</label>
-        <div class="grid grid-cols-2 gap-2">
+      <fieldset class="field">
+        <legend class="field-label mb-1.5">Я собственник как</legend>
+        <div class="seg">
           @for (o of [{ key: 'person', label: 'Физическое лицо' }, { key: 'company', label: 'Представитель компании' }]; track o.key) {
             <button
               type="button"
               (click)="setOwnerType($any(o.key))"
               [attr.aria-pressed]="ownerType() === o.key"
-            class="rounded-md border px-2 py-2 text-sm font-medium transition-colors"
-              [class]="ownerType() === o.key ? 'border-brand-accent bg-brand-accent/10 text-brand-accent' : 'border-brand-line text-brand-muted'"
+            
             >
               {{ o.label }}
             </button>
           }
         </div>
-      </div>
+      </fieldset>
 
       @if (ownerType() === 'company') {
-        <div>
-          <label for="reg-companyName" class="block text-xs text-brand-muted mb-1.5">Название компании</label>
+        <div class="field">
+          <label for="reg-companyName" class="field-label">Название компании</label>
           <input
             type="text"
             [ngModel]="companyName()"
             (ngModelChange)="companyName.set($event)"
             name="companyName"
-            id="reg-companyName"
+          id="reg-companyName"
+          [attr.aria-invalid]="wrong() === 'companyName'"
+          aria-describedby="reg-error"
             placeholder="ТОО «Аптека Плюс»"
-            class="w-full px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
+          class="input"
           />
         </div>
-        <div>
-          <label for="reg-companyBin" class="block text-xs text-brand-muted mb-1.5">БИН компании</label>
+        <div class="field">
+          <label for="reg-companyBin" class="field-label">БИН компании</label>
           <input
             type="text"
             [ngModel]="companyBin()"
             (ngModelChange)="companyBin.set($event)"
             name="companyBin"
-            id="reg-companyBin"
+          id="reg-companyBin"
+          [attr.aria-invalid]="wrong() === 'companyBin'"
+          aria-describedby="reg-bin-hint reg-error"
             inputmode="numeric"
             maxlength="12"
-            placeholder="12 цифр"
-            class="w-full px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
+          class="input"
           />
-          <p class="mt-1 text-xs text-brand-subtle">ИИН выше — ваш личный, как представителя компании.</p>
+          <p id="reg-bin-hint" class="field-hint">12 цифр. ИИН выше — ваш личный, как представителя компании.</p>
         </div>
       }
 
-      <p class="text-xs leading-4 text-brand-subtle">
-        Арендовать кладовки могут только собственники. Мы проверим вашу квартиру или помещение по
-        данным egov и сами найдём ваш ЖК — ничего вводить не нужно.
+      <p class="note">
+        Арендовать кладовки могут только собственники. Ваше помещение и ЖК найдутся по ИИН или БИН — адрес вводить не
+        нужно.
       </p>
 
       <!-- Пароль ×2 -->
-      <div>
-        <label for="reg-password" class="block text-xs text-brand-muted mb-1.5">Придумайте пароль</label>
+      <div class="field">
+        <label for="reg-password" class="field-label">Придумайте пароль</label>
         <div class="relative">
           <input
             [type]="showPassword() ? 'text' : 'password'"
             [ngModel]="password()"
             (ngModelChange)="password.set($event)"
             name="password"
-            id="reg-password"
+          id="reg-password"
+          [attr.aria-invalid]="wrong() === 'password'"
+          aria-describedby="reg-password-hint reg-error"
             autocomplete="new-password"
-            placeholder="Минимум 6 символов"
             required
-            class="w-full px-3 py-2 pr-10 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
+            class="input pr-14"
           />
           <button
             type="button"
             (click)="showPassword.set(!showPassword())"
             [attr.aria-label]="showPassword() ? 'Скрыть пароль' : 'Показать пароль'"
-            class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-brand-muted hover:text-brand-text"
+            class="icon-btn absolute right-1 top-1/2 -translate-y-1/2"
           >
-            <i [class]="showPassword() ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
+            <i class="fas" [class]="showPassword() ? 'fa-eye-slash' : 'fa-eye'" aria-hidden="true"></i>
           </button>
         </div>
+        <p id="reg-password-hint" class="field-hint">Минимум 6 символов</p>
       </div>
-      <div>
-        <label for="reg-passwordRepeat" class="block text-xs text-brand-muted mb-1.5">Повторите пароль</label>
+      <div class="field">
+        <label for="reg-passwordRepeat" class="field-label">Повторите пароль</label>
         <input
           [type]="showPassword() ? 'text' : 'password'"
           [ngModel]="passwordRepeat()"
           (ngModelChange)="passwordRepeat.set($event)"
           name="passwordRepeat"
-            id="reg-passwordRepeat"
+          id="reg-passwordRepeat"
+          [attr.aria-invalid]="wrong() === 'passwordRepeat'"
+          aria-describedby="reg-error"
           autocomplete="new-password"
           placeholder="Ещё раз тот же пароль"
           required
-          class="w-full px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
+          class="input"
         />
       </div>
 
@@ -157,9 +172,10 @@
       @if (errorMessage()) {
         <div
           #errorBox
+          id="reg-error"
           role="alert"
           tabindex="-1"
-          class="p-3 rounded-lg bg-brand-surface border border-status-overdue text-sm text-status-overdue outline-none"
+          class="note note-danger font-bold"
         >
           {{ errorMessage() }}
         </div>
@@ -169,17 +185,16 @@
       <button
         type="submit"
         [disabled]="loading()"
-        class="w-full py-2.5 rounded-md bg-brand-accent text-brand-bg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 mt-4"
+        class="btn btn-primary btn-full"
       >
         {{ loading() ? 'Сохранение…' : 'Зарегистрироваться' }}
       </button>
     </form>
 
     <!-- Ссылка на вход -->
-    <div class="text-center text-xs text-brand-muted pt-2">
+    <p class="flex flex-wrap items-center gap-x-2">
       Уже есть аккаунт?
-      <a routerLink="/login" class="text-brand-accent hover:underline font-medium">Войти</a>
-    </div>
-  </div>
-
+      <a routerLink="/login" class="text-link">Войти</a>
+    </p>
+  </main>
 </div>

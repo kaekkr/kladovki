@@ -50,7 +50,7 @@ export class ClientStorageDetails {
       new Date(storage.transfer_until).getTime() > this.now();
   });
 
-  /** Only owners confirmed by egov may book. */
+  /** Only owners who passed the ownership check may book. */
   approved = computed(() => canBook(this.auth.currentUser()));
 
   canRent = computed(() => {

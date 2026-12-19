@@ -1,155 +1,104 @@
-<div class="space-y-6">
-  <!-- Header -->
-  <div class="flex items-end justify-between">
+<div class="grid gap-5">
+  <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-brand-text">Начисления</h1>
-      <p class="mt-1 text-sm text-brand-muted">Начисленные суммы по арендам вашего ЖК</p>
+      <h1 class="page-title">Начисления</h1>
+      <p class="mt-1 text-brand-muted">Начисленные суммы по арендам вашего ЖК</p>
     </div>
-    <button type="button" (click)="downloadReport()" [disabled]="downloading()"
-      class="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-brand-line text-sm text-brand-text hover:bg-brand-elevated disabled:opacity-50">
-      <i class="fas fa-file-excel text-brand-accent"></i>
+    <button type="button" (click)="downloadReport()" [disabled]="downloading()" class="btn btn-sm btn-outline">
+      <i class="fas fa-file-excel" aria-hidden="true"></i>
       {{ downloading() ? 'Формируем…' : 'Скачать (Excel)' }}
     </button>
   </div>
 
-  <!-- Summary cards -->
   @if (!loading() && !error()) {
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div class="rounded-lg border border-brand-line bg-brand-surface px-4 py-3">
-        <p class="text-xs text-brand-muted">Начислено</p>
-        <p class="mt-1 text-lg font-semibold text-brand-text">
-          {{ formatMoney(totals().accrued) }}
-        </p>
+    <dl class="card card-pad grid gap-x-8 gap-y-4 sm:grid-cols-3">
+      <div>
+        <dt class="text-brand-muted">Начислено</dt>
+        <dd class="figure">{{ formatMoney(totals().accrued) }}</dd>
       </div>
-      <div class="rounded-lg border border-brand-line bg-brand-surface px-4 py-3">
-        <p class="text-xs text-brand-muted">Оплачено</p>
-        <p class="mt-1 text-lg font-semibold text-brand-text">
-          {{ formatMoney(totals().paid) }}
-        </p>
+      <div>
+        <dt class="text-brand-muted">Оплачено</dt>
+        <dd class="figure">{{ formatMoney(totals().paid) }}</dd>
       </div>
-      <div class="rounded-lg border border-brand-line bg-brand-surface px-4 py-3">
-        <p class="text-xs text-brand-muted">Долг</p>
-        <p
-          class="mt-1 text-lg font-semibold"
-          [class.text-status-overdue]="totals().balance > 0"
-          [class.text-brand-text]="totals().balance <= 0"
-        >
-          {{ formatMoney(totals().balance) }}
-        </p>
+      <div>
+        <dt class="text-brand-muted">Долг</dt>
+        <dd class="figure" [class.text-status-overdue]="totals().balance > 0">{{ formatMoney(totals().balance) }}</dd>
       </div>
-    </div>
+    </dl>
   }
 
-  <!-- Filters -->
-  <div class="flex flex-col gap-3 sm:flex-row">
-    <div class="flex-1">
-      <input
-        type="text"
-        placeholder="Поиск по кладовке или арендатору..."
-        [value]="search()"
-        (input)="setSearch($any($event.target).value)"
-        class="w-full px-3 py-2 bg-brand-surface border border-brand-line rounded-md text-sm text-brand-text placeholder:text-brand-muted outline-none focus:border-brand-accent"
-      />
-    </div>
-    <select
-      [value]="statusFilter()"
-      (change)="setStatusFilter($any($event.target).value)"
-      class="px-3 py-2 bg-brand-surface border border-brand-line rounded-md text-sm text-brand-text outline-none"
-    >
-      <option value="all">Все статусы</option>
-      <option value="paid">Оплачено</option>
-      <option value="overdue">Просрочка</option>
-      <option value="ended">Завершена</option>
-    </select>
+  <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_240px]">
+    <label class="field">
+      <span class="field-label">Поиск</span>
+      <input type="search" placeholder="Кладовка или арендатор" [value]="search()" (input)="setSearch($any($event.target).value)" class="input" />
+    </label>
+    <label class="field">
+      <span class="field-label">Статус</span>
+      <select [value]="statusFilter()" (change)="setStatusFilter($any($event.target).value)" class="input">
+        <option value="all">Все статусы</option>
+        <option value="paid">Оплачено</option>
+        <option value="overdue">Просрочка</option>
+        <option value="ended">Завершена</option>
+      </select>
+    </label>
   </div>
 
-  <!-- Loading -->
   @if (loading()) {
-    <div class="bg-brand-surface border border-brand-line rounded-lg overflow-hidden">
-      <div class="h-12 animate-pulse border-b border-brand-line"></div>
-      @for (item of [1, 2, 3, 4, 5]; track item) {
-        <div class="h-14 animate-pulse border-b border-brand-line"></div>
-      }
-    </div>
-  }
-
-  <!-- Error -->
-  @else if (error()) {
+    <div class="skeleton h-64" role="status" aria-label="Загрузка"></div>
+  } @else if (error()) {
     <app-load-error message="Не удалось загрузить начисления." (retry)="load()" />
-  }
-
-  <!-- Table -->
-  @else {
-    <div class="bg-brand-surface border border-brand-line rounded-lg overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b border-brand-line text-left">
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Кладовка</th>
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Арендатор</th>
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Период</th>
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Срок</th>
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Начислено</th>
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Оплачено</th>
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Долг</th>
-              <th class="px-5 py-3 text-xs font-medium text-brand-muted">Статус</th>
+  } @else {
+    <div class="card table-wrap overflow-hidden">
+      <table class="table" role="table" aria-label="Начисления">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Кладовка</th>
+            <th role="columnheader" scope="col">Арендатор</th>
+            <th role="columnheader" scope="col">Период</th>
+            <th role="columnheader" scope="col">Срок</th>
+            <th role="columnheader" scope="col" class="right">Начислено</th>
+            <th role="columnheader" scope="col" class="right">Оплачено</th>
+            <th role="columnheader" scope="col" class="right">Долг</th>
+            <th role="columnheader" scope="col">Статус</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (charge of filteredCharges(); track charge.id) {
+            <tr role="row" [class.row-bad]="charge.status === 'overdue'">
+              <td role="cell"><span class="plate">{{ charge.storage_number }}</span></td>
+              <td role="cell" class="main basis-44">
+                <b>{{ charge.user_name }}</b>
+                <small class="num">{{ charge.user_phone }}</small>
+              </td>
+              <td role="cell" data-label="Период" class="num">
+                {{ charge.starts_at | date: 'dd.MM.yy' }} — {{ charge.ends_at | date: 'dd.MM.yy' }}
+              </td>
+              <td role="cell" data-label="Срок" class="num">{{ charge.months }} мес.</td>
+              <td role="cell" data-label="Начислено" class="num right">{{ formatMoney(charge.accrued) }}</td>
+              <td role="cell" data-label="Оплачено" class="num right">{{ formatMoney(charge.paid) }}</td>
+              <td role="cell" data-label="Долг" class="num right">
+                <span [class.text-status-overdue]="charge.balance > 0" [class.font-bold]="charge.balance > 0">
+                  {{ formatMoney(charge.balance) }}
+                </span>
+              </td>
+              <td role="cell">
+                <span
+                  class="tag whitespace-nowrap"
+                  [class.tag-ok]="charge.status === 'paid'"
+                  [class.tag-danger]="charge.status === 'overdue'"
+                  [class.tag-occupied]="charge.status === 'ended'"
+                >
+                  {{ statusLabel(charge) }}
+                </span>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            @for (charge of filteredCharges(); track charge.id) {
-              <tr
-                class="border-b border-brand-line last:border-b-0 hover:bg-brand-elevated/40 transition-colors"
-              >
-                <td class="px-5 py-4">
-                  <span class="font-medium text-brand-text">№ {{ charge.storage_number }}</span>
-                </td>
-                <td class="px-5 py-4">
-                  <div class="text-brand-text">{{ charge.user_name }}</div>
-                  <div class="mt-0.5 text-xs text-brand-muted">{{ charge.user_phone }}</div>
-                </td>
-                <td class="px-5 py-4 text-brand-muted whitespace-nowrap">
-                  {{ charge.starts_at | date: 'dd.MM.yy' }}
-                  —
-                  {{ charge.ends_at | date: 'dd.MM.yy' }}
-                </td>
-                <td class="px-5 py-4 text-brand-muted">{{ charge.months }} мес.</td>
-                <td class="px-5 py-4 text-brand-text">
-                  {{ formatMoney(charge.accrued) }}
-                </td>
-                <td class="px-5 py-4 text-brand-text">
-                  {{ formatMoney(charge.paid) }}
-                </td>
-                <td class="px-5 py-4">
-                  <span
-                    [class.text-status-overdue]="charge.balance > 0"
-                    [class.text-brand-text]="charge.balance <= 0"
-                  >
-                    {{ formatMoney(charge.balance) }}
-                  </span>
-                </td>
-                <td class="px-5 py-4">
-                  <span
-                    class="inline-flex items-center px-2 py-1 rounded text-xs font-medium"
-                    [class.bg-brand-accent]="charge.status === 'paid'"
-                    [class.text-brand-bg]="charge.status === 'paid'"
-                    [class.bg-brand-elevated]="charge.status !== 'paid'"
-                    [class.text-brand-muted]="charge.status !== 'paid'"
-                    [class.text-status-overdue]="charge.status === 'overdue'"
-                  >
-                    {{ statusLabel(charge) }}
-                  </span>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="8" class="px-5 py-12 text-center text-sm text-brand-muted">
-                  Начисления не найдены.
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+          } @empty {
+            <tr role="row">
+              <td role="cell" colspan="8" class="main text-center text-brand-muted">Начисления не найдены.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
   }
 </div>

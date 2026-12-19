@@ -13,55 +13,48 @@ import { StorageService } from '../../../../../core/services/storage';
   standalone: true,
   imports: [DatePipe],
   template: `
-    <section class="rounded-2xl border border-brand-line bg-brand-surface px-4 py-4">
-      <p class="text-sm font-semibold text-brand-text">Передать кладовку новому владельцу</p>
-      <p class="mt-1 text-xs leading-5 text-brand-muted">
-        Например, при продаже квартиры. Укажите ИИН нового собственника — после окончания вашей
-        аренды он сможет оформить её в течение 14 дней. ОСИ получит уведомление.
-      </p>
+    <section class="card card-pad grid gap-4">
+      <div>
+        <h2 class="section-title">Передать кладовку новому владельцу</h2>
+        <p class="mt-1">
+          Например, при продаже квартиры. Укажите ИИН нового собственника — после окончания вашей аренды он сможет
+          оформить её в течение 14 дней. ОСИ получит уведомление.
+        </p>
+      </div>
 
       @if (currentIIN()) {
-        <div
-          class="mt-3 rounded-xl border border-brand-accent/30 bg-brand-accent/5 px-3 py-2.5 text-sm"
-        >
-          <p class="text-brand-text">
-            <i class="fas fa-user-check mr-1 text-brand-accent" aria-hidden="true"></i>
-            Новый владелец указан: ИИН
-            <span class="font-semibold tabular-nums">{{ currentIIN() }}</span>
-          </p>
+        <div class="note">
+          <p>Новый владелец указан: ИИН <b class="num">{{ currentIIN() }}</b></p>
           @if (until()) {
-            <p class="mt-0.5 text-xs text-brand-muted">
-              Может оформить аренду до {{ until() | date: 'd MMMM y' }}
-            </p>
+            <p>Может оформить аренду до {{ until() | date: 'd MMMM y' }}</p>
           }
         </div>
       }
 
-      <div class="mt-3 flex gap-2">
-        <input
-          type="text"
-          inputmode="numeric"
-          maxlength="12"
-          placeholder="ИИН — 12 цифр"
-          aria-label="ИИН нового владельца"
-          [value]="iin()"
-          (input)="iin.set($any($event.target).value)"
-          class="min-w-0 flex-1 rounded-xl border border-brand-line bg-brand-elevated/30 px-3 py-2 text-sm text-brand-text outline-none focus:border-brand-accent"
-        />
-        <button
-          type="button"
-          (click)="save()"
-          [disabled]="saving()"
-          class="h-11 shrink-0 rounded-xl bg-brand-accent px-4 text-sm font-semibold text-brand-bg disabled:opacity-40"
-        >
-          {{ saving() ? 'Сохранение…' : currentIIN() ? 'Изменить' : 'Указать' }}
-        </button>
+      <div class="field">
+        <label for="successor-iin" class="field-label">ИИН нового владельца</label>
+        <div class="flex flex-wrap gap-2.5">
+          <input
+            id="successor-iin"
+            type="text"
+            inputmode="numeric"
+            maxlength="12"
+            placeholder="12 цифр"
+            [value]="iin()"
+            (input)="iin.set($any($event.target).value)"
+            [attr.aria-invalid]="!!error()"
+            class="input num flex-1 basis-44"
+          />
+          <button type="button" (click)="save()" [disabled]="saving()" class="btn btn-outline">
+            {{ saving() ? 'Сохранение…' : currentIIN() ? 'Изменить' : 'Указать' }}
+          </button>
+        </div>
       </div>
       @if (error()) {
-        <p role="alert" class="mt-2 text-sm text-status-overdue">{{ error() }}</p>
+        <p role="alert" class="field-error">{{ error() }}</p>
       }
       @if (message()) {
-        <p role="status" class="mt-2 text-sm text-brand-accent">{{ message() }}</p>
+        <p role="status" class="note">{{ message() }}</p>
       }
     </section>
   `,

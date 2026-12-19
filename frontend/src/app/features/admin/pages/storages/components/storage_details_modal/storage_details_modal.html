@@ -1,31 +1,23 @@
 @if (storage) {
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center p-4"
-    role="dialog"
-    aria-modal="true"
-  >
-    <button
-      type="button"
-      class="absolute inset-0 bg-black/60 backdrop-blur-sm"
-      aria-label="Закрыть"
-      (click)="close()"
-    ></button>
-
+  <div class="dialog-dim" (appBackdropClose)="close()">
     <div
-      class="relative z-10 w-full max-w-lg overflow-hidden rounded-xl bg-brand-surface border border-brand-line shadow-2xl"
+      class="dialog max-w-[520px] gap-5"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="storage-details-title"
+      appFocusTrap
+      (keydown.escape)="close()"
     >
-      <!-- Header -->
-      <div class="flex items-start justify-between px-6 py-5 border-b border-brand-line">
-        <div>
-          <h2 class="text-lg font-semibold text-brand-text">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h2 id="storage-details-title" class="section-title flex flex-wrap items-center gap-3">
             @if (editing()) {
               Редактирование кладовой
             } @else {
-              Кладовая №{{ storage.number }}
+              Кладовая <span class="plate" [class.plate-free]="storage.status === 'free'">{{ storage.number }}</span>
             }
           </h2>
-
-          <p class="mt-1 text-sm text-brand-muted">
+          <p class="mt-1 text-brand-muted">
             @if (editing()) {
               Изменение информации о кладовой
             } @else {
@@ -33,216 +25,98 @@
             }
           </p>
         </div>
-
-        <button
-          type="button"
-          class="flex h-8 w-8 items-center justify-center rounded-md text-brand-muted hover:bg-brand-elevated hover:text-brand-text transition-colors"
-          (click)="close()"
-        >
-          ×
+        <button type="button" class="icon-btn" aria-label="Закрыть" (click)="close()">
+          <i class="fas fa-xmark text-lg" aria-hidden="true"></i>
         </button>
       </div>
 
-      <!-- VIEW -->
       @if (!editing()) {
-        <div class="max-h-[70vh] space-y-6 overflow-y-auto px-6 py-6">
-          <!-- Status -->
-          <div>
-            <p class="mb-3 text-xs font-medium uppercase tracking-wide text-brand-muted">Статус</p>
-
-            <span
-              class="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium"
-              [class.bg-brand-accent]="storage.status === 'free'"
-              [class.text-brand-bg]="storage.status === 'free'"
-              [class.bg-brand-elevated]="storage.status !== 'free'"
-              [class.text-brand-muted]="storage.status !== 'free'"
-            >
-              {{
-                storage.status === 'free'
-                  ? 'Свободно'
-                  : storage.status === 'locked'
-                    ? 'Забронировано'
-                    : 'Занято'
-              }}
-            </span>
-          </div>
-
-          @if (storage.status === 'occupied') {
-            <app-storage-tenant class="block" [storageId]="storage.id" />
-          }
-
-          <!-- Info -->
-          <div>
-            <p class="mb-3 text-xs font-medium uppercase tracking-wide text-brand-muted">
-              Основная информация
-            </p>
-
-            <div class="grid grid-cols-2 overflow-hidden rounded-lg border border-brand-line">
-              <div class="p-4 border-b border-r border-brand-line">
-                <p class="text-xs text-brand-muted">Номер</p>
-
-                <p class="mt-1 text-sm font-medium text-brand-text">
-                  {{ storage.number }}
-                </p>
-              </div>
-
-              <div class="p-4 border-b border-brand-line">
-                <p class="text-xs text-brand-muted">Площадь</p>
-
-                <p class="mt-1 text-sm font-medium text-brand-text">{{ storage.area }} м²</p>
-              </div>
-
-              <div class="p-4 border-r border-brand-line">
-                <p class="text-xs text-brand-muted">Подъезд</p>
-
-                <p class="mt-1 text-sm font-medium text-brand-text">
-                  {{ storage.entrance }}
-                </p>
-              </div>
-
-              <div class="p-4">
-                <p class="text-xs text-brand-muted">Этаж</p>
-
-                <p class="mt-1 text-sm font-medium text-brand-text">
-                  {{ storage.floor }}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Meta -->
-          <div>
-            <p class="mb-3 text-xs font-medium uppercase tracking-wide text-brand-muted">
-              Дополнительно
-            </p>
-
-            <div class="space-y-3">
-              <div class="flex justify-between gap-4">
-                <span class="text-sm text-brand-muted">ID</span>
-
-                <span class="max-w-[240px] truncate text-sm font-mono text-brand-text">
-                  {{ storage.id }}
-                </span>
-              </div>
-
-              <div class="flex justify-between">
-                <span class="text-sm text-brand-muted">Создана</span>
-
-                <span class="text-sm text-brand-text">
-                  {{ storage.created_at | date: 'dd.MM.yyyy HH:mm' }}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- View footer -->
-        <div class="flex items-center justify-end gap-2 px-6 py-4 border-t border-brand-line">
-          <button
-            type="button"
-            class="px-3 py-2 rounded-md text-sm text-brand-muted hover:bg-brand-elevated hover:text-brand-text transition-colors"
-            (click)="close()"
+        <div>
+          <span
+            class="tag"
+            [class.tag-free]="storage.status === 'free'"
+            [class.tag-held]="storage.status === 'locked'"
+            [class.tag-occupied]="storage.status === 'occupied'"
           >
-            Закрыть
-          </button>
-
-          @if (editable) {
-            <button
-              type="button"
-              class="px-4 py-2 rounded-md bg-brand-accent text-brand-bg text-sm font-medium hover:opacity-90 transition-opacity"
-              (click)="startEdit()"
-            >
-              Редактировать
-            </button>
-          } @else {
-            <p class="self-center text-xs text-brand-muted">Изменить можно, когда кладовка свободна</p>
-          }
+            <i
+              class="fas"
+              [class]="storage.status === 'free' ? 'fa-box-open' : storage.status === 'locked' ? 'fa-clock' : 'fa-lock'"
+              aria-hidden="true"
+            ></i>
+            {{ storage.status === 'free' ? 'Свободно' : storage.status === 'locked' ? 'Забронировано' : 'Занято' }}
+          </span>
         </div>
-      }
 
-      <!-- EDIT -->
-      @else {
-        <div class="px-6 py-6 space-y-5">
-          <!-- Number -->
+        @if (storage.status === 'occupied') {
+          <app-storage-tenant class="block" [storageId]="storage.id" />
+        }
+
+        <dl class="kv">
           <div>
-            <label class="block mb-2 text-xs font-medium text-brand-muted"> Номер </label>
-
-            <input
-              type="text"
-              [(ngModel)]="editNumber"
-              class="w-full px-3 py-2 bg-brand-surface border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
-            />
+            <dt>Площадь</dt>
+            <dd class="num">{{ formatArea(storage.area) }}</dd>
           </div>
-
-          <!-- Area -->
           <div>
-            <label class="block mb-2 text-xs font-medium text-brand-muted"> Площадь, м² </label>
-
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              [(ngModel)]="editArea"
-              class="w-full px-3 py-2 bg-brand-surface border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
-            />
+            <dt>Подъезд</dt>
+            <dd class="num">{{ storage.entrance }}</dd>
           </div>
-
-          <!-- Entrance / Floor -->
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block mb-2 text-xs font-medium text-brand-muted"> Подъезд </label>
-
-              <input
-                type="number"
-                [(ngModel)]="editEntrance"
-                class="w-full px-3 py-2 bg-brand-surface border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
-              />
-            </div>
-
-            <div>
-              <label class="block mb-2 text-xs font-medium text-brand-muted"> Этаж </label>
-
-              <input
-                type="number"
-                [(ngModel)]="editFloor"
-                class="w-full px-3 py-2 bg-brand-surface border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
-              />
-            </div>
+          <div>
+            <dt>Этаж</dt>
+            <dd class="num">{{ storage.floor }}</dd>
           </div>
+          <div>
+            <dt>Создана</dt>
+            <dd class="num">{{ storage.created_at | date: 'dd.MM.yyyy HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>ID</dt>
+            <dd class="font-mono !font-normal !text-xs">{{ storage.id }}</dd>
+          </div>
+        </dl>
+
+        @if (!editable) {
+          <p class="text-brand-muted">Изменить можно, когда кладовка свободна</p>
+        }
+        <div class="grid gap-2.5 sm:grid-cols-2">
+          @if (editable) {
+            <button type="button" class="btn btn-primary" (click)="startEdit()">Редактировать</button>
+          }
+          <button type="button" class="btn btn-outline" (click)="close()">Закрыть</button>
+        </div>
+      } @else {
+        <label class="field">
+          <span class="field-label">Номер</span>
+          <input type="text" [(ngModel)]="editNumber" name="editNumber" class="input" />
+        </label>
+        <label class="field">
+          <span class="field-label">Площадь, м²</span>
+          <input type="number" [(ngModel)]="editArea" name="editArea" min="0" step="0.01" class="input" />
+        </label>
+        <div class="grid grid-cols-2 gap-4">
+          <label class="field">
+            <span class="field-label">Подъезд</span>
+            <input type="number" [(ngModel)]="editEntrance" name="editEntrance" class="input" />
+          </label>
+          <label class="field">
+            <span class="field-label">Этаж</span>
+            <input type="number" [(ngModel)]="editFloor" name="editFloor" class="input" />
+          </label>
         </div>
 
         @if (validationError(); as error) {
-          <p class="px-6 pt-3 text-sm text-status-overdue" role="alert">{{ error }}</p>
+          <p class="field-error" role="alert">{{ error }}</p>
         }
-        <!-- Edit footer -->
-        <div class="flex items-center justify-end gap-2 px-6 py-4 border-t border-brand-line">
-          <button
-            type="button"
-            class="px-3 py-2 rounded-md text-sm text-status-overdue hover:bg-brand-elevated transition-colors"
-            (click)="deleteRequested.emit(storage)"
-          >
-            Удалить
-          </button>
-          <button
-            type="button"
-            class="px-3 py-2 rounded-md text-sm text-brand-muted hover:bg-brand-elevated hover:text-brand-text transition-colors"
-            (click)="cancelEdit()"
-          >
-            Отмена
-          </button>
+        @if (errorText()) {
+          <p class="field-error" role="alert">{{ errorText() }}</p>
+        }
 
-          @if (errorText()) {
-            <p role="alert" class="mr-auto self-center text-xs text-status-overdue">{{ errorText() }}</p>
-          }
-          <button
-            type="button"
-            [disabled]="saving()"
-            class="px-4 py-2 rounded-md bg-brand-accent text-brand-bg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
-            (click)="save()"
-          >
+        <div class="grid gap-2.5 sm:grid-cols-2">
+          <button type="button" [disabled]="saving()" class="btn btn-primary" (click)="save()">
             {{ saving() ? 'Сохранение...' : 'Сохранить' }}
           </button>
+          <button type="button" class="btn btn-outline" (click)="cancelEdit()">Отмена</button>
         </div>
+        <button type="button" class="btn btn-danger" (click)="deleteRequested.emit(storage)">Удалить</button>
       }
     </div>
   </div>

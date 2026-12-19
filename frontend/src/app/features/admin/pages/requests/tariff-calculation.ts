@@ -11,7 +11,7 @@ import { extensionDays } from '../../../../core/utils/request-display';
   standalone: true,
   imports: [DatePipe, DecimalPipe],
   template: `
-    <div class="space-y-0.5 text-xs leading-5 text-brand-muted">
+    <div class="grid gap-0.5 text-brand-muted">
       @if (request().late_invoice) {
         <p>
           Счёт выставлен до снижения тарифа, оплачен

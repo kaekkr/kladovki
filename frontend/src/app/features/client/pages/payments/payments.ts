@@ -80,16 +80,16 @@ export class ClientPayments {
   statusClass(status: PaymentStatus): string {
     switch (status) {
       case 'success':
-        return 'bg-brand-accent/10 text-brand-accent';
+        return 'tag-ok';
 
       case 'pending':
-        return 'bg-status-locked/10 text-status-locked';
+        return 'tag-held';
 
       case 'failed':
-        return 'bg-status-overdue/10 text-status-overdue';
+        return 'tag-danger';
 
       default:
-        return 'bg-brand-elevated text-brand-muted';
+        return 'tag-occupied';
     }
   }
 

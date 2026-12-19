@@ -2,14 +2,17 @@ import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
+import { FocusTrap } from '../../../../../../shared/directives/focus-trap';
 import { Storage } from '../../../../../../core/models/storage';
 import { StorageTenant } from '../storage_tenant/storage_tenant';
+import { formatArea } from '../../../../../../core/utils/area';
 import { storageFormError } from '../../../../../../core/utils/storage-form';
+import { BackdropClose } from '../../../../../../shared/directives/backdrop-close';
 
 @Component({
   selector: 'app-admin-storage-details-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, StorageTenant],
+  imports: [BackdropClose, CommonModule, FormsModule, FocusTrap, StorageTenant],
   templateUrl: './storage_details_modal.html',
 })
 export class AdminStorageDetailsModal {
@@ -43,6 +46,7 @@ export class AdminStorageDetailsModal {
   @Output() saved = new EventEmitter<Storage>();
   @Output() deleteRequested = new EventEmitter<Storage>();
 
+  formatArea = formatArea;
   editing = signal(false);
 
   editNumber = '';

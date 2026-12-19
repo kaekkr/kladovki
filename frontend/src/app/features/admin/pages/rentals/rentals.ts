@@ -35,6 +35,12 @@ export class AdminRentals {
 
   selectedRental = signal<Rental | null>(null);
 
+  /** The open card as a list of at most one: `track` by id recreates it for another rental. */
+  opened = computed(() => {
+    const rental = this.selectedRental();
+    return rental ? [rental] : [];
+  });
+
   actionError = signal('');
 
   filteredRentals = computed(() => {
@@ -211,6 +217,17 @@ export class AdminRentals {
 
       default:
         return status;
+    }
+  }
+
+  statusTag(status: RentalStatus): string {
+    switch (status) {
+      case 'active':
+        return 'tag-ok';
+      case 'locked':
+        return 'tag-held';
+      default:
+        return 'tag-occupied';
     }
   }
 

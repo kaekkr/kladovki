@@ -9,21 +9,15 @@ import { agreementBlocks } from '../../../core/utils/agreement-format';
   selector: 'app-agreement',
   standalone: true,
   template: `
-    <div class="flex items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
       @if (agreement(); as a) {
-        <p class="text-xs text-brand-subtle">Редакция от {{ a.version }}</p>
+        <p class="text-xs text-brand-muted">Редакция от {{ a.version }}</p>
       } @else {
         <span></span>
       }
-      <div class="flex overflow-hidden rounded-md border border-brand-line text-xs">
+      <div class="seg" role="group" aria-label="Язык текста">
         @for (l of langs; track l.key) {
-          <button
-            type="button"
-            (click)="lang.set(l.key)"
-            [attr.aria-pressed]="lang() === l.key"
-            class="px-2.5 py-1 transition-colors"
-            [class]="lang() === l.key ? 'bg-brand-accent/15 text-brand-accent' : 'text-brand-muted hover:text-brand-text'"
-          >
+          <button type="button" (click)="lang.set(l.key)" [attr.aria-pressed]="lang() === l.key" [attr.lang]="l.key">
             {{ l.label }}
           </button>
         }
@@ -31,26 +25,28 @@ import { agreementBlocks } from '../../../core/utils/agreement-format';
     </div>
 
     @if (error()) {
-      <p class="mt-4 text-xs text-status-overdue">Не удалось загрузить текст соглашения.</p>
+      <p role="alert" class="field-error mt-4">Не удалось загрузить текст соглашения.</p>
     } @else if (agreement(); as a) {
-      <h2 class="mt-3 text-sm font-semibold leading-snug text-brand-text">{{ a.title }}</h2>
-      <div class="mt-3 space-y-2 text-xs leading-relaxed text-brand-muted">
-        @for (b of blocks(); track $index) {
-          @switch (b.kind) {
-            @case ('heading') {
-              <p class="pt-2 text-[13px] font-semibold text-brand-text">{{ b.text }}</p>
-            }
-            @case ('clause') {
-              <p>{{ b.text }}</p>
-            }
-            @default {
-              <p class="text-brand-subtle">{{ b.text }}</p>
+      <div [attr.lang]="lang()">
+        <h2 class="section-title mt-4">{{ a.title }}</h2>
+        <div class="mt-3 max-w-[70ch] space-y-3">
+          @for (b of blocks(); track $index) {
+            @switch (b.kind) {
+              @case ('heading') {
+                <h3 class="pt-3 text-sm">{{ b.text }}</h3>
+              }
+              @case ('clause') {
+                <p>{{ b.text }}</p>
+              }
+              @default {
+                <p class="text-brand-muted">{{ b.text }}</p>
+              }
             }
           }
-        }
+        </div>
       </div>
     } @else {
-      <div class="mt-4 h-40 animate-pulse rounded-md bg-brand-elevated/40"></div>
+      <div class="skeleton mt-4 h-40"></div>
     }
   `,
 })

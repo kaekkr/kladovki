@@ -4,6 +4,8 @@ import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { homeFor, safeReturnUrl } from '../../../core/auth/return-url';
 
+import { HouseArt } from '../../components/house-art/house-art';
+import { Logo } from '../../components/logo/logo';
 import { AuthService } from '../../../core/auth/auth.service';
 import { classifyLogin } from '../../../core/utils/login-input';
 import { isNativeApp } from '../../../core/auth/native-start.guard';
@@ -15,7 +17,7 @@ import { isNativeApp } from '../../../core/auth/native-start.guard';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Logo, HouseArt],
   templateUrl: './login.html',
 })
 export class Login {

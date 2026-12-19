@@ -9,7 +9,7 @@ import { ownerProblem } from '../../../../core/utils/resident-display';
 
 /**
  * Banner for residents who may not book: blocked by the ОСИ, or accounts from
- * before the egov check (pending / rejected) — those re-check ownership via egov.
+ * before the ownership check (pending / rejected) — those ask for it again.
  */
 @Component({
   selector: 'app-account-status',

@@ -68,21 +68,6 @@ export class ClientProfile {
     this.notifications.telegramUnlink().subscribe(() => this.loadChannels());
   }
 
-  initials = computed(() => {
-    const name = this.user()?.full_name?.trim();
-
-    if (!name) {
-      return 'Ж';
-    }
-
-    return name
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part.charAt(0))
-      .join('')
-      .toUpperCase();
-  });
-
   logout(): void {
     // HttpClient calls are lazy — without subscribe() the session was never closed.
     this.auth.logout().subscribe(() => this.router.navigate(['/login']));

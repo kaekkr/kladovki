@@ -1,14 +1,11 @@
-<div class="min-h-full space-y-6">
+<div class="grid gap-5 *:min-w-0">
   <section>
-    <a
-      routerLink="/app"
-      class="mb-4 inline-flex items-center gap-2 text-xs font-medium text-brand-muted transition-colors hover:text-brand-text"
-    >
-      <i class="fas fa-arrow-left text-xs"></i>
+    <a routerLink="/app" class="text-link">
+      <i class="fas fa-arrow-left" aria-hidden="true"></i>
       Главная
     </a>
-    <h1 class="text-[24px] font-semibold tracking-[-0.035em] text-brand-text">Уведомления</h1>
-    <p class="mt-1 text-xs text-brand-muted">Важные события по вашей аренде</p>
+    <h1 class="page-title">Уведомления</h1>
+    <p class="mt-1 text-brand-muted">Важные события по вашей аренде</p>
   </section>
 
   <app-notification-list />

@@ -1,79 +1,47 @@
-<div class="space-y-6 max-w-2xl">
-  <!-- Header -->
+<div class="grid max-w-3xl gap-5">
   <div>
-    <h1 class="text-2xl font-semibold tracking-tight text-brand-text">Настройки</h1>
-    <p class="mt-1 text-sm text-brand-muted">Параметры ЖК, тариф и аренда</p>
+    <h1 class="page-title">Настройки</h1>
+    <p class="mt-1 text-brand-muted">Параметры ЖК, тариф и аренда</p>
   </div>
 
   @if (loading()) {
-    <div class="space-y-4">
-      <div class="h-32 animate-pulse rounded-lg border border-brand-line bg-brand-surface"></div>
-      <div class="h-32 animate-pulse rounded-lg border border-brand-line bg-brand-surface"></div>
-    </div>
+    <div class="skeleton h-40" role="status" aria-label="Загрузка"></div>
+    <div class="skeleton h-40"></div>
   } @else if (error()) {
     <app-load-error message="Не удалось загрузить настройки." (retry)="load()" />
   } @else {
-    <!-- Feedback -->
-    @if (saveMessage()) {
-      <div
-        class="px-4 py-3 rounded-lg border border-brand-line bg-brand-surface text-sm text-brand-text"
-      >
-        {{ saveMessage() }}
-        @if (recalcSent() > 0) {
-          <a routerLink="/admin/requests" class="ml-1 font-medium text-brand-accent hover:underline">
-            Следить за ответами в «Заявках» →
-          </a>
-        }
+    <section class="card card-pad grid gap-4">
+      <div>
+        <h2 class="section-title">Жилой комплекс</h2>
+        <p class="mt-1 text-brand-muted">Основные данные вашего ЖК</p>
       </div>
-    }
-    @if (saveError()) {
-      <div
-        class="px-4 py-3 rounded-lg border border-brand-line bg-brand-surface text-sm text-status-overdue"
-      >
-        {{ saveError() }}
-      </div>
-    }
-
-    <!-- ЖК -->
-    <section class="rounded-lg border border-brand-line bg-brand-surface overflow-hidden">
-      <div class="px-5 py-4 border-b border-brand-line">
-        <h2 class="text-sm font-medium text-brand-text">Жилой комплекс</h2>
-        <p class="mt-0.5 text-xs text-brand-muted">Основные данные вашего ЖК</p>
-      </div>
-      <div class="px-5 py-4 space-y-4">
-        <div>
-          <label class="block text-xs text-brand-muted mb-1.5">Название</label>
-          <input
-            type="text"
-            [ngModel]="jkName()"
-            (ngModelChange)="jkName.set($event)"
-            class="w-full px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
-          />
-        </div>
-        <div>
-          <label class="block text-xs text-brand-muted mb-1.5">Адрес</label>
-          <input
-            type="text"
-            [ngModel]="jkAddress()"
-            (ngModelChange)="jkAddress.set($event)"
-            placeholder="Не указан"
-            class="w-full px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text placeholder:text-brand-muted outline-none focus:border-brand-accent"
-          />
-        </div>
-      </div>
+      <label class="field">
+        <span class="field-label">Название</span>
+        <input type="text" [ngModel]="jkName()" (ngModelChange)="jkName.set($event)" class="input" />
+      </label>
+      <label class="field">
+        <span class="field-label">Адрес</span>
+        <input
+          type="text"
+          [ngModel]="jkAddress()"
+          (ngModelChange)="jkAddress.set($event)"
+          placeholder="Не указан"
+          class="input"
+        />
+      </label>
     </section>
 
-    <!-- Регистрация жителей (QR скрыт: ЖК определяется по кадастровому номеру) -->
-    <section class="rounded-lg border border-brand-line bg-brand-surface overflow-hidden">
-      <div class="px-5 py-4 border-b border-brand-line">
-        <h2 class="text-sm font-medium text-brand-text">Регистрация жителей</h2>
-        <p class="mt-0.5 text-xs text-brand-muted">
-          Житель входит по ИИН — квартиру или помещение мы находим по данным egov и по кадастровому
-          номеру понимаем, что оно в вашем ЖК. Подтверждать жителей не нужно.
+    <!-- QR скрыт: ЖК определяется по кадастровому номеру -->
+    <section class="card card-pad grid gap-4">
+      <div>
+        <h2 class="section-title">Регистрация жителей</h2>
+        <p class="mt-1 max-w-[70ch] text-brand-muted">
+          Житель входит по ИИН. При проверке собственности мы по кадастровому номеру понимаем, что квартира или помещение
+          в вашем ЖК. Подтверждать жителей не нужно.
         </p>
       </div>
-      <div class="px-5 py-4">
-        <label for="jk-cadastral" class="block text-xs text-brand-muted mb-1.5">Кадастровый номер ЖК</label>
+      <div class="field">
+        <label for="jk-cadastral" class="field-label">Кадастровый номер ЖК</label>
         <input
           id="jk-cadastral"
           type="text"
@@ -81,168 +49,162 @@
           (ngModelChange)="jkCadastral.set($event)"
           placeholder="21:319:021:848:8"
           autocomplete="off"
-          class="w-full px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md font-mono text-sm text-brand-text placeholder:text-brand-muted outline-none focus:border-brand-accent"
+          aria-describedby="jk-cadastral-hint"
+          class="input num"
         />
-        @if (!jkCadastral().trim()) {
-          <p class="mt-1 text-xs text-status-overdue">
-            Не задан — жители не смогут зарегистрироваться в вашем ЖК.
-          </p>
-        } @else {
-          <p class="mt-1 text-xs text-brand-subtle">Кадастровый номер земельного участка / здания, без номера квартиры. Изменить его можно, пока в ЖК нет зарегистрированных жителей.</p>
+        <div id="jk-cadastral-hint">
+          @if (!jkCadastral().trim()) {
+            <p class="field-error">Не задан — жители не смогут зарегистрироваться в вашем ЖК.</p>
+          } @else {
+            <p class="field-hint">
+              Кадастровый номер земельного участка / здания, без номера квартиры. Изменить его можно, пока в ЖК нет
+              зарегистрированных жителей.
+            </p>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="card card-pad grid gap-4">
+      <div>
+        <h2 class="section-title">Тариф</h2>
+        <p class="mt-1 text-brand-muted">Цена за м² в месяц. Цена кладовки = площадь × тариф</p>
+      </div>
+      <label class="field max-w-xs">
+        <span class="field-label">Тариф, ₸ / м² / мес.</span>
+        <input
+          type="number"
+          inputmode="numeric"
+          min="0"
+          step="100"
+          [ngModel]="tariffAmount()"
+          (ngModelChange)="tariffAmount.set(+$event)"
+          class="input num"
+        />
+      </label>
+      <app-tariff-history [jkId]="jkId()" [current]="initialTariffAmount()" />
+    </section>
+
+    <section class="card card-pad grid gap-4">
+      <div>
+        <h2 class="section-title">Аренда</h2>
+        <p class="mt-1 text-brand-muted">Параметры бронирования и оплаты</p>
+      </div>
+      <div class="field">
+        <label for="lock-minutes" class="field-label">Время блокировки кладовки (минуты)</label>
+        <input
+          id="lock-minutes"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="60"
+          [ngModel]="lockMinutes()"
+          (ngModelChange)="lockMinutes.set(+$event)"
+          aria-describedby="lock-minutes-hint"
+          class="input num max-w-xs"
+        />
+        <p id="lock-minutes-hint" class="field-hint max-w-[70ch]">
+          Сколько минут кладовка остаётся зарезервированной до оплаты (1–60). После отправки счёта в Kaspi бронь
+          продлевается минимум до 10 минут.
+        </p>
+      </div>
+    </section>
+
+    <!-- Сообщение рядом с кнопкой, чтобы его было видно после нажатия -->
+    @if (saveMessage()) {
+      <div class="note" role="status">
+        {{ saveMessage() }}
+        @if (recalcSent() > 0) {
+          <a routerLink="/admin/requests" class="text-link">Следить за ответами в «Заявках»</a>
+        }
+      </div>
+    }
+    @if (saveError()) {
+      <p class="note note-danger font-bold" role="alert">{{ saveError() }}</p>
+    }
+    <button
+      type="button"
+      (click)="save()"
+      [disabled]="saving()"
+      class="btn btn-primary justify-self-stretch sm:justify-self-start"
+    >
+      {{ saving() ? 'Сохранение…' : 'Сохранить' }}
+    </button>
+
+    <section class="card overflow-hidden">
+      <div class="card-head">
+        <h2 class="section-title">Соглашения</h2>
+        <p class="mt-1 text-brand-muted">Жители принимают соглашение при регистрации и при каждой оплате</p>
+      </div>
+      <div class="divide-y divide-brand-line">
+        @for (d of [
+          { link: '/terms/resident_terms', label: 'Пользовательское соглашение для жителей' },
+          { link: '/terms/osi_rules', label: 'Регламент для ОСИ' }
+        ]; track d.link) {
+          <a
+            [routerLink]="d.link"
+            class="flex min-h-13 items-center justify-between gap-4 px-5 py-3 hover:bg-brand-elevated focus-visible:outline-offset-[-4px]"
+          >
+            {{ d.label }} <i class="fas fa-chevron-right" aria-hidden="true"></i>
+          </a>
         }
       </div>
     </section>
 
-    <!-- Тариф -->
-    <section class="rounded-lg border border-brand-line bg-brand-surface overflow-hidden">
-      <div class="px-5 py-4 border-b border-brand-line">
-        <h2 class="text-sm font-medium text-brand-text">Тариф</h2>
-        <p class="mt-0.5 text-xs text-brand-muted">
-          Цена за м² в месяц. Цена кладовки = площадь × тариф
-        </p>
+    <section class="card card-pad grid gap-4">
+      <div>
+        <h2 class="section-title">Аккаунт</h2>
+        <p class="mt-1 text-brand-muted">Текущий администратор</p>
       </div>
-      <div class="px-5 py-4 space-y-4">
+      <dl class="kv">
         <div>
-          <label class="block text-xs text-brand-muted mb-1.5">Тариф, ₸ / м² / мес.</label>
-          <input
-            type="number"
-            min="0"
-            step="100"
-            [ngModel]="tariffAmount()"
-            (ngModelChange)="tariffAmount.set(+$event)"
-            class="w-full max-w-xs px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
-          />
+          <dt>Имя</dt>
+          <dd>{{ userName() }}</dd>
         </div>
-        <app-tariff-history [jkId]="jkId()" [current]="initialTariffAmount()" />
-      </div>
-    </section>
-
-    <!-- Аренда -->
-    <section class="rounded-lg border border-brand-line bg-brand-surface overflow-hidden">
-      <div class="px-5 py-4 border-b border-brand-line">
-        <h2 class="text-sm font-medium text-brand-text">Аренда</h2>
-        <p class="mt-0.5 text-xs text-brand-muted">Параметры бронирования и оплаты</p>
-      </div>
-      <div class="px-5 py-4 space-y-4">
         <div>
-          <label class="block text-xs text-brand-muted mb-1.5">
-            Время блокировки кладовки (минуты)
-          </label>
-          <input
-            type="number"
-            min="1"
-            max="60"
-            [ngModel]="lockMinutes()"
-            (ngModelChange)="lockMinutes.set(+$event)"
-            class="w-full max-w-xs px-3 py-2 bg-brand-elevated/30 border border-brand-line rounded-md text-sm text-brand-text outline-none focus:border-brand-accent"
-          />
-          <p class="mt-1.5 text-xs text-brand-muted">
-            Сколько минут кладовка остаётся зарезервированной до оплаты (1–60). После отправки счёта в Kaspi бронь продлевается минимум до 10 минут.
-          </p>
+          <dt>Телефон</dt>
+          <dd class="num">{{ userPhone() }}</dd>
         </div>
+      </dl>
+      <div class="grid max-w-md gap-4 border-t border-brand-line pt-5">
+        <h3 class="text-base">Сменить пароль</h3>
+        <app-change-password />
       </div>
     </section>
-
-    <!-- Соглашения -->
-    <section class="rounded-lg border border-brand-line bg-brand-surface overflow-hidden">
-      <div class="px-5 py-4 border-b border-brand-line">
-        <h2 class="text-sm font-medium text-brand-text">Соглашения</h2>
-        <p class="mt-0.5 text-xs text-brand-muted">
-          Жители принимают соглашение при регистрации и при каждой оплате
-        </p>
-      </div>
-      <div class="divide-y divide-brand-line">
-        <a routerLink="/terms/resident_terms" class="flex items-center justify-between px-5 py-3 text-sm text-brand-text hover:bg-brand-elevated">
-          Пользовательское соглашение для жителей <i class="fas fa-chevron-right text-[10px] text-brand-subtle"></i>
-        </a>
-        <a routerLink="/terms/osi_rules" class="flex items-center justify-between px-5 py-3 text-sm text-brand-text hover:bg-brand-elevated">
-          Регламент для ОСИ <i class="fas fa-chevron-right text-[10px] text-brand-subtle"></i>
-        </a>
-      </div>
-    </section>
-
-    <!-- Аккаунт -->
-    <section class="rounded-lg border border-brand-line bg-brand-surface overflow-hidden">
-      <div class="px-5 py-4 border-b border-brand-line">
-        <h2 class="text-sm font-medium text-brand-text">Аккаунт</h2>
-        <p class="mt-0.5 text-xs text-brand-muted">Текущий администратор</p>
-      </div>
-      <div class="px-5 py-4 space-y-3">
-        <div class="flex justify-between text-sm">
-          <span class="text-brand-muted">Имя</span>
-          <span class="text-brand-text">{{ userName() }}</span>
-        </div>
-        <div class="flex justify-between text-sm">
-          <span class="text-brand-muted">Телефон</span>
-          <span class="text-brand-text">{{ userPhone() }}</span>
-        </div>
-        <div class="max-w-sm border-t border-brand-line pt-3">
-          <p class="mb-2 text-xs font-medium text-brand-text">Сменить пароль</p>
-          <app-change-password />
-        </div>
-      </div>
-    </section>
-
-    <!-- Save -->
-    <div class="flex items-center gap-3">
-      <button
-        type="button"
-        (click)="save()"
-        [disabled]="saving()"
-        class="px-4 py-2.5 rounded-md bg-brand-accent text-brand-bg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
-      >
-        {{ saving() ? 'Сохранение…' : 'Сохранить' }}
-      </button>
-    </div>
   }
 
-  <!-- Модальное окно вынесено в самый конец корневого блока, чтобы перекрывать весь экран -->
   @if (showRecalculateModal()) {
-    <div
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-    >
+    <div class="dialog-dim">
       <div
-        class="max-w-md w-full bg-brand-surface border border-brand-line rounded-xl p-6 space-y-4 shadow-xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="recalc-title"
+        class="dialog"
+        appFocusTrap
+        (keydown.escape)="showRecalculateModal.set(false)"
       >
-        <div class="border-b border-brand-line pb-3">
-          <h2 class="text-base font-semibold text-brand-text">Внимание: уменьшение тарифа</h2>
-          <p class="text-xs text-brand-muted mt-1">
-            Новый тариф ниже предыдущего. Это затронет активных арендаторов.
-          </p>
-        </div>
-
-        <div class="space-y-3 text-sm text-brand-text">
-          <div class="p-3 bg-brand-elev/20 rounded-lg border border-brand-line space-y-1 text-xs">
-            <p>
-              📦 Затронуто активных кладовок:
-              <span class="font-semibold">{{ affectedRentalsCount() }}</span>
-            </p>
-            <p>
-              💰 Сумма разницы за неиспользованный период:
-              <span class="font-semibold">{{ formatMoney(totalDifferenceAmount()) }}</span>
-            </p>
+        <h2 id="recalc-title" class="section-title">Внимание: уменьшение тарифа</h2>
+        <p class="text-brand-muted">Новый тариф ниже предыдущего. Это затронет активных арендаторов.</p>
+        <dl class="kv border-y border-brand-line">
+          <div>
+            <dt>Затронуто активных кладовок</dt>
+            <dd class="num">{{ affectedRentalsCount() }}</dd>
           </div>
-
-          <p class="text-xs leading-5 text-brand-muted">
-            Каждому затронутому арендатору придёт запрос: удлинить оплаченный период или вернуть
-            разницу. Заявки на возврат появятся в разделе «Заявки».
-          </p>
-        </div>
-
-        <div class="pt-3 border-t border-brand-line flex justify-end gap-2">
-          <button
-            type="button"
-            (click)="showRecalculateModal.set(false)"
-            class="px-4 py-2 border border-brand-line text-brand-text text-xs font-medium rounded-md hover:bg-brand-elevated/20 transition-colors"
-          >
-            Отмена
-          </button>
-          <button
-            type="button"
-            (click)="confirmRecalculation()"
-            class="px-4 py-2 bg-brand-accent text-brand-bg text-xs font-semibold rounded-md hover:opacity-90 transition-opacity"
-          >
+          <div>
+            <dt>Сумма разницы за неиспользованный период</dt>
+            <dd class="num">{{ formatMoney(totalDifferenceAmount()) }}</dd>
+          </div>
+        </dl>
+        <p>
+          Каждому затронутому арендатору придёт запрос: удлинить оплаченный период или вернуть разницу. Заявки на возврат
+          появятся в разделе «Заявки».
+        </p>
+        <div class="mt-1 grid gap-2.5">
+          <button type="button" (click)="confirmRecalculation()" class="btn btn-primary">
             Сохранить и отправить запросы
+          </button>
+          <button type="button" data-autofocus (click)="showRecalculateModal.set(false)" class="btn btn-outline">
+            Отмена
           </button>
         </div>
       </div>

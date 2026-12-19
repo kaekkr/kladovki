@@ -1,122 +1,65 @@
-<div class="space-y-6">
-  <!-- Header -->
-  <div class="flex items-end justify-between">
+<section class="card" aria-labelledby="stats-title">
+  <div class="card-head flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-brand-text">Обзор</h1>
-      <p class="mt-1 text-sm text-brand-muted">Состояние вашего ЖК за выбранный период</p>
+      <h2 id="stats-title" class="section-title">Показатели</h2>
+      <p class="mt-1 text-brand-muted">Состояние вашего ЖК за выбранный период</p>
     </div>
 
-    <div class="flex items-center gap-1 p-1 bg-brand-surface border border-brand-line rounded-md">
-      <button
-        (click)="selectPeriod('7d')"
-        [class.bg-brand-elevated]="selectedPeriod() === '7d'"
-        [class.text-brand-text]="selectedPeriod() === '7d'"
-        [class.text-brand-muted]="selectedPeriod() !== '7d'"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors"
-      >
-        7 дней
-      </button>
-
-      <button
-        (click)="selectPeriod('30d')"
-        [class.bg-brand-elevated]="selectedPeriod() === '30d'"
-        [class.text-brand-text]="selectedPeriod() === '30d'"
-        [class.text-brand-muted]="selectedPeriod() !== '30d'"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors"
-      >
-        30 дней
-      </button>
-
-      <button
-        (click)="selectPeriod('quarter')"
-        [class.bg-brand-elevated]="selectedPeriod() === 'quarter'"
-        [class.text-brand-text]="selectedPeriod() === 'quarter'"
-        [class.text-brand-muted]="selectedPeriod() !== 'quarter'"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors"
-      >
+    <div class="seg w-full sm:w-[330px]" role="group" aria-label="Период показателей">
+      <button type="button" (click)="selectPeriod('7d')" [attr.aria-pressed]="selectedPeriod() === '7d'">7 дней</button>
+      <button type="button" (click)="selectPeriod('30d')" [attr.aria-pressed]="selectedPeriod() === '30d'">30 дней</button>
+      <button type="button" (click)="selectPeriod('quarter')" [attr.aria-pressed]="selectedPeriod() === 'quarter'">
         Квартал
       </button>
     </div>
   </div>
 
   @if (loading()) {
-    <div class="h-32 bg-brand-surface border border-brand-line rounded-lg animate-pulse"></div>
-  } @else if (error()) {
-    <app-load-error message="Не удалось загрузить статистику." (retry)="loadStats()" />
-  } @else if (stats(); as data) {
-    <div
-      class="grid grid-cols-2 lg:grid-cols-4 border border-brand-line rounded-lg overflow-hidden"
-    >
-      <!-- Received -->
-      <div class="bg-brand-surface p-5 border-r border-brand-line">
-        <p class="text-xs text-brand-muted">Поступило</p>
-
-        <p class="mt-2 text-2xl font-semibold tracking-tight text-brand-text">
-          {{ formatMoney(data.received) }} ₸
-        </p>
-        @if ((data.refunded ?? 0) > 0) {
-          <p class="mt-1 text-[11px] text-brand-subtle">за вычетом возвратов {{ formatMoney(data.refunded!) }} ₸</p>
-        }
-
-        <p
-          class="mt-2 text-xs"
-          [class.text-brand-accent]="(stats()?.received_change ?? 0) >= 0"
-          [class.text-status-overdue]="(stats()?.received_change ?? 0) < 0"
-        >
-          {{ (stats()?.received_change ?? 0) >= 0 ? '↑' : '↓' }}
-          {{ Math.abs(stats()?.received_change ?? 0).toFixed(1) }}%
-
-          <span class="text-brand-subtle"> vs предыдущий период </span>
-        </p>
-      </div>
-
-      <!-- Active Rentals -->
-      <div class="bg-brand-surface p-5 border-r border-brand-line">
-        <p class="text-xs text-brand-muted">Активные аренды</p>
-
-        <p class="mt-2 text-2xl font-semibold tracking-tight text-brand-text">
-          {{ data.active_rentals }}
-        </p>
-
-        <p class="mt-2 text-xs text-brand-subtle">Текущие аренды</p>
-      </div>
-
-      <!-- Storages -->
-      <div class="bg-brand-surface p-5 border-r border-brand-line">
-        <p class="text-xs text-brand-muted">Кладовые</p>
-
-        <p class="mt-2 text-2xl font-semibold tracking-tight text-brand-text">
-          {{ data.occupied_storages }} / {{ data.total_storages }}
-        </p>
-
-        <div class="mt-3 h-1 bg-brand-bg rounded-full overflow-hidden">
-          <div
-            class="h-full bg-brand-accent rounded-full transition-all"
-            [style.width.%]="
-              data.total_storages ? (data.occupied_storages / data.total_storages) * 100 : 0
-            "
-          ></div>
-        </div>
-
-        <p class="mt-2 text-xs text-brand-subtle">
-          {{
-            data.total_storages
-              ? Math.round((data.occupied_storages / data.total_storages) * 100)
-              : 0
-          }}% занято
-        </p>
-      </div>
-
-      <!-- New Rentals -->
-      <div class="bg-brand-surface p-5">
-        <p class="text-xs text-brand-muted">Новые аренды</p>
-
-        <p class="mt-2 text-2xl font-semibold tracking-tight text-brand-text">
-          {{ data.new_rentals }}
-        </p>
-
-        <p class="mt-2 text-xs text-brand-accent">За выбранный период</p>
-      </div>
+    <div class="card-pad" role="status" aria-label="Загрузка">
+      <div class="skeleton h-24"></div>
     </div>
+  } @else if (error()) {
+    <div class="card-pad">
+      <app-load-error message="Не удалось загрузить статистику." (retry)="loadStats()" />
+    </div>
+  } @else if (stats(); as data) {
+    <dl class="card-pad grid gap-x-6 gap-y-5 min-[480px]:grid-cols-2 min-[1000px]:grid-cols-4">
+      <div>
+        <dt class="text-brand-muted">Поступило</dt>
+        <dd class="figure num mt-1">{{ formatMoney(data.received) }} ₸</dd>
+        @if ((data.refunded ?? 0) > 0) {
+          <dd class="mt-1 text-xs text-brand-muted">за вычетом возвратов {{ formatMoney(data.refunded!) }} ₸</dd>
+        }
+        <dd class="mt-1 text-xs text-brand-muted">
+          <b
+            class="num"
+            [class.text-brand-accent]="(stats()?.received_change ?? 0) >= 0"
+            [class.text-status-overdue]="(stats()?.received_change ?? 0) < 0"
+          >
+            {{ (stats()?.received_change ?? 0) >= 0 ? '↑' : '↓' }}
+            {{ Math.abs(stats()?.received_change ?? 0).toFixed(1) }}%
+          </b>
+          к предыдущему периоду
+        </dd>
+      </div>
+
+      <div>
+        <dt class="text-brand-muted">Активные аренды</dt>
+        <dd class="figure num mt-1">{{ data.active_rentals }}</dd>
+        <dd class="mt-1 text-xs text-brand-muted">Текущие аренды</dd>
+      </div>
+
+      <div>
+        <dt class="text-brand-muted">Кладовые</dt>
+        <dd class="figure num mt-1">{{ data.occupied_storages }} / {{ data.total_storages }}</dd>
+        <dd class="mt-1 text-xs text-brand-muted">{{ occupancyPercent() }}% занято</dd>
+      </div>
+
+      <div>
+        <dt class="text-brand-muted">Новые аренды</dt>
+        <dd class="figure num mt-1">{{ data.new_rentals }}</dd>
+        <dd class="mt-1 text-xs text-brand-muted">За выбранный период</dd>
+      </div>
+    </dl>
   }
-</div>
+</section>

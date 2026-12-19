@@ -12,8 +12,8 @@ export function residentStatusLabel(status: UserStatus): string {
   switch (status) {
     case 'pending':
     case 'rejected':
-      // Accounts from before the egov check; the resident re-checks it themselves.
-      return 'Не подтверждён egov';
+      // Accounts from before the ownership check; the resident asks for it again themselves.
+      return 'Собственность не подтверждена';
     case 'active':
       return 'Собственник';
     case 'blocked':

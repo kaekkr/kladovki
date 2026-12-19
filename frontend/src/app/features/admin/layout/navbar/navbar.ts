@@ -11,7 +11,7 @@ import { AdminBadges } from '../admin-badges';
   imports: [RouterLink, RouterLinkActive],
   templateUrl: './navbar.html',
   host: {
-    class: 'flex-grow flex flex-col min-h-0',
+    class: 'block flex-1',
   },
 })
 export class AdminNavbar {

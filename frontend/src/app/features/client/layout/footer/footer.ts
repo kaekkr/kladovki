@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
+import { Logo } from '../../../../shared/components/logo/logo';
+
 interface NavItem {
   link: string;
   label: string;
@@ -11,7 +13,7 @@ interface NavItem {
 @Component({
   selector: 'app-client-footer',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, Logo],
   templateUrl: './footer.html',
 })
 export class ClientFooter {

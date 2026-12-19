@@ -1,33 +1,19 @@
-<header class="relative z-20 shrink-0">
-  <div class="mx-auto flex h-[68px] max-w-lg items-center justify-between px-5">
-    <a routerLink="/app" class="text-[15px] font-bold tracking-[-0.02em] text-brand-text">
-      КЛАДОВКИ<span class="text-brand-accent">.</span>
+<header class="shell-header">
+  <app-logo link="/app" />
+
+  <div class="ml-auto flex items-center gap-1">
+    <a
+      routerLink="/app/notifications"
+      class="icon-btn"
+      [attr.aria-label]="unread() > 0 ? 'Уведомления, новых: ' + unread() : 'Уведомления'"
+    >
+      <i class="fas fa-bell text-base" aria-hidden="true"></i>
+      @if (unread() > 0) {
+        <span class="count" aria-hidden="true">{{ unread() > 9 ? '9+' : unread() }}</span>
+      }
     </a>
-
-    <div class="flex items-center gap-2">
-      <a
-        routerLink="/app/notifications"
-        aria-label="Уведомления"
-        class="relative flex h-10 w-10 items-center justify-center rounded-full border border-brand-line bg-brand-surface text-brand-muted transition hover:bg-brand-elevated hover:text-brand-text"
-      >
-        <i class="fas fa-bell text-[13px]"></i>
-
-        @if (unread() > 0) {
-          <span
-            class="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-accent px-1 text-[10px] font-bold text-brand-bg"
-          >
-            {{ unread() > 9 ? '9+' : unread() }}
-          </span>
-        }
-      </a>
-      <a
-        routerLink="/app/profile"
-        aria-label="Профиль"
-        class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-accent text-sm font-semibold text-brand-bg"
-        title="Профиль"
-      >
-        {{ name.charAt(0).toUpperCase() }}
-      </a>
-    </div>
+    <a routerLink="/app/profile" class="icon-btn" [attr.aria-label]="'Профиль: ' + name" title="Профиль">
+      <i class="fas fa-user text-base" aria-hidden="true"></i>
+    </a>
   </div>
 </header>
