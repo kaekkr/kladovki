@@ -18,14 +18,20 @@ type Choice = 'extend' | 'refund';
     <section class="rounded-2xl border border-status-locked/30 bg-status-locked/5 px-4 py-4">
       <p class="text-sm font-semibold text-brand-text">Тариф снижен — выберите, что вам удобнее</p>
       <p class="mt-1 text-xs leading-5 text-brand-muted">
-        {{ request().created_at | date: 'd MMMM y' }} цена кладовки снизилась с
-        {{ request().old_price | number: '1.0-0' }} ₸ до
-        {{ request().new_price | number: '1.0-0' }} ₸ в месяц.
-        @if (request().carried_amount; as carried) {
-          Сумма включает {{ carried | number: '1.0-0' }} ₸ с прошлого снижения.
+        @if (request().late_invoice) {
+          Счёт был выставлен до снижения тарифа: {{ request().old_price | number: '1.0-0' }} ₸ в
+          месяц вместо {{ request().new_price | number: '1.0-0' }} ₸. Разница — ваша.
+        } @else {
+          {{ request().created_at | date: 'd MMMM y' }} цена кладовки снизилась с
+          {{ request().old_price | number: '1.0-0' }} ₸ до
+          {{ request().new_price | number: '1.0-0' }} ₸ в месяц.
         }
-        Расчёт сделан на этот день, от даты
-        ответа он не зависит. Выберите один вариант — изменить выбор потом нельзя.
+        @if (request().carried_amount; as carried) {
+          Сумма включает {{ carried | number: '1.0-0' }} ₸{{
+            request().late_invoice ? ', по которым вы ещё не ответили' : ' с прошлого снижения'
+          }}.
+        }
+        Сумма от даты ответа не зависит. Выберите один вариант — изменить выбор потом нельзя.
       </p>
       <div class="mt-3 grid grid-cols-1 gap-2">
         <button
@@ -67,8 +73,7 @@ type Choice = 'extend' | 'refund';
           @if (request().extend_until; as until) {
             до <b class="text-brand-text">{{ until | date: 'd MMMM y' }}</b>
           }
-          без оплаты. Деньги при
-          этом не возвращаются.
+          без оплаты. Деньги при этом не возвращаются.
         } @else {
           ОСИ вернёт вам <b class="text-brand-text">{{ request().amount | number: '1.0-0' }} ₸</b>.
           Срок аренды не изменится — до {{ endsAt() | date: 'd MMMM y' }}.

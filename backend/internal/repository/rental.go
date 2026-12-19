@@ -228,12 +228,12 @@ WHERE id = $1 AND status IN ('free', 'occupied')`, storageID)
 		ctx, `
 		INSERT INTO rentals (
 			id, storage_id, user_id, jk_id, months, price_per_month,
-			total_paid, starts_at, ends_at, status, created_at
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+			total_paid, starts_at, ends_at, status, created_at, booked_area
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, (SELECT area FROM storages WHERE id = $12))
 	`,
 		rental.ID, rental.StorageID, rental.UserID, rental.JKID,
 		rental.Months, rental.PricePerMonth, rental.TotalPaid,
-		rental.StartsAt, rental.EndsAt, rental.Status, rental.CreatedAt,
+		rental.StartsAt, rental.EndsAt, rental.Status, rental.CreatedAt, rental.StorageID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("repository.LockStorage insert rental: %w", err)
@@ -263,7 +263,7 @@ func (r *Repo) ConfirmRentalPayment(
 		JOIN storages s ON s.id = r.storage_id
 		JOIN users u ON u.id = r.user_id
 		WHERE r.id = $1 AND r.user_id = $2
-		FOR UPDATE
+		FOR UPDATE OF r, s
 	`, rentalDetailsColumns), rentalID, userID))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -362,7 +362,7 @@ func (r *Repo) ForceReleaseLocked(
 		JOIN storages s ON s.id = r.storage_id
 		JOIN users u ON u.id = r.user_id
 		WHERE r.id = $1 AND r.jk_id = $2
-		FOR UPDATE
+		FOR UPDATE OF r, s
 	`, rentalDetailsColumns), rentalID, jkID))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -716,7 +716,7 @@ func (r *Repo) CancelRental(
 		JOIN users u ON u.id = r.user_id
 		WHERE r.id = $1
 		  AND r.jk_id = $2
-		FOR UPDATE
+		FOR UPDATE OF r, s
 	`, rentalDetailsColumns), rentalID, jkID))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

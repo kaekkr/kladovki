@@ -12,22 +12,33 @@ import { extensionDays } from '../../../../core/utils/request-display';
   imports: [DatePipe, DecimalPipe],
   template: `
     <div class="space-y-0.5 text-xs leading-5 text-brand-muted">
-      <p>
-        Тариф снижен <b class="text-brand-text">{{ request().created_at | date: 'dd.MM.yyyy' }}</b
-        >: {{ money(request().old_price) }} → {{ money(request().new_price) }} в месяц
-      </p>
+      @if (request().late_invoice) {
+        <p>
+          Счёт выставлен до снижения тарифа, оплачен
+          <b class="text-brand-text">{{ request().created_at | date: 'dd.MM.yyyy' }}</b
+          >: {{ money(request().old_price) }} вместо {{ money(request().new_price) }} в месяц
+        </p>
+      } @else {
+        <p>
+          Тариф снижен <b class="text-brand-text">{{ request().created_at | date: 'dd.MM.yyyy' }}</b
+          >: {{ money(request().old_price) }} → {{ money(request().new_price) }} в месяц
+        </p>
+      }
       @if (request().unused_value; as unused) {
         <p>
-          На этот день не использовано {{ money(unused) }}
+          {{ request().late_invoice ? 'Оплачено по счёту' : 'На этот день не использовано' }}
+          {{ money(unused) }}
           @if (request().ends_before; as until) {
-            (оплачено до {{ until | date: 'dd.MM.yyyy' }})
+            ({{ request().late_invoice ? 'аренда' : 'оплачено' }} до
+            {{ until | date: 'dd.MM.yyyy' }})
           }
         </p>
         <p>
           Разница: {{ money(unused) }} × (1 − {{ request().new_price | number: '1.0-0' }} /
           {{ request().old_price | number: '1.0-0' }})
           @if (request().carried_amount; as carried) {
-            + {{ money(carried) }} с прошлого снижения
+            + {{ money(carried) }}
+            {{ request().late_invoice ? 'из неотвеченного перерасчёта' : 'с прошлого снижения' }}
           }
           =
           <b class="text-brand-text">{{ money(request().amount) }}</b>
@@ -39,8 +50,9 @@ import { extensionDays } from '../../../../core/utils/request-display';
       }
       @if (request().choice !== 'refund' && request().extend_until) {
         <p>
-          Продление: {{ money(request().amount) }} ÷ {{ request().new_price / 30 | number: '1.0-2' }} ₸ в
-          день = {{ days() | number: '1.0-1' }} дн.,
+          Продление: {{ money(request().amount) }} ÷
+          {{ request().new_price / 30 | number: '1.0-2' }} ₸ в день =
+          {{ days() | number: '1.0-1' }} дн.,
           {{ request().choice === 'extend' ? 'аренда продлена до' : 'аренда будет до' }}
           <b class="text-brand-text">{{ request().extend_until | date: 'dd.MM.yyyy' }}</b>
         </p>

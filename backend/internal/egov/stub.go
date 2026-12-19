@@ -17,6 +17,9 @@ const stubFlats = 300
 type Stub struct {
 	// Complex returns the test ЖК's cadastral number; "" means the stub owns nothing.
 	Complex func(ctx context.Context) (string, error)
+	// Rights is what testers said about holder: sold (owns = false) or bought
+	// back. Without an answer (known = false), or when nil, the default applies.
+	Rights func(ctx context.Context, holder string) (owns, known bool, err error)
 }
 
 func (Stub) Name() string { return "stub" }
@@ -37,7 +40,20 @@ func (s Stub) Covers(ctx context.Context, complexNo string) (bool, error) {
 }
 
 func (s Stub) OwnedPremises(ctx context.Context, holder string) ([]Premises, error) {
-	if s.Complex == nil || strings.HasSuffix(holder, "0000") {
+	if s.Complex == nil {
+		return nil, nil
+	}
+	owns := !strings.HasSuffix(holder, "0000")
+	if s.Rights != nil {
+		told, known, err := s.Rights(ctx, holder)
+		if err != nil {
+			return nil, fmt.Errorf("%w: stub rights: %v", ErrUnavailable, err)
+		}
+		if known {
+			owns = told
+		}
+	}
+	if !owns {
 		return nil, nil
 	}
 	complexNo, err := s.Complex(ctx)

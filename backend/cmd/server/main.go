@@ -164,7 +164,7 @@ func configureEgov(svc *service.Service, repo *repository.Repo, cfg config.Confi
 		if cfg.EgovStubJKCadastral != "" {
 			complexNo = egov.StaticComplex(cadastral.Normalize(cfg.EgovStubJKCadastral))
 		}
-		svc.SetPropertyRegistry(egov.Stub{Complex: complexNo})
+		svc.SetPropertyRegistry(egov.Stub{Complex: complexNo, Rights: repo.TestOwnership})
 		log.Printf("WARNING: egov STUB registry — every ИИН owns a flat in the test ЖК. Testing only.")
 	case "none":
 		svc.SetPropertyRegistry(egov.None{})

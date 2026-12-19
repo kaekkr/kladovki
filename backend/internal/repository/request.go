@@ -67,6 +67,7 @@ type tariffCut struct {
 	unused, amount     int64
 	carried            int64
 	endsAt             time.Time
+	lateInvoice        bool // see late_invoice.go
 }
 
 // createTariffRecalcRequestsTx reprices every rental that gets cheaper and asks
@@ -115,6 +116,17 @@ func listTariffCuts(ctx context.Context, tx *sql.Tx, jkID string, newTariff int6
 }
 
 func applyTariffCut(ctx context.Context, tx *sql.Tx, jkID string, x tariffCut) error {
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE rentals SET price_per_month = $2, value_left = $3, value_at = now() WHERE id = $1`,
+		x.rentalID, x.newPrice, x.unused-x.amount); err != nil {
+		return fmt.Errorf("reprice rental: %w", err)
+	}
+	return askAboutDifference(ctx, tx, jkID, x)
+}
+
+// askAboutDifference files the extend/refund question for x.amount, together
+// with whatever the tenant hasn't answered yet.
+func askAboutDifference(ctx context.Context, tx *sql.Tx, jkID string, x tariffCut) error {
 	err := tx.QueryRowContext(ctx, `
 		WITH old AS (
 			UPDATE requests SET status = 'superseded', resolved_at = now()
@@ -125,16 +137,11 @@ func applyTariffCut(ctx context.Context, tx *sql.Tx, jkID string, x tariffCut) e
 		return fmt.Errorf("carry unanswered difference: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `
-		UPDATE rentals SET price_per_month = $2, value_left = $3, value_at = now() WHERE id = $1`,
-		x.rentalID, x.newPrice, x.unused-x.amount); err != nil {
-		return fmt.Errorf("reprice rental: %w", err)
-	}
-	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO requests (id, jk_id, user_id, rental_id, type, status, amount, old_price, new_price,
-		                      unused_value, ends_before, carried_amount, repriced)
-		VALUES ($1,$2,$3,$4,'tariff_recalc','awaiting_choice',$5,$6,$7,$8,$9,$10,true)`,
+		                      unused_value, ends_before, carried_amount, late_invoice, repriced)
+		VALUES ($1,$2,$3,$4,'tariff_recalc','awaiting_choice',$5,$6,$7,$8,$9,$10,$11,true)`,
 		uuid.NewString(), jkID, x.userID, x.rentalID, x.amount+x.carried, x.oldPrice, x.newPrice,
-		x.unused, x.endsAt, x.carried); err != nil {
+		x.unused, x.endsAt, x.carried, x.lateInvoice); err != nil {
 		return fmt.Errorf("insert request: %w", err)
 	}
 	return nil
@@ -402,8 +409,8 @@ func (r *Repo) ResolveRequest(ctx context.Context, requestID, jkID, adminID, act
 // insertPaymentRefundRequest is used inside ActivatePaidRental's transaction.
 func insertPaymentRefundRequest(ctx context.Context, tx *sql.Tx, paymentID, reason string) error {
 	_, err := tx.ExecContext(ctx, `
-		INSERT INTO requests (id, jk_id, user_id, rental_id, type, status, amount, comment)
-		SELECT $1, r.jk_id, p.user_id, p.rental_id, 'payment_refund', 'open', p.amount, $3
+		INSERT INTO requests (id, jk_id, user_id, rental_id, type, status, amount, comment, payment_id)
+		SELECT $1, r.jk_id, p.user_id, p.rental_id, 'payment_refund', 'open', p.amount, $3, p.id
 		FROM payments p JOIN rentals r ON r.id = p.rental_id
 		WHERE p.id = $2`, uuid.NewString(), paymentID, reason)
 	return err
@@ -413,7 +420,7 @@ const requestSelect = `
 	SELECT rq.id, rq.jk_id, rq.user_id, u.full_name, u.phone, COALESCE(rq.rental_id, ''),
 	       COALESCE(s.number, ''), rq.type, rq.status, rq.amount, rq.choice,
 	       rq.old_price, rq.new_price, rq.comment, rq.resolution, rq.created_at, rq.resolved_at,
-	       rq.unused_value, rq.carried_amount, rq.ends_before,
+	       rq.unused_value, rq.carried_amount, rq.late_invoice, rq.ends_before,
 	       CASE WHEN rq.status = 'awaiting_choice' THEN r.ends_at + ` + tariffExtensionSQL + ` ELSE rq.ends_after END
 	FROM requests rq
 	JOIN users u ON u.id = rq.user_id
@@ -426,7 +433,7 @@ func scanRequest(s rowScanner) (*models.Request, error) {
 	err := s.Scan(&q.ID, &q.JKID, &q.UserID, &q.UserName, &q.UserPhone, &q.RentalID,
 		&q.StorageNumber, &q.Type, &q.Status, &q.Amount, &q.Choice,
 		&q.OldPrice, &q.NewPrice, &q.Comment, &q.Resolution, &q.CreatedAt, &resolved,
-		&q.UnusedValue, &q.CarriedAmount, &endsBefore, &extendUntil)
+		&q.UnusedValue, &q.CarriedAmount, &q.LateInvoice, &endsBefore, &extendUntil)
 	if err != nil {
 		return nil, err
 	}

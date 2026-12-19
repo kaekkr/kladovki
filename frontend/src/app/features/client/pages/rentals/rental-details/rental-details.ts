@@ -232,7 +232,7 @@ export class ClientRentalDetails implements OnDestroy {
             this.stopPolling();
             this.paying.set(false);
             this.rental.set(rental);
-            // Можно обновить таймеры или перенаправить/показать успех
+            this.loadRequests(rentalId); // the tariff may have dropped since the invoice
           } else if (rental.status === 'cancelled' || rental.status === 'expired') {
             // Если бронь отменилась или истекла
             this.stopPolling();

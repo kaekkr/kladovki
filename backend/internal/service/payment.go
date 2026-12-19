@@ -229,6 +229,7 @@ func (s *Service) HandlePaymentWebhook(ctx context.Context, paymentID, status st
 		}
 		if err == nil {
 			s.notifyPaymentSuccess(ctx, paymentID)
+			s.notifyLateInvoice(ctx, paymentID)
 		}
 		return err
 	case "cancelled", "expired", "error":
