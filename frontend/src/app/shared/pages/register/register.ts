@@ -1,5 +1,5 @@
 import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { switchMap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -52,7 +52,8 @@ export class Register {
   });
 
   /** Version of the agreement shown in the checkbox — sent as proof of consent. */
-  private termsVersion = toSignal(inject(LegalService).version('resident_terms'), { initialValue: '' });
+  /** Asked for at submit (cached), so a slow connection can't send an empty version. */
+  private termsVersion = inject(LegalService).version('resident_terms');
 
   // ЖК ID из query параметров (например, /auth/register?jk=UUID)
   jkId = signal(this.route.snapshot.queryParamMap.get('jk') ?? '');
@@ -108,31 +109,36 @@ export class Register {
     this.loading.set(true);
     this.errorMessage.set('');
 
-    const payload: RegisterPayload = {
+    const payload: Omit<RegisterPayload, 'accepted_terms_version'> = {
       full_name: this.fullName().trim(),
       phone: normalizePhone(this.phone()) ?? this.phone(),
       password: this.password(),
       jk_id: this.jkId() || undefined,
       iin: this.iin(),
       ...owner,
-      accepted_terms_version: this.termsVersion(),
     };
 
-    this.authService.register(payload).subscribe({
-      next: () => {
-        this.loading.set(false);
-        // egov confirmed the ownership — the account is active right away.
-        this.router.navigate(['/app']);
-      },
-      error: (err) => {
-        this.loading.set(false);
-        if (err.status === 409 && /ИИН/.test(err.error?.error ?? '')) {
-          // Already registered → back to login with the IIN filled in.
-          this.router.navigate(['/login'], { queryParams: { login: this.iin() } });
-          return;
-        }
-        this.errorMessage.set(err.error?.error || 'Ошибка регистрации. Попробуйте позже.');
-      },
-    });
+    this.termsVersion
+      .pipe(
+        switchMap((version) =>
+          this.authService.register({ ...payload, accepted_terms_version: version }),
+        ),
+      )
+      .subscribe({
+        next: () => {
+          this.loading.set(false);
+          // egov confirmed the ownership — the account is active right away.
+          this.router.navigate(['/app']);
+        },
+        error: (err) => {
+          this.loading.set(false);
+          if (err.status === 409 && /ИИН/.test(err.error?.error ?? '')) {
+            // Already registered → back to login with the IIN filled in.
+            this.router.navigate(['/login'], { queryParams: { login: this.iin() } });
+            return;
+          }
+          this.errorMessage.set(err.error?.error || 'Ошибка регистрации. Попробуйте позже.');
+        },
+      });
   }
 }
