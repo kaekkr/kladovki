@@ -60,7 +60,7 @@ func main() {
 	if err := middleware.ConfigureClientIP(r, cfg); err != nil {
 		log.Fatalf("CRITICAL: %v", err)
 	}
-	if len(cfg.TrustedProxies) == 0 && cfg.Env == "production" {
+	if len(cfg.TrustedProxies) == 0 && !cfg.OnFly && cfg.Env == "production" {
 		log.Println("WARNING: no trusted proxies: behind Render every client shares the proxy IP for rate limits; set TRUST_RENDER_PROXY=true")
 	}
 

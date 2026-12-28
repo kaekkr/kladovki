@@ -12,9 +12,14 @@ import (
 
 func clientIP(t *testing.T, proxies []string, remote string, headers map[string]string) string {
 	t.Helper()
+	return clientIPWith(t, config.Config{TrustedProxies: proxies}, remote, headers)
+}
+
+func clientIPWith(t *testing.T, cfg config.Config, remote string, headers map[string]string) string {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	if err := ConfigureClientIP(r, config.Config{TrustedProxies: proxies}); err != nil {
+	if err := ConfigureClientIP(r, cfg); err != nil {
 		t.Fatalf("configure: %v", err)
 	}
 	r.GET("/ip", func(c *gin.Context) { c.String(http.StatusOK, c.ClientIP()) })
@@ -54,5 +59,16 @@ func TestClientIPBehindTrustedProxyTakesTheHopTheProxySaw(t *testing.T) {
 func TestConfigureClientIPRejectsBadCIDR(t *testing.T) {
 	if err := ConfigureClientIP(gin.New(), config.Config{TrustedProxies: []string{"not-a-cidr"}}); err == nil {
 		t.Fatal("want an error for an invalid TRUSTED_PROXIES entry")
+	}
+}
+
+func TestClientIPOnFly(t *testing.T) {
+	headers := map[string]string{"Fly-Client-IP": "203.0.113.9", "X-Forwarded-For": "203.0.113.9, 66.241.124.1"}
+	if got := clientIPWith(t, config.Config{OnFly: true}, "172.16.1.2:4000", headers); got != "203.0.113.9" {
+		t.Fatalf("ClientIP = %s, want 203.0.113.9", got)
+	}
+	// Anywhere else a client could send the header itself.
+	if got := clientIPWith(t, config.Config{}, "198.51.100.1:4000", headers); got != "198.51.100.1" {
+		t.Fatalf("Fly-Client-IP must be ignored outside Fly: %s", got)
 	}
 }

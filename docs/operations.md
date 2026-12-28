@@ -60,6 +60,7 @@ Rate limits have no env vars; the defaults live in `config.DefaultRateLimits()` 
 - **Default: no proxy is trusted.** The client IP is the TCP peer. Nothing can be spoofed, but behind Render's load balancer the peer is the balancer, so many or all users share one "IP": per-IP limits turn into near-global limits (30 auth calls / min for everyone), and the stored consent IP is the balancer's. The server logs a warning in production.
 - **`TRUST_RENDER_PROXY=true` (recommended on Render).** `X-Forwarded-For` is believed only when the TCP peer is in a private range. gin reads the header from the right and returns the first address that isn't a trusted proxy, which is the address Render's proxy saw. A client-supplied left part (`X-Forwarded-For: 6.6.6.6, …`) is ignored, and `X-Real-IP` is never read. This is safe because a Render web service is reachable only through Render's proxy, so nobody else connects from a private address.
 - **`TRUSTED_PROXIES=<cidr>,…`** adds other proxies (e.g. a CDN in front of Render).
+- **On Fly.io** nothing needs setting: the server sees `FLY_APP_NAME` and takes the client from `Fly-Client-IP`, which Fly's proxy sets.
 - Limits of the approach: if another proxy with a public IP sits in front of Render (e.g. Cloudflare), the "client" is that proxy's edge IP until you add its ranges to `TRUSTED_PROXIES`. Render's internal addresses aren't documented, so this could not be checked offline. **After every deploy, check one request's client IP in the Render logs**: each `[GIN]` request line (gin's logger) shows `c.ClientIP()`. Make a request from your phone or laptop and confirm the line shows your public IP, not a `10.x` / `172.16–31.x` / `192.168.x` address; a private address means `TRUST_RENDER_PROXY` is not set or not working (per-IP limits are then shared by everyone). Also check that `SELECT ip, count(*) FROM agreement_acceptances WHERE accepted_at > now() - interval '1 day' GROUP BY ip` shows varied public addresses, not one private one.
 
 ## First superadmin (platform operator)
@@ -109,9 +110,10 @@ Merge only when CI is green.
 ## Deploy
 
 - **Render** web service auto-deploys from `main`. The service runs from the repo root and serves `frontend/dist/frontend/browser` as the SPA. Build and start commands are set in the Render dashboard; there is no `render.yaml`.
+- **Fly.io (stage)**: `Dockerfile` and `fly.toml` in the repo root. Set the secrets once with `fly secrets import`, then run `fly deploy --ha=false` from the root. `--ha=false` matters: a second machine would double the cost and run the background workers twice.
 - **Secrets on Render**: Dashboard → service → **Environment**. Either add the variables one by one, or add a **Secret File** named `.env.local` with the same content as your local one.
 - **Database**: Supabase Postgres. Set the connection string as `DB_PATH`. Schema migrations run on every boot and are idempotent.
-- **ApiPay webhook URL**: `https://kladovki.onrender.com/api/v1/payments/webhook`.
+- **ApiPay webhook URL**: `<APP_BASE_URL>/api/v1/payments/webhook`.
 - **Android**: `cd frontend && npx ng build && npx cap sync android`, then build the APK in Android Studio. The app calls the production API URL from `src/environments/environment.ts`.
 
 ## Test data
