@@ -1,0 +1,9 @@
+.git
+.claude
+**/node_modules
+**/dist
+**/.angular
+**/.env
+**/.env.*
+frontend/android
+docs

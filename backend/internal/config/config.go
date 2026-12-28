@@ -47,6 +47,8 @@ type Config struct {
 	// TrustedProxies: CIDRs/IPs whose X-Forwarded-For is believed for c.ClientIP().
 	// Empty = trust no proxy (ClientIP is the TCP peer). See resolveTrustedProxies.
 	TrustedProxies []string
+	// OnFly: running on Fly.io (it sets FLY_APP_NAME), whose proxy reports the client in Fly-Client-IP.
+	OnFly bool
 }
 
 // privateNetworks are the ranges a platform load balancer (Render) reaches the app from.
@@ -263,6 +265,7 @@ func Load() Config {
 		AppBaseURL:     os.Getenv("APP_BASE_URL"),
 		CORSOrigins:    splitList(os.Getenv("CORS_ORIGINS")),
 		TrustedProxies: resolveTrustedProxies(os.Getenv("TRUSTED_PROXIES"), os.Getenv("TRUST_RENDER_PROXY") == "true"),
+		OnFly:          os.Getenv("FLY_APP_NAME") != "",
 	}
 }
 
