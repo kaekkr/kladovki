@@ -47,6 +47,13 @@ In-memory, per process (`internal/ratelimit`, fixed window, expired keys swept o
    - `canSeeRental`: the rental's owner, or an admin of its ЖК.
    - Resident lists use `/my` endpoints that filter by `user_id` from the token, never from the request.
 
+Room photos and rental history:
+
+- History (names and phones of past tenants) is for the ОСИ of the ЖК only: 403 for residents, 404 for another ЖК.
+- A photo is readable by logged-in users of the ЖК; only its ОСИ can change it.
+- The app shrinks the photo on the device, which also drops the location metadata. The server doesn't rely on that: it checks the dimensions, decodes the JPEG and encodes it again, so EXIF and appended bytes are never stored.
+- It is served with a fixed `image/jpeg`, `nosniff` and `Cache-Control: private, no-cache`; access is checked before a 304 too.
+
 Rule: **never trust IDs from the client to decide ownership.** Always derive them from the token, or load the record and compare.
 
 Integration tests in `backend/internal/handlers/security_test.go` cover the rules above:

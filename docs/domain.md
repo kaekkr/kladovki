@@ -21,7 +21,7 @@
 | | Resident (`resident`) | ОСИ (`admin`) |
 |---|---|---|
 | Sees | storage rooms of their ЖК, **their own** rentals, payments, requests, notifications | everything in **their** ЖК |
-| Can | book + pay, choose extend/refund, ask for early termination, name a successor (transfer) | create, edit and delete storage rooms; set the tariff; cancel or release rentals; resolve requests; see dashboards |
+| Can | book + pay, choose extend/refund, ask for early termination, name a successor (transfer) | create, edit and delete storage rooms; set their photo; see who rented a room before; set the tariff; cancel or release rentals; resolve requests; see dashboards |
 | Logs in with | ИИН (also phone / email) | phone / email / ИИН |
 
 Users of one ЖК can never see or change anything in another ЖК. See [security.md](security.md).
@@ -179,6 +179,15 @@ Worked examples (QA, 2026-11-22; the tenant answers on the day of the reduction)
 - Room numbers are unique per ЖК (case- and space-insensitive) → 409.
 - Number, area, floor and entrance of a room that is not `free` cannot be changed → 409.
 - Creating a storage room always uses the admin's own ЖК, whatever the body says.
+- **Photo:** one per room. The ОСИ can add, replace or remove it at any time, also while the room is rented. Every resident of the ЖК sees it on the room's page.
+
+## Rental history of a room
+
+Only the ОСИ of the ЖК sees it, in the storage card (`GET /storages/:id/history`). Residents get neither the data nor a hint that it exists.
+
+- **Only rentals that really ran.** An unpaid booking also ends as `expired` or `cancelled`, so the status proves nothing. A rental counts when it is `active`, has `total_paid > 0` (set only when a rental starts), or has a `tariff_recalc` request (only running rentals get one; its refund can bring `total_paid` back to 0). A successful payment alone does not count: money that came after the room was taken is returned.
+- **How it ended** is shown only as far as it is recorded: released for debt (`terminations`), early termination (the resolved request), cancelled by the ОСИ (status `cancelled` without such a request; the date comes from the notice to the tenant), handed over to a successor (its `payment_refund`). Anything else is «Завершена, причина не записана», with no end date.
+- Name, phone and premises are the tenant's **current** profile, not a copy from the time of the rental.
 
 ## Known gaps
 

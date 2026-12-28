@@ -1,9 +1,11 @@
-import { Component, EventEmitter, Input, Output, computed, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, computed, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { FocusTrap } from '../../../../../../shared/directives/focus-trap';
 import { Storage } from '../../../../../../core/models/storage';
+import { StorageHistory } from '../storage_history/storage_history';
+import { StoragePhotoEditor } from '../storage_photo_editor/storage_photo_editor';
 import { StorageTenant } from '../storage_tenant/storage_tenant';
 import { formatArea } from '../../../../../../core/utils/area';
 import { StorageField, storageFormProblem, storageServerProblem } from '../../../../../../core/utils/storage-form';
@@ -15,7 +17,7 @@ import { FieldProblem, fieldMessage, formMessage } from '../../../../../../core/
 @Component({
   selector: 'app-admin-storage-details-modal',
   standalone: true,
-  imports: [FieldError, BackdropClose, CommonModule, FormsModule, FocusTrap, StorageTenant],
+  imports: [FieldError, BackdropClose, CommonModule, FormsModule, FocusTrap, StorageHistory, StoragePhotoEditor, StorageTenant],
   templateUrl: './storage_details_modal.html',
 })
 export class AdminStorageDetailsModal {
@@ -48,6 +50,9 @@ export class AdminStorageDetailsModal {
   @Output() closed = new EventEmitter<void>();
   @Output() saved = new EventEmitter<Storage>();
   @Output() deleteRequested = new EventEmitter<Storage>();
+  @Output() photoChanged = new EventEmitter<Storage>();
+
+  private photoEditor = viewChild(StoragePhotoEditor);
 
   formatArea = formatArea;
   editing = signal(false);
@@ -71,7 +76,7 @@ export class AdminStorageDetailsModal {
   }
 
   startEdit(): void {
-    if (!this.storage) {
+    if (!this.storage || this.photoEditor()?.busy()) {
       return;
     }
 
@@ -116,7 +121,7 @@ export class AdminStorageDetailsModal {
   }
 
   close(): void {
-    if (this.saving()) {
+    if (this.saving() || this.photoEditor()?.busy()) {
       return;
     }
 

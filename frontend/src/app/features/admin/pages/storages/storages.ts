@@ -128,18 +128,17 @@ export class AdminStorages {
         entrance: updated.entrance,
       })
       .subscribe({
-        next: (storage) => {
-          this.storages.update((items) =>
-            items.map((item) => (item.id === storage.id ? storage : item)),
-          );
-
-          this.selectedStorage.set(storage);
-        },
+        next: (storage) => this.replaceStorage(storage),
 
         error: (err) => {
           this.updateError.set(err?.error?.error || 'Не удалось сохранить изменения кладовой.');
         },
       });
+  }
+
+  replaceStorage(storage: Storage): void {
+    this.storages.update((items) => items.map((item) => (item.id === storage.id ? storage : item)));
+    this.selectedStorage.set(storage);
   }
 
   openDelete(storage: Storage): void {

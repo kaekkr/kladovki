@@ -127,6 +127,7 @@
   (closed)="closeStorage()"
   (saved)="updateStorage($event)"
   (deleteRequested)="openDelete($event)"
+  (photoChanged)="replaceStorage($event)"
 />
 
 @if (deleteTarget(); as storage) {

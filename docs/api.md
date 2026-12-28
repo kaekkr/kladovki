@@ -61,12 +61,16 @@ The texts live in `backend/internal/legal/texts/` (Russian + Kazakh). Each docum
 
 | Method | Path | Who | Body / notes |
 |---|---|---|---|
-| GET | `/storages/jk/:jk_id` | 🔑 ЖК | All storage rooms of the ЖК with status |
+| GET | `/storages/jk/:jk_id` | 🔑 ЖК | All storage rooms of the ЖК with status. `photo_version` is present only when the room has a photo |
 | GET | `/storages/:id` | 🔑 ЖК | One storage room |
 | POST | `/storages` | 🛡 | `{number, area, floor, entrance}`. The ЖК is taken from the token. 409 if the number is taken |
 | PUT | `/storages/:id` | 🛡 ЖК | `{number, area, floor, entrance, status}`. 409 when changing the details of a room that isn't free |
 | DELETE | `/storages/:id` | 🛡 ЖК | |
 | PATCH | `/storages/:id/transfer` | 🔑 ЖК | `{iin}`. Name a successor. Only the current tenant or the ОСИ |
+| GET | `/storages/:id/history` | 🛡 ЖК | Who rented the room, newest first, without unpaid bookings: `[{rental_id, user_name, user_phone, owner_type, premises_kind, premises_number, company_name, starts_at, paid_until, outcome, ended_at}]`. `outcome`: `active`, `early_termination`, `cancelled`, `released_for_debt`, `handed_over`, `ended` (reason not recorded). `ended_at` is `null` when not recorded |
+| GET | `/storages/:id/photo` | 🔑 ЖК | The photo (`image/jpeg`) with an `ETag`; 304 when unchanged, 404 without a photo |
+| PUT | `/storages/:id/photo` | 🛡 ЖК | The body is the JPEG itself, at most 1600 px on the long side. Returns `{photo_version}`. 400 for anything else, 413 over 1 MB. Works for a rented room |
+| DELETE | `/storages/:id/photo` | 🛡 ЖК | |
 
 ## Rentals
 

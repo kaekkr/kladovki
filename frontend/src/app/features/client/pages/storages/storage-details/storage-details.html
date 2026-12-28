@@ -44,6 +44,10 @@
           }
         </div>
 
+        @if (storage()!.photo_version) {
+          <app-storage-photo class="block" [storage]="storage()!" />
+        }
+
         <h2 class="sr-only">Характеристики и стоимость</h2>
         <dl class="kv">
           <div>

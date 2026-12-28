@@ -8,8 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// MaxBodyBytes: no API request needs more (the largest are JSON forms and
-// ApiPay webhooks of a few KB).
+// MaxBodyBytes: no API request needs more (the largest is a unit's photo,
+// which the app shrinks to about 300 KB).
 const MaxBodyBytes int64 = 1 << 20
 
 // BodyLimit answers 413 when Content-Length is over limit and caps the body
