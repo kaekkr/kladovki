@@ -73,6 +73,7 @@
                 <td role="cell" class="main">
                   <span class="font-bold">{{ rental.user_name }}</span>
                   <small class="num">{{ rental.user_phone }}</small>
+                  <app-call-button class="mt-2 block" [phone]="rental.user_phone" />
                   @if (rental.status === 'active' && rental.tariff_choice) {
                     <span class="font-bold text-status-locked">Ждем ответа арендатора</span>
                   }

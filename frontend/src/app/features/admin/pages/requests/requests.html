@@ -71,6 +71,7 @@
                 <div class="min-w-0">
                   <p class="font-bold">{{ r.user_name }}</p>
                   <p class="wrap-anywhere">{{ r.user_phone }}</p>
+                  <app-call-button class="mt-2 block" [phone]="r.user_phone" />
                 </div>
               </div>
               @if (r.type === 'tariff_recalc') {

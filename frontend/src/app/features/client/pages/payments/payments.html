@@ -87,7 +87,7 @@
                 </p>
                 <p class="text-brand-muted">{{ providerLabel(payment.provider) }}</p>
               </div>
-              <div class="grid justify-items-end gap-1.5 max-[359px]:justify-items-start">
+              <div class="ml-auto grid justify-items-end gap-1.5">
                 <b class="num text-base"><app-money [value]="payment.amount" /></b>
                 <span class="tag" [class]="statusClass(payment.status)">
                   <i class="fas" [class]="statusIcon(payment.status)" aria-hidden="true"></i>

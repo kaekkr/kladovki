@@ -55,7 +55,7 @@
 @media (min-width: 1200px) {
   .shell { padding-left: var(--shell-nav-w, 236px); }
   .shell:has(.side-menu) { padding-left: var(--side-menu-w, 236px); }
-  .shell-nav { min-width: 236px; gap: 2px; padding: 20px 14px; }
+  .shell-nav { min-width: 236px; gap: 2px; padding: calc(20px + var(--sat)) 14px 20px; }
   .shell-nav .logo { display: inline-flex; padding: 0 10px 18px; color: #fff; }
   .shell-nav .nav-item { min-height: 46px; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; font-size: 1.0625rem; }
   .shell-nav .nav-item .count { position: static; margin-left: auto; }

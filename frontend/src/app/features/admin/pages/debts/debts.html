@@ -89,9 +89,19 @@
               <td role="cell" data-label="Оплачено" class="num right">{{ formatMoney(debt.paid) }}</td>
               <td role="cell" data-label="Долг" class="num right"><b class="text-status-overdue">{{ formatMoney(debt.balance) }}</b></td>
               <td role="cell">
-                <span class="tag whitespace-nowrap" [class]="debt.status === 'overdue' ? 'tag-danger' : 'tag-occupied'">
-                  {{ statusLabel(debt) }}
-                </span>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span class="tag whitespace-nowrap" [class]="debt.status === 'overdue' ? 'tag-danger' : 'tag-occupied'">
+                    {{ statusLabel(debt) }}
+                  </span>
+                  <a
+                    routerLink="/admin/rentals"
+                    [queryParams]="{ rental: debt.id }"
+                    [attr.aria-label]="'Открыть аренду, кладовка ' + debt.storage_number"
+                    class="btn btn-sm btn-outline"
+                  >
+                    Открыть
+                  </a>
+                </div>
               </td>
             </tr>
           } @empty {
