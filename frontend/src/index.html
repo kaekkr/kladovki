@@ -10,6 +10,33 @@
         <link rel="icon" type="image/x-icon" href="favicon.ico">
     </head>
     <body>
+        <!-- Shown until the first page opens; App removes it. Logo: same as shared/components/logo. -->
+        <div id="start-screen" hidden class="fixed inset-0 grid place-content-center justify-items-center bg-brand-bg px-5 text-center">
+            <div class="logo inline-flex items-center gap-2.5">
+                <svg viewBox="0 0 26 30" width="26" height="30" aria-hidden="true">
+                    <rect width="26" height="30" rx="3" fill="#0c4a45" />
+                    <rect x="5" y="5" width="16" height="8" rx="1.5" fill="#fff" />
+                    <circle cx="20" cy="20" r="1.8" fill="#fff" />
+                </svg>
+                Кладовки
+            </div>
+            <div role="status" class="min-h-28 text-brand-muted"></div>
+        </div>
+        <script>
+            // The website's landing page needs no session, so it has no start screen.
+            if (location.pathname !== '/' || window.Capacitor) {
+                const screen = document.getElementById('start-screen');
+                const say = (text) => {
+                    const line = document.createElement('p');
+                    line.textContent = text;
+                    screen.querySelector('[role=status]').append(line);
+                };
+                screen.hidden = false;
+                // Not at once: a fast answer must not flash the message.
+                setTimeout(say, 500, 'Подключаемся…');
+                setTimeout(say, 6000, 'Это занимает больше времени, чем обычно. Подождите около минуты.');
+            }
+        </script>
         <app-root></app-root>
     </body>
 </html>

@@ -1,7 +1,8 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { homeFor, safeReturnUrl } from '../../../core/auth/return-url';
 
 import { HouseArt } from '../../components/house-art/house-art';
@@ -27,6 +28,8 @@ export class Login {
   private route = inject(ActivatedRoute);
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private injector = inject(Injector);
+  private destroyRef = inject(DestroyRef);
+  private iinCheck?: Subscription;
 
   errorMessage = signal<string | null>(null);
   /** A refused sign-in can be either field's fault, so then both are marked. */
@@ -80,13 +83,19 @@ export class Login {
   isResidentLogin = computed(() => classifyLogin(this.loginValue()) === 'iin');
 
   constructor() {
-    if (this.form.controls.login.value) {
+    if (this.isResidentLogin()) {
+      this.checkIin(this.form.controls.login.value.trim(), true);
+    } else if (this.form.controls.login.value) {
       this.step.set('password');
     }
   }
 
   /** Typing a different login goes back to step 1 (the IIN must be checked again). */
   onLoginEdited(): void {
+    if (this.iinCheck && !this.iinCheck.closed) {
+      this.iinCheck.unsubscribe();
+      this.isLoading.set(false);
+    }
     if (this.step() !== 'password') return;
     this.step.set('identify');
     this.form.controls.password.setValue('');
@@ -138,23 +147,29 @@ export class Login {
       this.askPassword();
       return;
     }
+    this.checkIin(login);
+  }
 
+  /** `prefilled`: the page itself asks, so it takes no focus and leaves no history step to come back to. */
+  private checkIin(login: string, prefilled = false): void {
     this.isLoading.set(true);
-    this.auth.iinStatus(login).subscribe({
+    this.iinCheck = this.auth.iinStatus(login).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ registered }) => {
         this.isLoading.set(false);
         if (registered) {
-          this.askPassword();
+          this.step.set('password');
+          if (!prefilled) this.focusField('password');
           return;
         }
         this.router.navigate(['/auth/register'], {
           queryParams: { iin: login, ...(this.jk ? { jk: this.jk } : {}) },
+          replaceUrl: prefilled,
         });
       },
       error: (err) => {
         this.isLoading.set(false);
         this.errorMessage.set(err.error?.error || 'Сервер временно недоступен. Попробуйте позже.');
-        this.focusField('login');
+        if (!prefilled) this.focusField('login');
       },
     });
   }

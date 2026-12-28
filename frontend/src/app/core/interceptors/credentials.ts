@@ -23,6 +23,9 @@ const AUTH_CALLS = [
  */
 export const REQUEST_TIMEOUT_MS = 30_000;
 
+/** The first session check meets a sleeping server, which has taken 45 s to start. */
+const FIRST_CHECK_TIMEOUT_MS = 60_000;
+
 /** Same shape as a server error, so pages show `err.error.error` as usual. */
 function timeoutError(url: string): HttpErrorResponse {
   return new HttpErrorResponse({
@@ -50,8 +53,10 @@ export const credentialsInterceptor: HttpInterceptorFn = (req, next) => {
       ? req.clone({ withCredentials: true, setHeaders: { Authorization: `Bearer ${token}` } })
       : req.clone({ withCredentials: true });
 
+  const firstCheck = req.url.endsWith('/auth/me') && !auth.currentUser();
+
   return next(authed).pipe(
-    timeout(REQUEST_TIMEOUT_MS),
+    timeout(firstCheck ? FIRST_CHECK_TIMEOUT_MS : REQUEST_TIMEOUT_MS),
     catchError((err: unknown) => {
       if (err instanceof TimeoutError) {
         return throwError(() => timeoutError(req.url));
