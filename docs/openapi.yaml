@@ -759,6 +759,82 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '500': {$ref: '#/components/responses/InternalError'}
+  /storages/{id}/history:
+    get:
+      tags: [storages]
+      operationId: listStorageHistory
+      summary: Who rented a storage room
+      description: |
+        **Who:** admin (ОСИ), own ЖК (404 otherwise). Newest first; bookings that were
+        never paid are left out.
+      parameters: [{$ref: '#/components/parameters/IdPath'}]
+      responses:
+        '200':
+          description: Past and current rentals.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/StorageHistoryItem'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/ForbiddenAdmin'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /storages/{id}/photo:
+    parameters: [{$ref: '#/components/parameters/IdPath'}]
+    get:
+      tags: [storages]
+      operationId: getStoragePhoto
+      summary: The photo of a storage room
+      description: '**Who:** any logged-in user, own ЖК (404 otherwise, or when there is no photo).'
+      responses:
+        '200':
+          description: The photo. The `ETag` is its version.
+          content:
+            image/jpeg: {}
+        '304': {description: Not changed since the version in `If-None-Match`.}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+    put:
+      tags: [storages]
+      operationId: setStoragePhoto
+      summary: Add or replace the photo
+      description: |
+        **Who:** admin (ОСИ), own ЖК (404 otherwise), also while the room is rented. The
+        body is a JPEG of at most 1600 px on the long side; it is encoded again before saving.
+      requestBody:
+        required: true
+        content:
+          image/jpeg: {}
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  photo_version: {type: string}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/ForbiddenAdmin'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '413':
+          description: Over 1 MB.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/InternalError'}
+    delete:
+      tags: [storages]
+      operationId: deleteStoragePhoto
+      summary: Remove the photo
+      description: '**Who:** admin (ОСИ), own ЖК (404 otherwise).'
+      responses:
+        '200': {$ref: '#/components/responses/Message'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/ForbiddenAdmin'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
 
   # ---------------------------------------------------------------- rentals
   /rentals/my:
@@ -2065,6 +2141,24 @@ components:
         created_at: {type: string, format: date-time}
         transfer_to_iin: {type: string, description: ИИН of the named successor (empty if none).}
         transfer_until: {type: [string, 'null'], format: date-time}
+        photo_version: {type: string, description: Changes with every upload; absent when there is no photo.}
+    StorageHistoryItem:
+      type: object
+      properties:
+        rental_id: {type: string}
+        user_name: {type: string}
+        user_phone: {type: string}
+        owner_type: {$ref: '#/components/schemas/OwnerType'}
+        premises_kind: {$ref: '#/components/schemas/PremisesKind'}
+        premises_number: {type: string}
+        company_name: {type: string}
+        starts_at: {type: string, format: date-time}
+        paid_until: {type: string, format: date-time}
+        outcome:
+          type: string
+          enum: [active, early_termination, cancelled, released_for_debt, handed_over, ended]
+          description: '`ended` = the reason is not recorded.'
+        ended_at: {type: [string, 'null'], format: date-time, description: Null when the date is not recorded.}
 
     RentalStatus:
       type: string

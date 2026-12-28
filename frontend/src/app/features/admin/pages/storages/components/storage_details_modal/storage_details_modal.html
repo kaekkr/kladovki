@@ -51,6 +51,8 @@
           <app-storage-tenant class="block" [storageId]="storage.id" />
         }
 
+        <app-storage-photo-editor class="block" [storage]="storage" (changed)="photoChanged.emit($event)" />
+
         <dl class="kv">
           <div>
             <dt>Площадь</dt>
@@ -83,6 +85,8 @@
           }
           <button type="button" class="btn btn-outline" (click)="close()">Закрыть</button>
         </div>
+
+        <app-storage-history class="block" [storageId]="storage.id" />
       } @else {
         <div class="field">
           <label for="edit-storage-number" class="field-label">Номер</label>

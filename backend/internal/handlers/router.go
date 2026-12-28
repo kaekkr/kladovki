@@ -75,6 +75,10 @@ func (h *Handler) Register(r *gin.Engine) {
 			storages.PUT("/:id", admin, h.UpdateStorage)
 			storages.DELETE("/:id", admin, h.DeleteStorage)
 			storages.PATCH("/:id/transfer", h.SetStorageTransfer)
+			storages.GET("/:id/history", admin, h.ListStorageHistory)
+			storages.GET("/:id/photo", h.GetStoragePhoto)
+			storages.PUT("/:id/photo", admin, h.SetStoragePhoto)
+			storages.DELETE("/:id/photo", admin, h.DeleteStoragePhoto)
 		}
 
 		rentals := api.Group("/rentals", auth)

@@ -14,11 +14,12 @@ import { formatArea } from '../../../../../core/utils/area';
 import { renewalPrice } from '../../../../../core/utils/rental-display';
 import { LoadError } from '../../../../../shared/components/load-error/load-error';
 import { Money } from '../../../../../shared/components/money/money';
+import { StoragePhoto } from '../../../../../shared/components/storage-photo/storage-photo';
 
 @Component({
   selector: 'app-client-storage-details',
   standalone: true,
-  imports: [Money, RouterLink, DatePipe, LoadError],
+  imports: [Money, RouterLink, DatePipe, LoadError, StoragePhoto],
   templateUrl: './storage-details.html',
 })
 export class ClientStorageDetails {

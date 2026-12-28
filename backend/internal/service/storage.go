@@ -128,6 +128,7 @@ func (s *Service) UpdateStorage(ctx context.Context, in UpdateStorageInput) (*mo
 
 		TransferToIIN: existing.TransferToIIN,
 		TransferUntil: existing.TransferUntil,
+		PhotoVersion:  existing.PhotoVersion,
 	}
 
 	if err := s.repo.UpdateStorage(ctx, storage); err != nil {

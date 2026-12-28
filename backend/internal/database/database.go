@@ -369,4 +369,13 @@ var migrations = []string{
 		  AND (CASE WHEN regexp_replace(o.phone, '\D', '', 'g') ~ '^8[0-9]{10}$'
 		            THEN '7' || substr(regexp_replace(o.phone, '\D', '', 'g'), 2)
 		            ELSE regexp_replace(o.phone, '\D', '', 'g') END) = f.key)`,
+
+	// One photo per unit, apart from storages so that lists never load the bytes.
+	// version changes with every upload: the app reloads the photo only then.
+	`CREATE TABLE IF NOT EXISTS storage_photos (
+		storage_id VARCHAR(36) PRIMARY KEY REFERENCES storages(id) ON DELETE CASCADE,
+		version    VARCHAR(36) NOT NULL,
+		data       BYTEA NOT NULL,
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+	)`,
 }

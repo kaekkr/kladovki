@@ -21,4 +21,6 @@ type Storage struct {
 	CreatedAt     time.Time     `json:"created_at"`
 	TransferToIIN string        `json:"transfer_to_iin"`
 	TransferUntil *time.Time    `json:"transfer_until"`
+	// PhotoVersion changes with every upload; empty = no photo.
+	PhotoVersion string `json:"photo_version,omitempty"`
 }
