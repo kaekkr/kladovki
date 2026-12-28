@@ -22,6 +22,10 @@
     </div>
   </div>
 
+  @if (downloadError()) {
+    <p class="note note-danger font-bold" role="alert">Не удалось скачать отчёт. Попробуйте ещё раз.</p>
+  }
+
   <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,240px)]">
     <label class="field">
       <span class="field-label">Поиск</span>

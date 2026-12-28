@@ -25,6 +25,8 @@ export class ClientPayments {
 
   loading = signal(true);
   error = signal(false);
+  downloading = signal(false);
+  downloadError = signal(false);
 
   private all = signal<Payment[]>([]);
   /** Report period (agreement п. 7.1); empty = all time. */
@@ -33,14 +35,22 @@ export class ClientPayments {
   payments = computed(() => this.all().filter((p) => inPeriod(p.created_at, this.from(), this.to())));
 
   /** Own payments for the selected period as an Excel file. */
-  downloadReport(): void {
+  async downloadReport(): Promise<void> {
     const rows = this.payments().map((p) => [
       new Date(p.created_at).toLocaleString('ru-RU', { timeZone: 'Asia/Almaty' }),
       '№' + p.storage_number,
       this.statusLabel(p.status),
       p.amount,
     ]);
-    downloadFile(toCsv(['Дата', 'Кладовка', 'Статус', 'Сумма, ₸'], rows), 'Мои платежи.csv');
+    this.downloading.set(true);
+    this.downloadError.set(false);
+    try {
+      await downloadFile(toCsv(['Дата', 'Кладовка', 'Статус', 'Сумма, ₸'], rows), 'Мои платежи.csv');
+    } catch {
+      this.downloadError.set(true);
+    } finally {
+      this.downloading.set(false);
+    }
   }
 
   totalPaid = computed(() =>

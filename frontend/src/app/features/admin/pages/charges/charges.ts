@@ -19,15 +19,20 @@ export class AdminCharges {
   private authService = inject(AuthService);
   private reports = inject(ReportService);
   downloading = signal(false);
+  downloadError = signal(false);
 
   /** Excel-friendly report (ОСИ regulation п. 5.1). */
   downloadReport(): void {
     const jkId = this.authService.currentUser()?.jk_id;
     if (!jkId) return;
     this.downloading.set(true);
+    this.downloadError.set(false);
     this.reports.download(jkId, 'charges').subscribe({
       next: () => this.downloading.set(false),
-      error: () => this.downloading.set(false),
+      error: () => {
+        this.downloading.set(false);
+        this.downloadError.set(true);
+      },
     });
   }
   private chargeService = inject(ChargeService);
