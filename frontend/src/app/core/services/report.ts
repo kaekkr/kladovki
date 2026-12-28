@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { downloadFile } from '../utils/csv';
@@ -25,6 +25,6 @@ export class ReportService {
     };
     return this.http
       .get(`${this.baseUrl}/reports/jk/${jkId}/${kind}.csv`, { params, responseType: 'blob' })
-      .pipe(map((blob) => downloadFile(blob, names[kind])));
+      .pipe(switchMap((blob) => downloadFile(blob, names[kind])));
   }
 }

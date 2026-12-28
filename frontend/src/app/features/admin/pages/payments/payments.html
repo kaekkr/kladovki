@@ -10,6 +10,10 @@
     </button>
   </div>
 
+  @if (downloadError()) {
+    <p class="note note-danger font-bold" role="alert">Не удалось скачать отчёт. Попробуйте ещё раз.</p>
+  }
+
   <section class="card card-pad grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
     <div class="grid gap-4 sm:grid-cols-2 lg:max-w-lg">
       <label class="field">

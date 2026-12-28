@@ -23,6 +23,7 @@ export class AdminPayments {
   from = signal(monthStart());
   to = signal(today());
   downloading = signal(false);
+  downloadError = signal(false);
 
   payments = signal<Payment[]>([]);
   loading = signal(true);
@@ -51,9 +52,13 @@ export class AdminPayments {
     const jkId = this.authService.currentUser()?.jk_id;
     if (!jkId) return;
     this.downloading.set(true);
+    this.downloadError.set(false);
     this.reports.download(jkId, 'payments', { from: this.from(), to: this.to() }).subscribe({
       next: () => this.downloading.set(false),
-      error: () => this.downloading.set(false),
+      error: () => {
+        this.downloading.set(false);
+        this.downloadError.set(true);
+      },
     });
   }
 

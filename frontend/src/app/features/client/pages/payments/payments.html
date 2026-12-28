@@ -45,11 +45,14 @@
         <button
           type="button"
           (click)="downloadReport()"
-          [disabled]="payments().length === 0"
+          [disabled]="downloading() || payments().length === 0"
           class="btn btn-outline"
         >
           <i class="fas fa-file-excel" aria-hidden="true"></i> Скачать отчёт (Excel)
         </button>
+        @if (downloadError()) {
+          <p class="note note-danger font-bold" role="alert">Не удалось скачать отчёт. Попробуйте ещё раз.</p>
+        }
       </section>
     </div>
 

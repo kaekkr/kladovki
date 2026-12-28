@@ -10,6 +10,10 @@
     </button>
   </div>
 
+  @if (downloadError()) {
+    <p class="note note-danger font-bold" role="alert">Не удалось скачать отчёт. Попробуйте ещё раз.</p>
+  }
+
   @if (!loading() && !error()) {
     <dl class="card card-pad grid gap-x-8 gap-y-4 sm:grid-cols-3">
       <div>
