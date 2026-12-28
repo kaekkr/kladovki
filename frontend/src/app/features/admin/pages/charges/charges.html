@@ -70,8 +70,9 @@
               <td role="cell" class="main basis-44">
                 <b>{{ charge.user_name }}</b>
                 <small class="num">{{ charge.user_phone }}</small>
+                <app-call-button class="mt-2 block" [phone]="charge.user_phone" />
               </td>
-              <td role="cell" data-label="Период" class="num">
+              <td role="cell" data-label="Период" class="num whitespace-normal">
                 {{ charge.starts_at | date: 'dd.MM.yy' }} — {{ charge.ends_at | date: 'dd.MM.yy' }}
               </td>
               <td role="cell" data-label="Срок" class="num">{{ charge.months }} мес.</td>

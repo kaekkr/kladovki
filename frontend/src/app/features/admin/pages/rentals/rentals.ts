@@ -8,6 +8,7 @@ import { Rental, RentalStatus } from '../../../../core/models/rental';
 import { RentalService } from '../../../../core/services/rental';
 import { DatePipe } from '@angular/common';
 import { AdminConfirm } from '../../components/confirm-dialog/confirm';
+import { CallButton } from '../../../../shared/components/call-button/call-button';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
 import { matchesSearch } from '../../../../core/utils/admin-search';
 import { TerminationRecord, AdminRentalDetails } from './components/rental_details/rental_details';
@@ -16,7 +17,7 @@ import { ResultCount } from '../../../../shared/components/result-count/result-c
 @Component({
   selector: 'app-admin-rentals',
   standalone: true,
-  imports: [ResultCount, DatePipe, AdminRentalDetails, LoadError],
+  imports: [ResultCount, CallButton, DatePipe, AdminRentalDetails, LoadError],
   templateUrl: './rentals.html',
 })
 export class AdminRentals {

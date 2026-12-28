@@ -7,6 +7,7 @@ import { User, UserStatus } from '../../../../core/auth/auth.models';
 import { EgovTest, ResidentService, ReviewAction } from '../../../../core/services/resident';
 import { propertyLabel, residentStatusLabel } from '../../../../core/utils/resident-display';
 import { matchesSearch } from '../../../../core/utils/admin-search';
+import { CallButton } from '../../../../shared/components/call-button/call-button';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
 import { FocusTrap } from '../../../../shared/directives/focus-trap';
 import { AdminConfirm } from '../../components/confirm-dialog/confirm';
@@ -21,7 +22,7 @@ type Filter = UserStatus | 'all';
 @Component({
   selector: 'app-admin-residents',
   standalone: true,
-  imports: [ResultCount, BackdropClose, DatePipe, EgovTestSwitch, FocusTrap, FormsModule, LoadError],
+  imports: [ResultCount, BackdropClose, CallButton, DatePipe, EgovTestSwitch, FocusTrap, FormsModule, LoadError],
   templateUrl: './residents.html',
 })
 export class AdminResidents {

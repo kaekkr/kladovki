@@ -1,6 +1,7 @@
 import { LoadError } from '../../../../shared/components/load-error/load-error';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { CallButton } from '../../../../shared/components/call-button/call-button';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ReportService } from '../../../../core/services/report';
 import { Charge, ChargeStatus } from '../../../../core/models/charge';
@@ -12,7 +13,7 @@ import { Money } from '../../../../shared/components/money/money';
 @Component({
   selector: 'app-admin-charges',
   standalone: true,
-  imports: [Money, ResultCount, LoadError, DatePipe],
+  imports: [Money, ResultCount, CallButton, LoadError, DatePipe],
   templateUrl: './charges.html',
 })
 export class AdminCharges {

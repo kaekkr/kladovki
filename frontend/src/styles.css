@@ -76,6 +76,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     background: var(--color-brand-bg);
+    scroll-padding-top: var(--sat);
   }
 
   body {
@@ -86,6 +87,17 @@
     font: 400 1.0625rem/1.5 var(--font-sans);
     overflow-wrap: break-word;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The app draws under the phone's status bar: a solid strip keeps the scrolled page out from behind the clock.
+     Above the menus, below the dialogs; no height in a browser, where the inset is 0. */
+  body::before {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 55;
+    height: var(--sat);
+    background: var(--color-brand-bg);
+    content: '';
   }
 
   /* A long word wraps inside a one-column grid instead of widening it. */
@@ -148,7 +160,7 @@
 
 /* The fixed bottom menu must never cover the focused control. From 640 px the menu is at the side. */
 html:has(.shell) {
-  scroll-padding: 16px 0;
+  scroll-padding: calc(16px + var(--sat)) 0 16px;
 }
 @media (max-width: 639px) {
   html:has(.shell) {

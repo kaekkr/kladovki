@@ -167,9 +167,9 @@ app-money { display: inline-block; max-width: 100%; white-space: normal; overflo
 }
 @container (max-width: 519px) {
   .table tr { padding: 16px; }
-  .table td[data-label] { display: flex; flex-wrap: wrap; flex-basis: 100%; justify-content: space-between; gap: 0 16px; text-align: right; }
+  .table td[data-label] { display: flex; flex-wrap: wrap; flex-basis: 100%; justify-content: flex-end; gap: 0 16px; text-align: right; }
   .table .num { white-space: normal; }
-  .table td[data-label]::before { flex: none; text-align: left; }
+  .table td[data-label]::before { flex: none; margin-right: auto; text-align: left; }
   .table td.actions { order: 4; flex-basis: 100%; }
   .table td.actions .btn { width: 100%; }
 }

@@ -73,6 +73,7 @@
           </div>
 
           <div class="flex flex-wrap content-start gap-2.5 lg:justify-end">
+            <app-call-button [phone]="u.phone ?? ''" />
             @if (u.status === 'active') {
               <button
                 type="button"
